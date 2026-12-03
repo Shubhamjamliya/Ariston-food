@@ -6,11 +6,28 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { ChevronRight, X } from 'lucide-react-native';
 import { useNavigate } from '@/lib/router';
 import { Text } from '@/native/ui';
-import { alpha, colors, radius, sp } from '@/theme';
+import { BOTTOM_NAV_GAP, BOTTOM_NAV_HEIGHT } from '@/native/ui/useBottomNavSpace';
+import { alpha, colors, radius, shadow, sp, useTheme } from '@/theme';
 import { useOrders } from '@food/context/OrdersContext';
 import { useProfile } from '@food/context/ProfileContext';
 import { orderAPI } from '@food/api';
 import { isModuleAuthenticated } from '@food/utils/auth';
+import { subscribeBrowseScroll } from '@food/utils/browseScrollMemory';
+import {
+  isBottomNavVisible,
+  isStickyCartVisible,
+  subscribeBottomNavVisibility,
+  subscribeStickyCartVisibility,
+} from '@food/utils/bottomNavEvents';
+
+const COLLAPSE_DURATION_MS = 250;
+const COLLAPSED_HEIGHT = 44;
+const EXPANDED_DEFAULT_HEIGHT = 84;
+const TOP_EXPAND_Y = 40;
+const COLLAPSE_MIN_Y = 80;
+const DOWN_THRESHOLD = 36;
+const UP_THRESHOLD = 28;
+const SCROLL_STOP_MS = 1000;
 
 // ---------------------------------------------------------------- cooking animation
 function useLoop(duration, delay = 0, easing = Easing.out(Easing.quad)) {
@@ -30,12 +47,13 @@ function useLoop(duration, delay = 0, easing = Easing.out(Easing.quad)) {
   return v;
 }
 
-function Steam({ delay, rise }) {
+function Steam({ delay, rise, color }) {
   const v = useLoop(1500, delay);
   return (
     <Animated.View
       style={[
         cs.steam,
+        { backgroundColor: color },
         {
           opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.8, 0] }),
           transform: [
@@ -49,14 +67,27 @@ function Steam({ delay, rise }) {
 }
 
 const CookingAnimation = memo(() => {
+  const t = useTheme();
   const wobble = useLoop(600, 0, Easing.inOut(Easing.ease));
   const flame = useLoop(600, 0, Easing.inOut(Easing.ease));
+  const accentColor = t.dark ? colors.red[400] : colors.red[600];
+  const steamColor = t.dark ? alpha(colors.orange[300], 0.45) : alpha(colors.orange[400], 0.5);
   return (
-    <View style={cs.box}>
+    <View
+      style={[
+        cs.box,
+        {
+          backgroundColor: t.dark ? alpha(colors.orange[950], 0.55) : colors.orange[50],
+          borderColor: t.dark ? alpha(colors.orange[400], 0.25) : colors.orange[100],
+          shadowColor: t.dark ? colors.black : colors.orange[600],
+          shadowOpacity: t.dark ? 0.35 : 0.15,
+        },
+      ]}
+    >
       <View style={cs.steamRow}>
-        <Steam delay={0} rise={[-8, -12]} />
-        <Steam delay={500} rise={[-10, -15]} />
-        <Steam delay={1000} rise={[-8, -12]} />
+        <Steam delay={0} rise={[-8, -12]} color={steamColor} />
+        <Steam delay={500} rise={[-10, -15]} color={steamColor} />
+        <Steam delay={1000} rise={[-8, -12]} color={steamColor} />
       </View>
       <Animated.View
         style={{
@@ -65,12 +96,12 @@ const CookingAnimation = memo(() => {
           transform: [{ rotate: wobble.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-2deg', '2deg', '-2deg'] }) }],
         }}
       >
-        <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={accentColor} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M6 10h12v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-6z" />
           <Rect x="5" y="8" width="14" height="2" rx="1" />
           <Path d="M12 8V5" />
-          <Path d="M11 5h2v2h-2z" fill="#DC2626" />
-          <Path d="M19 9l3-1v2l-3 1" fill="#DC2626" strokeWidth={1} />
+          <Path d="M11 5h2v2h-2z" fill={accentColor} />
+          <Path d="M19 9l3-1v2l-3 1" fill={accentColor} strokeWidth={1} />
           <Path d="M5 10H3v2h2" />
         </Svg>
       </Animated.View>
@@ -83,7 +114,7 @@ const CookingAnimation = memo(() => {
           },
         ]}
       >
-        <View style={cs.flame} />
+        <View style={[cs.flame, { backgroundColor: accentColor }]} />
       </Animated.View>
     </View>
   );
@@ -96,21 +127,17 @@ const cs = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.xl,
-    backgroundColor: colors.orange[50],
     borderWidth: 1,
-    borderColor: colors.orange[100],
     overflow: 'visible',
     flexShrink: 0,
     elevation: 3,
-    shadowColor: 'rgb(235,89,14)',
-    shadowOpacity: 0.15,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
   },
   steamRow: { position: 'absolute', top: -12, flexDirection: 'row', gap: 6 },
-  steam: { width: 6, height: 12, borderRadius: 999, backgroundColor: alpha(colors.orange[400], 0.5) },
+  steam: { width: 6, height: 12, borderRadius: 999 },
   flameRow: { position: 'absolute', bottom: 0, width: '100%', alignItems: 'center', zIndex: 0 },
-  flame: { width: 16, height: 4, borderRadius: 999, backgroundColor: '#DC2626' },
+  flame: { width: 16, height: 4, borderRadius: 999 },
 });
 
 // ---------------------------------------------------------------- order helpers (same as web)
@@ -204,7 +231,7 @@ function ordersFingerprint(orders) {
   return orders.map((o) => `${getOrderKey(o)}:${getOrderStatus(o)}`).join('|');
 }
 
-function OrderTrackingCardInner({ hasBottomNav = true }) {
+function OrderTrackingCardInner({ hasBottomNav = true, active = true, scrollPath = '/food/user' }) {
   const navigate = useNavigate();
   const { orders: contextOrders } = useOrders();
   const { orderType } = useProfile();
@@ -499,6 +526,8 @@ function OrderTrackingCardInner({ hasBottomNav = true }) {
     activeOrder,
     currentOrderKey,
     hasBottomNav,
+    active,
+    scrollPath,
     timeRemaining,
     statusText,
     restaurantName,
@@ -512,6 +541,87 @@ function OrderTrackingCardInner({ hasBottomNav = true }) {
   if (!rendered) return null;
 
   return <TrackingCardContent anim={anim} {...lastPropsRef.current} setDismissedKey={setDismissedKey} navigate={navigate} />;
+}
+
+function getOrderBadgeMeta({ activeOrder, orderStatus, orderType, isPreparingExpired, timeRemaining, t }) {
+  const isTakeawayOrDining =
+    orderType === 'takeaway' ||
+    orderType === 'dining' ||
+    activeOrder?.orderType === 'takeaway' ||
+    activeOrder?.orderType === 'dining';
+  const rawStatus = getOrderStatus(activeOrder);
+  const rawPhase = getOrderPhase(activeOrder);
+  const isReadyOrder =
+    rawStatus === 'ready' ||
+    rawStatus === 'ready_for_pickup' ||
+    orderStatus === 'ready' ||
+    orderStatus === 'ready_for_pickup';
+  const isAccepted = !['created', 'pending', 'confirmed', 'placed', ''].includes(rawStatus);
+
+  if (!isAccepted) {
+    return {
+      gradient: [colors.amber[500], colors.orange[500]],
+      borderColor: t.dark ? alpha(colors.amber[300], 0.45) : colors.amber[400],
+      glow: t.dark ? colors.black : colors.orange[500],
+      dotColor: colors.amber[500],
+      chipBg: t.dark ? alpha(colors.amber[500], 0.18) : colors.amber[50],
+      chipText: t.dark ? colors.amber[300] : colors.amber[800],
+      compactText: 'Placed',
+      small: { text: 'ORDER' },
+      big: 'placed',
+      upperBig: true,
+    };
+  }
+  if (isTakeawayOrDining && isReadyOrder) {
+    return {
+      gradient: [colors.green[600], colors.emerald[500]],
+      borderColor: t.dark ? alpha(colors.green[300], 0.45) : colors.green[400],
+      glow: t.dark ? colors.black : colors.green[600],
+      dotColor: colors.green[500],
+      chipBg: t.dark ? alpha(colors.green[500], 0.18) : colors.green[50],
+      chipText: t.dark ? colors.green[300] : colors.green[700],
+      compactText: 'Pick now',
+      singleLine: 'PICK NOW',
+    };
+  }
+  if (isPreparingExpired) {
+    return {
+      gradient: [colors.red[600], colors.orange[600]],
+      borderColor: t.dark ? alpha(colors.orange[300], 0.35) : colors.orange[200],
+      glow: t.dark ? colors.black : colors.red[600],
+      dotColor: t.dark ? colors.red[400] : colors.red[600],
+      chipBg: t.dark ? alpha(colors.red[500], 0.18) : colors.red[50],
+      chipText: t.dark ? colors.red[300] : colors.red[700],
+      compactText: 'Preparing',
+      small: { text: 'ORDER' },
+      big: 'Preparing',
+    };
+  }
+  if (rawStatus === 'reached_drop' || orderStatus === 'reached_drop' || rawPhase === 'at_drop') {
+    return {
+      gradient: [colors.green[600], colors.emerald[500]],
+      borderColor: t.dark ? alpha(colors.green[300], 0.45) : colors.green[400],
+      glow: t.dark ? colors.black : colors.green[600],
+      dotColor: colors.green[500],
+      chipBg: t.dark ? alpha(colors.green[500], 0.18) : colors.green[50],
+      chipText: t.dark ? colors.green[300] : colors.green[700],
+      compactText: 'Arrived!',
+      small: { text: 'RIDER', color: colors.green[50] },
+      big: 'Arrived!',
+    };
+  }
+  const etaText = timeRemaining !== null && timeRemaining > 0 ? `${timeRemaining} min` : '--';
+  return {
+    gradient: [colors.red[600], colors.orange[600]],
+    borderColor: t.dark ? alpha(colors.orange[300], 0.35) : colors.orange[200],
+    glow: t.dark ? colors.black : colors.red[600],
+    dotColor: t.dark ? colors.red[400] : colors.red[600],
+    chipBg: t.dark ? alpha(colors.red[500], 0.18) : colors.red[50],
+    chipText: t.dark ? colors.red[300] : colors.red[700],
+    compactText: etaText === '--' ? 'Live' : etaText,
+    small: { text: isTakeawayOrDining ? 'READY IN' : 'ARRIVING IN' },
+    big: etaText,
+  };
 }
 
 function Badge({ gradient, borderColor, glow, small, big, singleLine, upperBig }) {
@@ -542,6 +652,8 @@ const TrackingCardContent = memo(
     activeOrder,
     currentOrderKey,
     hasBottomNav,
+    active,
+    scrollPath,
     timeRemaining,
     statusText,
     restaurantName,
@@ -551,110 +663,272 @@ const TrackingCardContent = memo(
     setDismissedKey,
     navigate,
   }) => {
+    const t = useTheme();
     const insets = useSafeAreaInsets();
+    const [navVisible, setNavVisible] = useState(isBottomNavVisible);
+    const [stickyCartVisible, setStickyCartVisible] = useState(isStickyCartVisible);
+    const [collapsed, setCollapsed] = useState(false);
+    const [expandedHeight, setExpandedHeight] = useState(EXPANDED_DEFAULT_HEIGHT);
 
-    const renderBadge = () => {
-      const isTakeawayOrDining =
-        orderType === 'takeaway' || orderType === 'dining' || activeOrder?.orderType === 'takeaway' || activeOrder?.orderType === 'dining';
-      const rawStatus = getOrderStatus(activeOrder);
-      const rawPhase = getOrderPhase(activeOrder);
-      const isReadyOrder = rawStatus === 'ready' || rawStatus === 'ready_for_pickup' || orderStatus === 'ready' || orderStatus === 'ready_for_pickup';
-      const isAccepted = !['created', 'pending', 'confirmed', 'placed', ''].includes(rawStatus);
+    const collapsedRef = useRef(false);
+    const lastScrollYRef = useRef(0);
+    const downAccRef = useRef(0);
+    const upAccRef = useRef(0);
+    const stopTimerRef = useRef(null);
 
-      if (!isAccepted) {
-        return (
-          <Badge
-            gradient={[colors.amber[500], colors.orange[500]]}
-            borderColor={colors.amber[400]}
-            glow={colors.orange[500]}
-            small={{ text: 'ORDER' }}
-            big="placed"
-            upperBig
-          />
-        );
+    const collapseAnim = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+      setNavVisible(isBottomNavVisible());
+      setStickyCartVisible(isStickyCartVisible());
+      const unsubNav = subscribeBottomNavVisibility(setNavVisible);
+      const unsubCart = subscribeStickyCartVisibility(setStickyCartVisible);
+      return () => {
+        unsubNav();
+        unsubCart();
+      };
+    }, []);
+
+    // Compute bottom offset so popup never covers BottomNavigation, system bars, or StickyCartCard
+    const navTopClearance =
+      hasBottomNav && navVisible
+        ? BOTTOM_NAV_HEIGHT + BOTTOM_NAV_GAP + insets.bottom + 12
+        : (hasBottomNav ? 24 : 16) + insets.bottom;
+    const cartTopClearance = stickyCartVisible ? (navVisible ? 112 : 32) + 64 : 0;
+    const targetBottom = Math.max(navTopClearance, cartTopClearance);
+
+    const bottomAnim = useRef(new Animated.Value(targetBottom)).current;
+    useEffect(() => {
+      Animated.timing(bottomAnim, {
+        toValue: targetBottom,
+        duration: 220,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+        useNativeDriver: false,
+      }).start();
+    }, [targetBottom, bottomAnim]);
+
+    const setCollapsedSafe = useCallback((next) => {
+      if (collapsedRef.current === next) return;
+      collapsedRef.current = next;
+      setCollapsed(next);
+    }, []);
+
+    // Reset to expanded when order changes or tab becomes active at rest
+    useEffect(() => {
+      downAccRef.current = 0;
+      upAccRef.current = 0;
+      setCollapsedSafe(false);
+    }, [currentOrderKey, setCollapsedSafe]);
+
+    // Drive shrink/expand from the screen's existing scroll events (browseScrollMemory)
+    useEffect(() => {
+      if (!active) {
+        clearTimeout(stopTimerRef.current);
+        return undefined;
       }
-      if (isTakeawayOrDining && isReadyOrder) {
-        return <Badge gradient={[colors.green[600], colors.emerald[500]]} borderColor={colors.green[400]} glow={colors.green[600]} singleLine="PICK NOW" />;
-      }
-      if (isPreparingExpired) {
-        return <Badge gradient={['#DC2626', '#D94E0A']} borderColor={colors.orange[200]} glow="#DC2626" small={{ text: 'ORDER' }} big="Preparing" />;
-      }
-      if (rawStatus === 'reached_drop' || orderStatus === 'reached_drop' || rawPhase === 'at_drop') {
-        return (
-          <Badge
-            gradient={[colors.green[600], colors.emerald[500]]}
-            borderColor={colors.green[400]}
-            glow={colors.green[600]}
-            small={{ text: 'RIDER', color: colors.green[50] }}
-            big="Arrived!"
-          />
-        );
-      }
-      return (
-        <Badge
-          gradient={['#DC2626', '#D94E0A']}
-          borderColor={colors.orange[200]}
-          glow="#DC2626"
-          small={{ text: isTakeawayOrDining ? 'READY IN' : 'ARRIVING IN' }}
-          big={timeRemaining !== null && timeRemaining > 0 ? `${timeRemaining} min` : '--'}
-        />
-      );
-    };
+
+      const handleScrollY = (y) => {
+        const lastY = lastScrollYRef.current;
+        const delta = y - lastY;
+        lastScrollYRef.current = y;
+
+        clearTimeout(stopTimerRef.current);
+
+        if (y <= TOP_EXPAND_Y) {
+          downAccRef.current = 0;
+          upAccRef.current = 0;
+          setCollapsedSafe(false);
+          return;
+        }
+
+        if (delta > 0) {
+          downAccRef.current += delta;
+          upAccRef.current = 0;
+          if (y >= COLLAPSE_MIN_Y && downAccRef.current >= DOWN_THRESHOLD) {
+            setCollapsedSafe(true);
+          }
+        } else if (delta < 0) {
+          upAccRef.current += -delta;
+          downAccRef.current = 0;
+          if (upAccRef.current >= UP_THRESHOLD) {
+            setCollapsedSafe(false);
+          }
+        }
+
+        stopTimerRef.current = setTimeout(() => {
+          downAccRef.current = 0;
+          upAccRef.current = 0;
+          setCollapsedSafe(false);
+        }, SCROLL_STOP_MS);
+      };
+
+      const unsub = subscribeBrowseScroll(scrollPath, handleScrollY);
+      return () => {
+        unsub();
+        clearTimeout(stopTimerRef.current);
+      };
+    }, [active, scrollPath, setCollapsedSafe]);
+
+    useEffect(() => {
+      Animated.timing(collapseAnim, {
+        toValue: collapsed ? 1 : 0,
+        duration: COLLAPSE_DURATION_MS,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: false,
+      }).start();
+    }, [collapsed, collapseAnim]);
+
+    const badgeMeta = useMemo(
+      () =>
+        getOrderBadgeMeta({
+          activeOrder,
+          orderStatus,
+          orderType,
+          isPreparingExpired,
+          timeRemaining,
+          t,
+        }),
+      [activeOrder, orderStatus, orderType, isPreparingExpired, timeRemaining, t],
+    );
+
+    const accentColor = t.dark ? colors.red[400] : colors.red[600];
+    const cardBorder = t.dark ? t.border : alpha(colors.orange[200], 0.7);
+    const sheenColors = t.dark
+      ? [alpha(colors.orange[950], 0.28), alpha(t.card, 0.92), t.card]
+      : [alpha(colors.orange[50], 0.55), alpha(t.card, 0.45), alpha(t.card, 0.85)];
+    const cardShadow = t.dark
+      ? { ...shadow.lg, shadowColor: colors.black, shadowOpacity: 0.45 }
+      : { ...shadow.lg, shadowColor: colors.orange[600], shadowOpacity: 0.16 };
+
+    const cardRadius = collapseAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: [20, COLLAPSED_HEIGHT / 2],
+    });
+    const cardHeight = collapseAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: [expandedHeight, COLLAPSED_HEIGHT],
+    });
+    const sideInset = collapseAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, 24],
+    });
+    const expandedOpacity = collapseAnim.interpolate({
+      inputRange: [0, 0.45, 1],
+      outputRange: [1, 0, 0],
+    });
+    const collapsedOpacity = collapseAnim.interpolate({
+      inputRange: [0, 0.45, 1],
+      outputRange: [0, 0, 1],
+    });
+
+    const openTracking = useCallback(() => {
+      const targetId = activeOrder?.id || activeOrder?._id || activeOrder?.orderId;
+      if (targetId) navigate(`/food/user/orders/${targetId}`);
+    }, [activeOrder, navigate]);
 
     return (
-      <Animated.View
-        pointerEvents="box-none"
-        style={[
-          s.fixed,
-          { bottom: (hasBottomNav ? sp(32) : sp(6)) + insets.bottom },
-          {
+      <Animated.View pointerEvents="box-none" style={[s.fixed, { bottom: bottomAnim }]}>
+        <Animated.View
+          pointerEvents="box-none"
+          style={{
             opacity: anim,
             transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [100, 0] }) }],
-          },
-        ]}
-      >
-        <Pressable
-          onPress={() => {
-            navigate(`/food/user/orders/${activeOrder.id || activeOrder._id || activeOrder.orderId}`);
           }}
-          style={s.card}
         >
-          <LinearGradient
-            pointerEvents="none"
-            colors={[alpha(colors.orange[50], 0.5), alpha('#ffffff', 0.4), alpha('#ffffff', 0.8)]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={[StyleSheet.absoluteFill, { opacity: 0.6, borderRadius: 20 }]}
-          />
-
-          <Pressable
-            onPress={() => {
-              setDismissedKey(currentOrderKey);
-            }}
-            hitSlop={6}
-            style={({ pressed }) => [s.close, pressed ? { backgroundColor: alpha(colors.orange[100], 0.8) } : null]}
+          <Animated.View
+            style={[
+              s.cardOuter,
+              cardShadow,
+              {
+                backgroundColor: t.card,
+                borderColor: cardBorder,
+                borderRadius: cardRadius,
+                marginHorizontal: sideInset,
+              },
+            ]}
           >
-            <X size={14} color={colors.orange[400]} />
-          </Pressable>
+            <Animated.View style={[s.cardClip, { height: cardHeight, borderRadius: cardRadius }]}>
+              <Pressable onPress={openTracking} style={s.pressableFill}>
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={sheenColors}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.8 : 0.6 }]}
+                />
 
-          <View style={s.row}>
-            <CookingAnimation />
+                {/* Expanded full popup */}
+                <Animated.View
+                  pointerEvents={collapsed ? 'none' : 'auto'}
+                  onLayout={(e) => {
+                    const h = Math.ceil(e.nativeEvent.layout.height);
+                    if (h >= 64 && Math.abs(h - expandedHeight) > 1) {
+                      setExpandedHeight(h);
+                    }
+                  }}
+                  style={[s.expandedLayer, { opacity: expandedOpacity }]}
+                >
+                  <Pressable
+                    onPress={(e) => {
+                      e.stopPropagation?.();
+                      setDismissedKey(currentOrderKey);
+                    }}
+                    hitSlop={6}
+                    style={({ pressed }) => [
+                      s.close,
+                      {
+                        backgroundColor: pressed
+                          ? t.dark
+                            ? alpha(colors.white, 0.16)
+                            : alpha(colors.orange[100], 0.9)
+                          : t.dark
+                            ? alpha(colors.white, 0.08)
+                            : alpha(colors.orange[50], 0.85),
+                      },
+                    ]}
+                  >
+                    <X size={14} color={t.dark ? t.textMuted : colors.orange[500]} />
+                  </Pressable>
 
-            <View style={s.textCol}>
-              <Text style={s.name} numberOfLines={1}>
-                {restaurantName}
-              </Text>
-              <View style={s.statusRow}>
-                <Text style={s.status} numberOfLines={1}>
-                  {statusText}
-                </Text>
-                <ChevronRight size={14} color="#DC2626" />
-              </View>
-            </View>
+                  <View style={s.row}>
+                    <CookingAnimation />
 
-            {renderBadge()}
-          </View>
-        </Pressable>
+                    <View style={s.textCol}>
+                      <Text style={[s.name, { color: t.text }]} numberOfLines={1}>
+                        {restaurantName}
+                      </Text>
+                      <View style={s.statusRow}>
+                        <Text style={[s.status, { color: t.textMuted }]} numberOfLines={1}>
+                          {statusText}
+                        </Text>
+                        <ChevronRight size={14} color={accentColor} />
+                      </View>
+                    </View>
+
+                    <Badge {...badgeMeta} />
+                  </View>
+                </Animated.View>
+
+                {/* Collapsed slim Zomato-style mini pill */}
+                <Animated.View
+                  pointerEvents={collapsed ? 'auto' : 'none'}
+                  style={[s.collapsedLayer, { opacity: collapsedOpacity }]}
+                >
+                  <View style={[s.liveDot, { backgroundColor: badgeMeta.dotColor }]} />
+                  <Text style={[s.collapsedStatus, { color: t.text }]} numberOfLines={1}>
+                    {statusText}
+                  </Text>
+                  <View style={[s.etaChip, { backgroundColor: badgeMeta.chipBg }]}>
+                    <Text style={[s.etaChipText, { color: badgeMeta.chipText }]} numberOfLines={1}>
+                      {badgeMeta.compactText}
+                    </Text>
+                  </View>
+                  <ChevronRight size={15} color={accentColor} />
+                </Animated.View>
+              </Pressable>
+            </Animated.View>
+          </Animated.View>
+        </Animated.View>
       </Animated.View>
     );
   },
@@ -662,34 +936,72 @@ const TrackingCardContent = memo(
 
 const s = StyleSheet.create({
   fixed: { position: 'absolute', left: sp(4), right: sp(4), zIndex: 40 },
-  card: {
-    position: 'relative',
-    backgroundColor: colors.white,
-    borderRadius: 20,
-    padding: sp(4),
+  cardOuter: {
     borderWidth: 1,
-    borderColor: alpha(colors.orange[100], 0.6),
-    elevation: 8,
-    shadowColor: 'rgb(235,89,14)',
-    shadowOpacity: 0.15,
-    shadowRadius: 15,
-    shadowOffset: { width: 0, height: 8 },
+  },
+  cardClip: {
+    width: '100%',
+    overflow: 'hidden',
+  },
+  pressableFill: {
+    flex: 1,
+    width: '100%',
+  },
+  expandedLayer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    padding: sp(4),
+  },
+  collapsedLayer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: COLLAPSED_HEIGHT,
+    paddingHorizontal: sp(3.5),
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: sp(2),
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.full,
+    flexShrink: 0,
+  },
+  collapsedStatus: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  etaChip: {
+    paddingHorizontal: sp(2.5),
+    paddingVertical: sp(1),
+    borderRadius: radius.full,
+    flexShrink: 0,
+  },
+  etaChipText: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '800',
   },
   close: {
     position: 'absolute',
     top: sp(2),
     right: sp(2),
     padding: 6,
-    borderRadius: 999,
-    backgroundColor: alpha(colors.orange[50], 0.8),
+    borderRadius: radius.full,
     zIndex: 20,
     elevation: 1,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: sp(4), zIndex: 10, width: '100%' },
   textCol: { flex: 1, minWidth: 0, paddingRight: sp(4) },
-  name: { color: colors.gray[900], fontWeight: '700', fontSize: 16, lineHeight: 24, letterSpacing: -0.4 },
+  name: { fontWeight: '700', fontSize: 16, lineHeight: 24, letterSpacing: -0.4 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  status: { color: colors.gray[500], fontWeight: '500', fontSize: 12, lineHeight: 16, flexShrink: 1 },
+  status: { fontWeight: '500', fontSize: 12, lineHeight: 16, flexShrink: 1 },
   badgeShadow: { borderRadius: radius.xl, elevation: 6, shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, flexShrink: 0 },
   badge: {
     borderRadius: radius.xl,

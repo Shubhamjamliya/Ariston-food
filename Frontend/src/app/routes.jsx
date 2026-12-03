@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import MaintenanceGate from '../modules/Food/components/MaintenanceGate'
+import { syncDocumentTheme } from '../shared/utils/theme'
 
 const NATIVE_LAST_ROUTE_KEY = 'native_last_route'
 
@@ -92,6 +93,10 @@ const AdminRouter = lazy(() => import('../modules/Food/components/admin/AdminRou
 
 const AppRoutes = () => {
   const location = useLocation()
+
+  useEffect(() => {
+    syncDocumentTheme(location.pathname)
+  }, [location.pathname])
 
   useEffect(() => {
     if (typeof window === 'undefined') return

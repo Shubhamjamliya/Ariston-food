@@ -128,7 +128,29 @@
     user-select: auto;
   }
   
-  /* Allow text selection in the Admin Panel */
+  /* Allow text selection in the Admin Panel and keep Admin controls locked to light tokens */
+  .admin-module-container {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
+    --primary: #0f172a;
+    --primary-foreground: #ffffff;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #0f172a;
+    --muted: #f1f5f9;
+    --muted-foreground: #64748b;
+    --accent: #f1f5f9;
+    --accent-foreground: #0f172a;
+    --border: #e2e8f0;
+    --input: #cbd5e1;
+    --ring: #0f172a;
+    color: #0f172a;
+  }
+
   .admin-module-container,
   .admin-module-container * {
     -webkit-user-select: text;

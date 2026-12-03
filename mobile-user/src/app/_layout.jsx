@@ -11,7 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { hydrateStorage } from '@/lib/storage';
 import { RouteSync, navigateTo } from '@/lib/router';
 import { routeFromNotification } from '@/lib/push';
-import { ThemeProvider, brand } from '@/theme';
+import { ThemeProvider, brand, resolveThemeScheme } from '@/theme';
 import { FontScope, Toaster } from '@/native/ui';
 import { PaymentHost } from '@/native/PaymentHost';
 import { AnimatedSplash, SPLASH_BG } from '@/native/AnimatedSplash';
@@ -79,9 +79,11 @@ export default function RootLayout() {
     />
   );
 
+  const bootBgColor = ready ? (resolveThemeScheme() === 'dark' ? brand.bootBgDark : brand.bootBg) : SPLASH_BG;
+
   return (
     // one root for both states, so the splash (last child) is not remounted when the app becomes ready
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: ready ? brand.bootBg : SPLASH_BG }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: bootBgColor }}>
       {ready && appStart ? (
         <SafeAreaProvider>
           <ReduxProvider store={store}>

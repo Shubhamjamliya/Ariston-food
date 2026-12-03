@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Toaster } from 'sonner'
 import App from './app/App.jsx'
 import { isModuleAuthenticated } from './modules/Food/utils/auth.js'
+import { syncDocumentTheme } from './shared/utils/theme.js'
 import './shared/styles/global.css'
 
 const NATIVE_LAST_ROUTE_KEY = 'native_last_route'
@@ -14,12 +15,16 @@ import('./modules/Food/utils/businessSettings.js')
   .then(({ loadBusinessSettings }) => loadBusinessSettings())
   .catch(() => { /* Silently fail — settings load when admin authenticates */ })
 
-// Apply saved theme
-const savedTheme = localStorage.getItem('appTheme') || 'light'
-if (savedTheme === 'dark') {
-  document.documentElement.classList.add('dark')
-} else {
-  document.documentElement.classList.remove('dark')
+// Apply saved or system theme on user routes and track live OS changes when on 'system'
+syncDocumentTheme()
+
+if (typeof window !== 'undefined' && window.matchMedia) {
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+  const handleSystemThemeChange = () => {
+    const current = String(localStorage.getItem('appTheme') || '').toLowerCase()
+    if (!current || current === 'system') syncDocumentTheme(window.location.pathname, 'system')
+  }
+  media.addEventListener?.('change', handleSystemThemeChange)
 }
 
 // Track user interaction for navigator.vibrate / audio autoplay

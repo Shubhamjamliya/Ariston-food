@@ -11,7 +11,7 @@ const FOODIE_ICON = require("../../assets/public/images/logo-icon.webp");
 export const BrandToastIcon = ({ size = "lg" }) => {
   const box = size === "md" ? 48 : size === "sm" ? 40 : 56;
   return (
-    <View accessibilityLabel="Ariston Rider" style={{ width: box, height: box, borderRadius: 16, overflow: "hidden", flexShrink: 0 }}>
+    <View accessibilityLabel="Ariston Delivery Partner" style={{ width: box, height: box, borderRadius: 16, overflow: "hidden", flexShrink: 0 }}>
       <AppImage src={FOODIE_ICON} contentFit="contain" style={{ width: box, height: box }} />
     </View>
   );

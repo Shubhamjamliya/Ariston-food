@@ -212,7 +212,7 @@ export default function CMSPage({
       : module === "RESTAURANT"
         ? "Ariston Rider Restaurant Partner"
         : module === "DELIVERY"
-          ? "Ariston Rider"
+          ? "Ariston Delivery Partner"
           : "Ariston Cafe"
 
   const ContactCard = ({ icon: Icon, title, text, link, linkLabel, onPress, breakAll }) => {
@@ -344,7 +344,7 @@ export default function CMSPage({
 
           <Text style={s.footer}>
             Last updated: {now.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
-            {"\n"}© {now.getFullYear()} Ariston Rider. All Rights Reserved.
+            {"\n"}© {now.getFullYear()} Ariston Delivery Partner. All Rights Reserved.
           </Text>
         </ScrollView>
       </AnimatedPage>

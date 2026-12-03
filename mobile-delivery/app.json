@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Ariston Rider",
-    "slug": "ariston-rider",
-    "scheme": "ariston-rider",
+    "name": "Ariston Delivery Partner",
+    "slug": "ariston-delivery",
+    "scheme": "ariston-delivery",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -121,8 +121,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Ariston Rider uses your location to show you nearby orders and to navigate to the restaurant and the customer.",
-          "locationAlwaysAndWhenInUsePermission": "Ariston Rider Delivery Partner keeps sending your location while you are online, also when the app is in the background or the screen is off, so you keep getting orders and customers can track their delivery.",
+          "locationWhenInUsePermission": "Ariston Delivery Partner uses your location to show you nearby orders and to navigate to the restaurant and the customer.",
+          "locationAlwaysAndWhenInUsePermission": "Ariston Delivery Partner keeps sending your location while you are online, also when the app is in the background or the screen is off, so you keep getting orders and customers can track their delivery.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
@@ -130,8 +130,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Ariston Rider Delivery Partner needs your photos to upload your profile picture and documents.",
-          "cameraPermission": "Ariston Rider Delivery Partner needs the camera to take photos of your documents, profile picture and orders.",
+          "photosPermission": "Ariston Delivery Partner needs your photos to upload your profile picture and documents.",
+          "cameraPermission": "Ariston Delivery Partner needs the camera to take photos of your documents, profile picture and orders.",
           "microphonePermission": false
         }
       ],

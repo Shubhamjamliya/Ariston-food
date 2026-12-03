@@ -19,6 +19,7 @@ import {
   Building2,
   Moon,
   Sun,
+  Smartphone,
   Check,
   Info,
   AlertTriangle,
@@ -32,7 +33,7 @@ import {
 import { Link, useLocation, useNavigate } from "@/lib/router"
 import { toast } from "@/lib/toast"
 import { AppImage, Dialog, Skeleton, Text } from "@/native/ui"
-import { THEME_CHANGE_EVENT, USER_THEME_KEY, alpha, colors, makeStyles, shadow, useTheme } from "@/theme"
+import { THEME_CHANGE_EVENT, USER_THEME_KEY, alpha, colors, makeStyles, readThemePreference, shadow, useTheme } from "@/theme"
 import { StatusBarScrim } from "@/native/ui/StatusBarScrim"
 import { StatusBar } from "@/native/ui/SectionStatusBar"
 import { DIAMOND_BG, DIAMOND_FONT, DiamondGem, DiamondPattern } from "@food/components/user/diamond/DiamondBrand"
@@ -189,13 +190,14 @@ export default function Profile({ isTabActive = true }) {
     }
   }
 
-  const [appearance, setAppearance] = useState(() => localStorage.getItem(USER_THEME_KEY) || "light")
+  const [appearance, setAppearance] = useState(readThemePreference)
 
-  // web: html.dark + localStorage appTheme
-  useEffect(() => {
-    localStorage.setItem(USER_THEME_KEY, appearance)
-    window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, { detail: { theme: appearance } }))
-  }, [appearance])
+  const selectAppearance = (next) => {
+    setAppearanceOpen(false)
+    setAppearance(next)
+    localStorage.setItem(USER_THEME_KEY, next)
+    window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, { detail: { theme: next } }))
+  }
 
   const displayName = userProfile?.name || userProfile?.phone || "User"
   const hasValidEmail = userProfile?.email && userProfile.email.trim() !== "" && userProfile.email.includes("@")
@@ -525,13 +527,22 @@ export default function Profile({ isTabActive = true }) {
         </View>
         <View style={{ gap: 8, paddingHorizontal: 20, paddingBottom: 20 }}>
           <ChoiceButton
+            active={appearance === "system"}
+            activeColor="#DC2626"
+            activeBg={t.dark ? alpha("#7F1D1D", 0.2) : "#fdfafc"}
+            onPress={() => selectAppearance("system")}
+          >
+            <Smartphone size={20} color={t.dark ? colors.gray[300] : colors.gray[700]} />
+            <View>
+              <Text style={s.choiceTitle}>System</Text>
+              <Text style={s.choiceSub}>Match device theme</Text>
+            </View>
+          </ChoiceButton>
+          <ChoiceButton
             active={appearance === "light"}
             activeColor="#DC2626"
             activeBg={t.dark ? alpha("#7F1D1D", 0.2) : "#fdfafc"}
-            onPress={() => {
-              setAppearanceOpen(false)
-              setAppearance("light") // at once (a 250 ms wait was part of the ~1 s delay, 18 Nov)
-            }}
+            onPress={() => selectAppearance("light")}
           >
             <Sun size={20} color={t.dark ? colors.yellow[400] : colors.yellow[500]} />
             <View>
@@ -543,10 +554,7 @@ export default function Profile({ isTabActive = true }) {
             active={appearance === "dark"}
             activeColor="#DC2626"
             activeBg={t.dark ? alpha("#7F1D1D", 0.2) : "#fdfafc"}
-            onPress={() => {
-              setAppearanceOpen(false)
-              setAppearance("dark") // at once (a 250 ms wait was part of the ~1 s delay, 18 Nov)
-            }}
+            onPress={() => selectAppearance("dark")}
           >
             <Moon size={20} color={t.dark ? colors.gray[300] : colors.gray[600]} />
             <View>

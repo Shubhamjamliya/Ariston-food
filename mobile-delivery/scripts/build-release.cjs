@@ -14,12 +14,18 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const app = require(path.join(ROOT, 'app.json')).expo;
-const run = (cmd, cwd) => execSync(cmd, { cwd, stdio: 'inherit', env: { ...process.env, CI: '1' } });
+const run = (cmd, cwd) => execSync(cmd, { cwd, stdio: 'inherit', env: { ...process.env, CI: '1', HP_CMAKE_VERSION: '3.22.1' } });
 
 // prebuild without --clean keeps Gradle's and CMake's caches, so a rebuild only redoes what changed
 run('npx expo prebuild --platform android --no-install', ROOT);
 
 const androidDir = path.join(ROOT, 'android');
+const localProps = path.join(androidDir, 'local.properties');
+const sdkPath = (process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || 'C:\\Users\\prathmesh\\AppData\\Local\\Android\\Sdk').replace(/\\/g, '/');
+let props = fs.existsSync(localProps) ? fs.readFileSync(localProps, 'utf8') : '';
+if (!props.includes('sdk.dir')) props += `\nsdk.dir=${sdkPath}\n`;
+if (!props.includes('cmake.dir')) props += `cmake.dir=${sdkPath}/cmake/3.22.1\n`;
+fs.writeFileSync(localProps, props.trim() + '\n');
 const gradlew = process.platform === 'win32' ? `"${path.join(androidDir, 'gradlew.bat')}"` : './gradlew';
 const workers = process.env.HP_GRADLE_WORKERS || '1';
 // --aab builds the Play Store bundle instead of the APK (Play takes only .aab for app updates)

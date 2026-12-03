@@ -4,14 +4,14 @@ import { UtensilsCrossed, ChevronRight, X } from "lucide-react";
 import { motion, AnimatePresence, usePresence } from "framer-motion";
 
 const CookingAnimation = memo(() => (
-  <div className="relative w-12 h-12 flex items-center justify-center rounded-xl bg-orange-50 border border-orange-100 overflow-visible shadow-[0_4px_15px_rgba(235,89,14,0.15)] shrink-0">
+  <div className="relative w-12 h-12 flex items-center justify-center rounded-xl bg-orange-50 dark:bg-orange-950/50 border border-orange-100 dark:border-orange-400/25 overflow-visible shadow-[0_4px_15px_rgba(235,89,14,0.15)] dark:shadow-[0_4px_15px_rgba(0,0,0,0.35)] shrink-0">
     <div className="absolute -top-3 flex gap-1.5">
-      <motion.div animate={{ opacity: [0, 0.8, 0], y: [0, -8, -12], scale: [0.8, 1.2, 1] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0, ease: "easeOut" }} className="w-1.5 h-3 bg-orange-400/50 rounded-full" />
-      <motion.div animate={{ opacity: [0, 0.8, 0], y: [0, -10, -15], scale: [0.8, 1.2, 1] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0.5, ease: "easeOut" }} className="w-1.5 h-3 bg-orange-400/50 rounded-full" />
-      <motion.div animate={{ opacity: [0, 0.8, 0], y: [0, -8, -12], scale: [0.8, 1.2, 1] }} transition={{ duration: 1.5, repeat: Infinity, delay: 1, ease: "easeOut" }} className="w-1.5 h-3 bg-orange-400/50 rounded-full" />
+      <motion.div animate={{ opacity: [0, 0.8, 0], y: [0, -8, -12], scale: [0.8, 1.2, 1] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0, ease: "easeOut" }} className="w-1.5 h-3 bg-orange-400/50 dark:bg-orange-300/45 rounded-full" />
+      <motion.div animate={{ opacity: [0, 0.8, 0], y: [0, -10, -15], scale: [0.8, 1.2, 1] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0.5, ease: "easeOut" }} className="w-1.5 h-3 bg-orange-400/50 dark:bg-orange-300/45 rounded-full" />
+      <motion.div animate={{ opacity: [0, 0.8, 0], y: [0, -8, -12], scale: [0.8, 1.2, 1] }} transition={{ duration: 1.5, repeat: Infinity, delay: 1, ease: "easeOut" }} className="w-1.5 h-3 bg-orange-400/50 dark:bg-orange-300/45 rounded-full" />
     </div>
     <motion.div animate={{ rotate: [-2, 2, -2] }} transition={{ duration: 0.6, repeat: Infinity, ease: "easeInOut" }} className="relative z-10 mt-1" style={{ transformOrigin: "center center" }}>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#DC2626]" style={{ shapeRendering: "geometricPrecision" }}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#DC2626] dark:text-red-400" style={{ shapeRendering: "geometricPrecision" }}>
         {/* Cooker Body */}
         <path d="M6 10h12v6a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-6z" />
         {/* Lid Rim */}
@@ -27,7 +27,7 @@ const CookingAnimation = memo(() => (
     </motion.div>
     {/* Flame below */}
     <motion.div animate={{ opacity: [0.4, 0.8, 0.4], scaleX: [0.8, 1.2, 0.8] }} transition={{ duration: 0.6, repeat: Infinity, ease: "easeInOut" }} className="absolute bottom-0 w-full flex justify-center z-0">
-      <div className="w-4 h-1 bg-[#DC2626] rounded-full" />
+      <div className="w-4 h-1 bg-[#DC2626] dark:bg-red-400 rounded-full" />
     </motion.div>
   </div>
 ));
@@ -36,6 +36,12 @@ import { useOrders } from "@food/context/OrdersContext";
 import { useProfile } from "@food/context/ProfileContext";
 import { orderAPI } from "@food/api";
 import { isModuleAuthenticated } from "@food/utils/auth";
+import {
+  isBottomNavVisible,
+  isStickyCartVisible,
+  subscribeBottomNavVisibility,
+  subscribeStickyCartVisibility,
+} from "@food/utils/bottomNavEvents";
 
 const getOrderKey = (order) => order?.id || order?._id || order?.orderId || null;
 
@@ -467,6 +473,12 @@ function OrderTrackingCardInner({ hasBottomNav = true }) {
   );
 }
 
+const TOP_EXPAND_Y = 40;
+const COLLAPSE_MIN_Y = 80;
+const DOWN_THRESHOLD = 36;
+const UP_THRESHOLD = 28;
+const SCROLL_STOP_MS = 1000;
+
 const TrackingCardContent = memo(({
   activeOrder,
   currentOrderKey,
@@ -482,129 +494,287 @@ const TrackingCardContent = memo(({
 }) => {
   const [isPresent] = usePresence();
   const [animationCompleted, setAnimationCompleted] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => typeof window === "undefined" || window.innerWidth < 768);
+  const [navVisible, setNavVisible] = useState(isBottomNavVisible);
+  const [stickyCartVisible, setStickyCartVisible] = useState(isStickyCartVisible);
+  const [collapsed, setCollapsed] = useState(false);
+
+  const collapsedRef = useRef(false);
+  const lastScrollYRef = useRef(typeof window !== "undefined" ? window.scrollY : 0);
+  const downAccRef = useRef(0);
+  const upAccRef = useRef(0);
+  const stopTimerRef = useRef(null);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    setNavVisible(isBottomNavVisible());
+    setStickyCartVisible(isStickyCartVisible());
+    const unsubNav = subscribeBottomNavVisibility(setNavVisible);
+    const unsubCart = subscribeStickyCartVisibility(setStickyCartVisible);
+    return () => {
+      unsubNav();
+      unsubCart();
+    };
+  }, []);
+
+  const setCollapsedSafe = useCallback((next) => {
+    if (collapsedRef.current === next) return;
+    collapsedRef.current = next;
+    setCollapsed(next);
+  }, []);
+
+  useEffect(() => {
+    downAccRef.current = 0;
+    upAccRef.current = 0;
+    setCollapsedSafe(false);
+  }, [currentOrderKey, setCollapsedSafe]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY || 0);
+      const lastY = lastScrollYRef.current;
+      const delta = y - lastY;
+      lastScrollYRef.current = y;
+
+      clearTimeout(stopTimerRef.current);
+
+      if (y <= TOP_EXPAND_Y) {
+        downAccRef.current = 0;
+        upAccRef.current = 0;
+        setCollapsedSafe(false);
+        return;
+      }
+
+      if (delta > 0) {
+        downAccRef.current += delta;
+        upAccRef.current = 0;
+        if (y >= COLLAPSE_MIN_Y && downAccRef.current >= DOWN_THRESHOLD) {
+          setCollapsedSafe(true);
+        }
+      } else if (delta < 0) {
+        upAccRef.current += -delta;
+        downAccRef.current = 0;
+        if (upAccRef.current >= UP_THRESHOLD) {
+          setCollapsedSafe(false);
+        }
+      }
+
+      stopTimerRef.current = setTimeout(() => {
+        downAccRef.current = 0;
+        upAccRef.current = 0;
+        setCollapsedSafe(false);
+      }, SCROLL_STOP_MS);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(stopTimerRef.current);
+    };
+  }, [setCollapsedSafe]);
 
   const shouldClearTransform = animationCompleted && isPresent;
 
+  // Move down with bottom navbar when it hides on scroll, while clearing StickyCartCard if shown
+  const navClearance = !hasBottomNav
+    ? 24
+    : isMobile && !navVisible
+      ? 24
+      : 112;
+  const cartClearance = stickyCartVisible
+    ? (isMobile && !navVisible ? 32 : 112) + 64
+    : 0;
+  const bottomPx = Math.max(navClearance, cartClearance);
+
+  const isTakeawayOrDining = orderType === "takeaway" || orderType === "dining" || activeOrder?.orderType === "takeaway" || activeOrder?.orderType === "dining";
+  const rawStatus = getOrderStatus(activeOrder);
+  const rawPhase = getOrderPhase(activeOrder);
+  const isReadyOrder = rawStatus === "ready" || rawStatus === "ready_for_pickup" || orderStatus === "ready" || orderStatus === "ready_for_pickup";
+  const isAccepted = !["created", "pending", "confirmed", "placed", ""].includes(rawStatus);
+
+  const compactBadge = (() => {
+    if (!isAccepted) {
+      return {
+        dot: "bg-amber-500",
+        chip: "bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300",
+        label: "Placed",
+      };
+    }
+    if (isTakeawayOrDining && isReadyOrder) {
+      return {
+        dot: "bg-green-500",
+        chip: "bg-green-50 dark:bg-green-500/20 text-green-700 dark:text-green-300",
+        label: "Pick now",
+      };
+    }
+    if (isPreparingExpired) {
+      return {
+        dot: "bg-[#DC2626] dark:bg-red-400",
+        chip: "bg-red-50 dark:bg-red-500/20 text-red-700 dark:text-red-300",
+        label: "Preparing",
+      };
+    }
+    if (rawStatus === "reached_drop" || orderStatus === "reached_drop" || rawPhase === "at_drop") {
+      return {
+        dot: "bg-green-500",
+        chip: "bg-green-50 dark:bg-green-500/20 text-green-700 dark:text-green-300",
+        label: "Arrived!",
+      };
+    }
+    return {
+      dot: "bg-[#DC2626] dark:bg-red-400",
+      chip: "bg-red-50 dark:bg-red-500/20 text-red-700 dark:text-red-300",
+      label: timeRemaining !== null && timeRemaining > 0 ? `${timeRemaining} min` : "Live",
+    };
+  })();
+
+  const openTracking = (e) => {
+    e.stopPropagation();
+    navigate(
+      `/food/user/orders/${activeOrder.id || activeOrder._id || activeOrder.orderId}`,
+    );
+  };
+
   return (
     <motion.div
-      initial={{ y: 100, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
+      initial={{ y: 100, opacity: 0, bottom: bottomPx }}
+      animate={{ y: 0, opacity: 1, bottom: bottomPx }}
       exit={{ y: 100, opacity: 0 }}
-      transition={{ type: "spring", damping: 25, stiffness: 200 }}
+      transition={{
+        bottom: { type: "tween", ease: [0.22, 1, 0.36, 1], duration: 0.22 },
+        default: { type: "spring", damping: 25, stiffness: 200 },
+      }}
       onAnimationComplete={() => setAnimationCompleted(true)}
-      className={`fixed ${hasBottomNav ? "bottom-32" : "bottom-6"} left-4 right-4 z-40 pointer-events-none antialiased`}
+      className="fixed left-4 right-4 z-40 pointer-events-none antialiased flex justify-center"
       style={{
         transform: shouldClearTransform ? "none" : undefined,
         transformStyle: shouldClearTransform ? "flat" : "preserve-3d",
       }}
     >
-      <div 
-        onClick={(e) => {
-          e.stopPropagation();
-          navigate(
-            `/food/user/orders/${activeOrder.id || activeOrder._id || activeOrder.orderId}`,
-          );
-        }}
-        className="relative pointer-events-auto bg-white rounded-[20px] p-4 shadow-[0_8px_30px_rgba(235,89,14,0.15)] border border-orange-100/60 overflow-visible cursor-pointer group select-none"
+      <motion.div
+        layout
+        onClick={openTracking}
+        transition={{ duration: 0.25, ease: "easeInOut" }}
+        className={`relative pointer-events-auto bg-white dark:bg-[#141414] border border-orange-100/70 dark:border-white/10 shadow-[0_8px_30px_rgba(235,89,14,0.15)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] overflow-hidden cursor-pointer group select-none ${
+          collapsed
+            ? "w-full max-w-[340px] rounded-full px-3.5 py-2.5"
+            : "w-full rounded-[20px] p-4"
+        }`}
         style={{
           WebkitFontSmoothing: "antialiased",
           MozOsxFontSmoothing: "grayscale",
         }}
       >
         {/* Subtle gradient background mesh */}
-        <div className="absolute inset-0 bg-gradient-to-r from-orange-50/50 via-white/40 to-white/80 opacity-60 pointer-events-none rounded-[20px]" />
-        
-        <button 
-           onClick={(e) => { e.stopPropagation(); setDismissedKey(currentOrderKey); }}
-           className="absolute top-2 right-2 p-1.5 rounded-full bg-orange-50/80 text-orange-400 hover:text-[#991B1B] hover:bg-orange-100/80 transition-colors z-20 shadow-sm"
-        >
-          <X className="w-3.5 h-3.5 pointer-events-none" />
-        </button>
+        <div
+          className={`absolute inset-0 bg-gradient-to-r from-orange-50/55 via-white/45 to-white/85 dark:from-orange-950/30 dark:via-[#141414]/90 dark:to-[#141414] opacity-70 pointer-events-none ${
+            collapsed ? "rounded-full" : "rounded-[20px]"
+          }`}
+        />
 
-        <div className="flex items-center gap-4 relative z-10 w-full">
-          <CookingAnimation />
-
-          <div className="flex-1 min-w-0 pr-4">
-            <p className="text-gray-900 font-bold text-base md:text-lg truncate tracking-tight">{restaurantName}</p>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <p className="text-gray-500 font-medium text-xs md:text-sm truncate">{statusText}</p>
-              <ChevronRight className="w-3.5 h-3.5 text-[#DC2626] shrink-0 group-hover:translate-x-1 transition-transform" />
-            </div>
+        {collapsed ? (
+          <div className="relative z-10 flex items-center gap-2.5 w-full">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${compactBadge.dot}`} />
+            <p className="text-gray-900 dark:text-white font-semibold text-[13px] truncate flex-1">
+              {statusText}
+            </p>
+            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${compactBadge.chip}`}>
+              {compactBadge.label}
+            </span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#DC2626] dark:text-red-400 shrink-0" />
           </div>
+        ) : (
+          <>
+            <button
+              onClick={(e) => { e.stopPropagation(); setDismissedKey(currentOrderKey); }}
+              className="absolute top-2 right-2 p-1.5 rounded-full bg-orange-50/85 dark:bg-white/10 text-orange-500 dark:text-gray-400 hover:text-[#991B1B] dark:hover:text-white hover:bg-orange-100/80 dark:hover:bg-white/20 transition-colors z-20 shadow-sm"
+            >
+              <X className="w-3.5 h-3.5 pointer-events-none" />
+            </button>
 
-          {(() => {
-            const isTakeawayOrDining = orderType === "takeaway" || orderType === "dining" || activeOrder?.orderType === "takeaway" || activeOrder?.orderType === "dining";
-            const rawStatus = getOrderStatus(activeOrder);
-            const rawPhase = getOrderPhase(activeOrder);
-            const isReadyOrder = rawStatus === "ready" || rawStatus === "ready_for_pickup" || orderStatus === "ready" || orderStatus === "ready_for_pickup";
-            const isAccepted = !["created", "pending", "confirmed", "placed", ""].includes(rawStatus);
+            <div className="flex items-center gap-4 relative z-10 w-full">
+              <CookingAnimation />
 
-            if (!isAccepted) {
-              return (
-                <div className="bg-gradient-to-br from-amber-500 to-orange-500 shadow-lg shadow-orange-500/20 rounded-xl px-4 py-2 shrink-0 flex flex-col items-center justify-center border border-amber-400">
-                  <p className="text-orange-50 text-[10px] font-bold uppercase tracking-wider opacity-95 leading-tight mb-[2px]">
-                    order
-                  </p>
-                  <p className="text-white text-base md:text-[17px] font-black leading-tight drop-shadow-sm uppercase">
-                    placed
-                  </p>
+              <div className="flex-1 min-w-0 pr-4">
+                <p className="text-gray-900 dark:text-white font-bold text-base md:text-lg truncate tracking-tight">{restaurantName}</p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <p className="text-gray-500 dark:text-gray-400 font-medium text-xs md:text-sm truncate">{statusText}</p>
+                  <ChevronRight className="w-3.5 h-3.5 text-[#DC2626] dark:text-red-400 shrink-0 group-hover:translate-x-1 transition-transform" />
                 </div>
-              );
-            }
-
-            if (isTakeawayOrDining && isReadyOrder) {
-              return (
-                <div className="bg-gradient-to-br from-green-600 to-emerald-500 shadow-lg shadow-green-600/20 rounded-xl px-4 py-2.5 shrink-0 flex items-center justify-center border border-green-400">
-                  <p className="text-white text-xs md:text-sm font-black tracking-wider uppercase drop-shadow-sm">
-                    Pick Now
-                  </p>
-                </div>
-              );
-            }
-
-            // When prep time expired but restaurant hasn't marked ready → show "Preparing" badge
-            if (isPreparingExpired) {
-              return (
-                <div className="bg-gradient-to-br from-[#DC2626] to-[#D94E0A] shadow-lg shadow-[#DC2626]/20 rounded-xl px-4 py-2 shrink-0 flex flex-col items-center justify-center border border-orange-200">
-                  <p className="text-orange-50 text-[10px] font-bold uppercase tracking-wider opacity-95 leading-tight mb-[2px]">
-                    Order
-                  </p>
-                  <p className="text-white text-base md:text-[17px] font-black leading-tight drop-shadow-sm">
-                    Preparing
-                  </p>
-                </div>
-              );
-            }
-
-            // Delivery boy reached customer location
-            if (rawStatus === 'reached_drop' || orderStatus === 'reached_drop' || rawPhase === 'at_drop') {
-              return (
-                <div className="bg-gradient-to-br from-green-600 to-emerald-500 shadow-lg shadow-green-600/20 rounded-xl px-4 py-2 shrink-0 flex flex-col items-center justify-center border border-green-400">
-                  <p className="text-green-50 text-[10px] font-bold uppercase tracking-wider opacity-95 leading-tight mb-[2px]">
-                    Rider
-                  </p>
-                  <p className="text-white text-base md:text-[17px] font-black leading-tight drop-shadow-sm">
-                    Arrived!
-                  </p>
-                </div>
-              );
-            }
-
-            return (
-              <div className="bg-gradient-to-br from-[#DC2626] to-[#D94E0A] shadow-lg shadow-[#DC2626]/20 rounded-xl px-4 py-2 shrink-0 flex flex-col items-center justify-center border border-orange-200">
-                <p className="text-orange-50 text-[10px] font-bold uppercase tracking-wider opacity-95 leading-tight mb-[2px]">
-                  {isTakeawayOrDining ? "ready in" : "arriving in"}
-                </p>
-                <p className="text-white text-base md:text-[17px] font-black leading-tight drop-shadow-sm">
-                  {timeRemaining !== null && timeRemaining > 0
-                    ? `${timeRemaining} min`
-                    : "--"}
-                </p>
               </div>
-            );
-          })()}
-        </div>
-      </div>
+
+              {(() => {
+                if (!isAccepted) {
+                  return (
+                    <div className="bg-gradient-to-br from-amber-500 to-orange-500 shadow-lg shadow-orange-500/20 rounded-xl px-4 py-2 shrink-0 flex flex-col items-center justify-center border border-amber-400 dark:border-amber-300/40">
+                      <p className="text-orange-50 text-[10px] font-bold uppercase tracking-wider opacity-95 leading-tight mb-[2px]">
+                        order
+                      </p>
+                      <p className="text-white text-base md:text-[17px] font-black leading-tight drop-shadow-sm uppercase">
+                        placed
+                      </p>
+                    </div>
+                  );
+                }
+
+                if (isTakeawayOrDining && isReadyOrder) {
+                  return (
+                    <div className="bg-gradient-to-br from-green-600 to-emerald-500 shadow-lg shadow-green-600/20 rounded-xl px-4 py-2.5 shrink-0 flex items-center justify-center border border-green-400 dark:border-green-300/40">
+                      <p className="text-white text-xs md:text-sm font-black tracking-wider uppercase drop-shadow-sm">
+                        Pick Now
+                      </p>
+                    </div>
+                  );
+                }
+
+                if (isPreparingExpired) {
+                  return (
+                    <div className="bg-gradient-to-br from-[#DC2626] to-[#D94E0A] shadow-lg shadow-[#DC2626]/20 rounded-xl px-4 py-2 shrink-0 flex flex-col items-center justify-center border border-orange-200 dark:border-orange-300/35">
+                      <p className="text-orange-50 text-[10px] font-bold uppercase tracking-wider opacity-95 leading-tight mb-[2px]">
+                        Order
+                      </p>
+                      <p className="text-white text-base md:text-[17px] font-black leading-tight drop-shadow-sm">
+                        Preparing
+                      </p>
+                    </div>
+                  );
+                }
+
+                if (rawStatus === "reached_drop" || orderStatus === "reached_drop" || rawPhase === "at_drop") {
+                  return (
+                    <div className="bg-gradient-to-br from-green-600 to-emerald-500 shadow-lg shadow-green-600/20 rounded-xl px-4 py-2 shrink-0 flex flex-col items-center justify-center border border-green-400 dark:border-green-300/40">
+                      <p className="text-green-50 text-[10px] font-bold uppercase tracking-wider opacity-95 leading-tight mb-[2px]">
+                        Rider
+                      </p>
+                      <p className="text-white text-base md:text-[17px] font-black leading-tight drop-shadow-sm">
+                        Arrived!
+                      </p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="bg-gradient-to-br from-[#DC2626] to-[#D94E0A] shadow-lg shadow-[#DC2626]/20 rounded-xl px-4 py-2 shrink-0 flex flex-col items-center justify-center border border-orange-200 dark:border-orange-300/35">
+                    <p className="text-orange-50 text-[10px] font-bold uppercase tracking-wider opacity-95 leading-tight mb-[2px]">
+                      {isTakeawayOrDining ? "ready in" : "arriving in"}
+                    </p>
+                    <p className="text-white text-base md:text-[17px] font-black leading-tight drop-shadow-sm">
+                      {timeRemaining !== null && timeRemaining > 0
+                        ? `${timeRemaining} min`
+                        : "--"}
+                    </p>
+                  </div>
+                );
+              })()}
+            </div>
+          </>
+        )}
+      </motion.div>
     </motion.div>
   );
 });

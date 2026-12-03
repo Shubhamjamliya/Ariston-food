@@ -83,6 +83,26 @@
       } catch (e) {}
     })();
   </script>
+  <script>
+    (function () {
+      try {
+        var path = String(location.pathname || '').toLowerCase();
+        var isLightOnly =
+          path.indexOf('/admin') === 0 ||
+          path.indexOf('/food/admin') === 0 ||
+          path.indexOf('/food/restaurant') === 0 ||
+          path.indexOf('/restaurant') === 0 ||
+          path.indexOf('/food/delivery') === 0 ||
+          path.indexOf('/delivery') === 0 ||
+          path.indexOf('/auth/') !== -1;
+        var saved = String(localStorage.getItem('appTheme') || '').toLowerCase();
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = !isLightOnly && (saved === 'dark' || ((!saved || saved === 'system') && prefersDark));
+        if (isDark) document.documentElement.classList.add('dark');
+        else document.documentElement.classList.remove('dark');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" type="image/webp" href="/logo-icon.webp" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#D91F3A" />

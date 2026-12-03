@@ -7,7 +7,7 @@
 //   const s = useStyles();  // re-created only when light/dark changes
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as SystemUI from 'expo-system-ui';
-import { StyleSheet } from 'react-native';
+import { Appearance, StyleSheet } from 'react-native';
 
 // ------------------------------------------------------------------ colors (Tailwind default palette)
 export const colors = {
@@ -172,16 +172,26 @@ export const fonts = {
 export const DEFAULT_FONT = fonts.poppins; // body font of global.css (Taxi screens set Outfit, see Taxi/index.css)
 
 // ------------------------------------------------------------------ light / dark
-// Ariston Cafe web: Profile > Appearance saves 'appTheme' (light | dark) and toggles the html.dark class
+// Ariston Cafe: Profile > Appearance saves 'appTheme' ('system' | 'light' | 'dark').
+// First launch (no saved preference) defaults to 'system' and tracks live OS theme changes.
 export const USER_THEME_KEY = 'appTheme';
 export const THEME_CHANGE_EVENT = 'ariston:theme-change';
 
-const readStoredScheme = () => {
+const getSystemScheme = () => (Appearance.getColorScheme() === 'dark' ? 'dark' : 'light');
+
+export const readThemePreference = () => {
   try {
-    return String(globalThis.localStorage?.getItem(USER_THEME_KEY) || '').toLowerCase() === 'dark' ? 'dark' : 'light';
+    const raw = String(globalThis.localStorage?.getItem(USER_THEME_KEY) || '').trim().toLowerCase();
+    if (raw === 'dark' || raw === 'light' || raw === 'system') return raw;
+    return 'system';
   } catch {
-    return 'light';
+    return 'system';
   }
+};
+
+export const resolveThemeScheme = (pref = readThemePreference()) => {
+  if (pref === 'dark' || pref === 'light') return pref;
+  return getSystemScheme();
 };
 
 const buildTheme = (scheme) => {
@@ -198,13 +208,13 @@ const buildTheme = (scheme) => {
   };
 };
 
-const ThemeContext = createContext(buildTheme('light'));
+const ThemeContext = createContext(buildTheme(getSystemScheme()));
 
 const LIGHT = buildTheme('light');
 
 /**
- * Light/dark for the user app, from the web's 'appTheme' setting (Profile > Appearance saves it and fires
- * THEME_CHANGE_EVENT). Login/auth screens are light only on the web: wrap them in <ForceLight>.
+ * Light/dark for the user app, from 'appTheme' ('system' | 'light' | 'dark') or live device Appearance when
+ * unset / 'system'. Login/auth screens are light only on the web: wrap them in <ForceLight>.
  */
 const windowColor = (scheme) => (scheme === 'dark' ? '#0a0a0a' : '#FFFFFF');
 let lightWindowHolds = 0;
@@ -216,17 +226,28 @@ export function useLightWindowBackground() {
     SystemUI.setBackgroundColorAsync('#FFFFFF').catch(() => {});
     return () => {
       lightWindowHolds -= 1;
-      if (lightWindowHolds === 0) SystemUI.setBackgroundColorAsync(windowColor(readStoredScheme())).catch(() => {});
+      if (lightWindowHolds === 0) SystemUI.setBackgroundColorAsync(windowColor(resolveThemeScheme())).catch(() => {});
     };
   }, []);
 }
 
 export function ThemeProvider({ children }) {
-  const [scheme, setScheme] = useState(readStoredScheme);
+  const [scheme, setScheme] = useState(() => resolveThemeScheme());
   useEffect(() => {
-    const onChange = (e) => setScheme(e?.detail?.theme === 'dark' ? 'dark' : e?.detail?.theme === 'light' ? 'light' : readStoredScheme());
+    const onChange = (e) => {
+      const nextPref = e?.detail?.theme;
+      setScheme(nextPref ? resolveThemeScheme(nextPref) : resolveThemeScheme());
+    };
+    const appearanceSub = Appearance.addChangeListener(({ colorScheme }) => {
+      if (readThemePreference() === 'system') {
+        setScheme(colorScheme === 'dark' ? 'dark' : 'light');
+      }
+    });
     globalThis.addEventListener?.(THEME_CHANGE_EVENT, onChange);
-    return () => globalThis.removeEventListener?.(THEME_CHANGE_EVENT, onChange);
+    return () => {
+      appearanceSub?.remove?.();
+      globalThis.removeEventListener?.(THEME_CHANGE_EVENT, onChange);
+    };
   }, []);
   // the window behind the app shows for a moment while the keyboard opens / closes (it was black): same colour as
   // the app pages now. Light-only screens (login) hold it white with useLightWindowBackground().

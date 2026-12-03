@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useNavigationType, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
+import { syncDocumentTheme } from "@/shared/utils/theme";
 import {
   ArrowLeft,
   ChevronRight,
@@ -13,6 +14,7 @@ import {
   Building2,
   Moon,
   Sun,
+  Smartphone,
   Check,
   Percent,
   Info,
@@ -170,21 +172,23 @@ export default function Profile() {
 
   // Settings states
   const [appearance, setAppearance] = useState(() => {
-    // Load theme from localStorage or default to 'light'
-    return localStorage.getItem("appTheme") || "light";
+    const saved = String(localStorage.getItem("appTheme") || "").toLowerCase();
+    return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
   });
 
   // Apply theme to document
   useEffect(() => {
-    const root = document.documentElement;
-    if (appearance === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-    // Save to localStorage
-    localStorage.setItem("appTheme", appearance);
-  }, [appearance]);
+    syncDocumentTheme(location.pathname, appearance);
+  }, [appearance, location.pathname]);
+
+  const selectAppearance = (next) => {
+    setAppearanceOpen(false);
+    setTimeout(() => {
+      setAppearance(next);
+      localStorage.setItem("appTheme", next);
+      syncDocumentTheme(location.pathname, next);
+    }, 250);
+  };
 
   // Get first letter of name for avatar
   const avatarInitial =
@@ -1259,10 +1263,32 @@ export default function Profile() {
           </DialogHeader>
           <div className="space-y-2 px-5 pb-5">
             <button
-              onClick={() => {
-                setAppearanceOpen(false);
-                setTimeout(() => setAppearance("light"), 250);
-              }}
+              onClick={() => selectAppearance("system")}
+              className={`w-full p-3 rounded-xl border-2 transition-all flex items-center gap-3 ${appearance === "system"
+                ? "border-[#DC2626] bg-[#fdfafc] dark:border-[#DC2626] dark:bg-[#7F1D1D]/20"
+                : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-600"
+                }`}>
+              <div
+                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${appearance === "system"
+                  ? "border-[#DC2626] bg-[#DC2626]"
+                  : "border-gray-300 dark:border-gray-600"
+                  }`}>
+                {appearance === "system" && (
+                  <Check className="h-3 w-3 text-white" />
+                )}
+              </div>
+              <Smartphone className="h-5 w-5 text-gray-700 dark:text-gray-300 flex-shrink-0" />
+              <div className="text-left">
+                <p className="font-medium text-gray-900 dark:text-white text-sm">
+                  System
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Match device theme
+                </p>
+              </div>
+            </button>
+            <button
+              onClick={() => selectAppearance("light")}
               className={`w-full p-3 rounded-xl border-2 transition-all flex items-center gap-3 ${appearance === "light"
                 ? "border-[#DC2626] bg-[#fdfafc] dark:border-[#DC2626] dark:bg-[#7F1D1D]/20"
                 : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-600"
@@ -1287,10 +1313,7 @@ export default function Profile() {
               </div>
             </button>
             <button
-              onClick={() => {
-                setAppearanceOpen(false);
-                setTimeout(() => setAppearance("dark"), 250);
-              }}
+              onClick={() => selectAppearance("dark")}
               className={`w-full p-3 rounded-xl border-2 transition-all flex items-center gap-3 ${appearance === "dark"
                 ? "border-[#DC2626] dark:border-[#DC2626] bg-[#fdfafc] dark:bg-[#7F1D1D]/20"
                 : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-600"

@@ -3979,7 +3979,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
 
       <StickyCartCard active={isTabActive} />
       {/* Live order strip: only on homepage (not in UserLayout) */}
-      <OrderTrackingCard hasBottomNav />
+      <OrderTrackingCard hasBottomNav active={isTabActive} scrollPath={homeBrowsePath} />
     </View>
   );
 }

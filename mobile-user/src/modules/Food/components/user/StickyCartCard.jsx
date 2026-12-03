@@ -12,7 +12,7 @@ import { AppImage, Text } from "@/native/ui"
 import { alpha, colors } from "@/theme"
 import { useCart } from "@food/context/CartContext"
 import dishFallbackImage from "@food/assets/placeholders/dish_fallback.webp"
-import { isBottomNavVisible, subscribeBottomNavVisibility } from "@food/utils/bottomNavEvents"
+import { emitStickyCartVisibility, isBottomNavVisible, subscribeBottomNavVisibility } from "@food/utils/bottomNavEvents"
 import { flyToCart, sourceToViewportPoint, isShownOnScreen, FLY_ARRIVE_MS } from "@food/utils/flyToCart"
 
 const CARD_BOTTOM_WITH_NAV_PX = 112
@@ -117,6 +117,10 @@ export default function StickyCartCard({ active = true }) {
     Animated.timing(bottom, { toValue: bottomPx, duration: 250, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: false }).start()
   }, [bottomPx, bottom])
   const shown = cartCount > 0 && isVisible
+  useEffect(() => {
+    emitStickyCartVisibility(shown && active)
+  }, [shown, active])
+  useEffect(() => () => emitStickyCartVisibility(false), [])
   useEffect(() => {
     if (shown) {
       enter.setValue(0)

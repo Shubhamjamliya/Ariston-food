@@ -24,7 +24,7 @@ const WORDMARK = require('../../assets/splash-wordmark-light.png');
 const WORDMARK_RATIO = 421 / 900;
 const NATIVE_WORDMARK_W = 240 * 0.7;
 
-export const SPLASH_BG = '#B80B3D'; // app.json splash background
+export const SPLASH_BG = '#B0BEB0'; // app.json splash background
 const WARM = '#FFD58A';
 
 const START_DELAY_MS = 200; // after the native splash's 150 ms fade (app/_layout.jsx setOptions)

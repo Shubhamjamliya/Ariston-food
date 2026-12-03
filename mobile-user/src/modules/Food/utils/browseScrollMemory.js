@@ -30,6 +30,7 @@ let activeCategoryScrollLockCancel = null;
 // ------------------------------------------------------------------ native list registry
 /** normalized path -> { scrollTo, getContentHeight, getViewportHeight, scrollToFocus, lastY } */
 const scrollers = new Map();
+const scrollListeners = new Map();
 let activeScrollerPath = null;
 /** Running restores listen here; any real drag/touch on a browse list cancels them (web: wheel/touch/pointer). */
 const userIntentListeners = new Set();
@@ -73,9 +74,37 @@ export const reportBrowseScroll = (path, scrollY) => {
   const key = normalizeBrowsePath(path);
   const y = Number(scrollY);
   if (!Number.isFinite(y)) return;
+  const clamped = Math.max(0, y);
   const entry = scrollers.get(key);
-  if (entry) entry.lastY = Math.max(0, y);
-  if (CATEGORY_PATH_RE.test(key)) trackCategoryWindowScrollY(Math.max(0, y));
+  if (entry) entry.lastY = clamped;
+  if (CATEGORY_PATH_RE.test(key)) trackCategoryWindowScrollY(clamped);
+  const listeners = scrollListeners.get(key);
+  if (listeners?.size) {
+    listeners.forEach((fn) => {
+      try {
+        fn(clamped);
+      } catch {
+        // ignore
+      }
+    });
+  }
+};
+
+/** Subscribe to scroll offset updates reported by a registered browse list. */
+export const subscribeBrowseScroll = (path, listener) => {
+  const key = normalizeBrowsePath(path);
+  let set = scrollListeners.get(key);
+  if (!set) {
+    set = new Set();
+    scrollListeners.set(key, set);
+  }
+  set.add(listener);
+  return () => {
+    const current = scrollListeners.get(key);
+    if (!current) return;
+    current.delete(listener);
+    if (current.size === 0) scrollListeners.delete(key);
+  };
 };
 
 /** Lists call this from onScrollBeginDrag / onTouchStart — a user gesture always wins over a restore. */

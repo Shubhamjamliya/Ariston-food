@@ -248,13 +248,7 @@ function MainTabKeepAlive({ activeTab, holdTab = activeTab, isVisible = true }) 
           <HoldCartContext hold={pagesTab !== 'delivery'}>
           <HoldThemeContext hold={pagesTab !== 'delivery'}>
             <HoldWhileHidden hold={holdTab !== 'delivery' && visited.has('delivery')}>
-              {isSingleVendor ? (
-                <TabSuspense>
-                  <RestaurantDetails />
-                </TabSuspense>
-              ) : (
-                <HomePage homeMode="delivery" isTabActive={pageActive('delivery')} />
-              )}
+              <HomePage homeMode="delivery" isTabActive={pageActive('delivery')} />
             </HoldWhileHidden>
           </HoldThemeContext>
           </HoldCartContext>
@@ -271,13 +265,7 @@ function MainTabKeepAlive({ activeTab, holdTab = activeTab, isVisible = true }) 
           <HoldCartContext hold={pagesTab !== 'takeaway'}>
           <HoldThemeContext hold={pagesTab !== 'takeaway'}>
             <HoldWhileHidden hold={holdTab !== 'takeaway' && visited.has('takeaway')}>
-              {isSingleVendor ? (
-                <TabSuspense>
-                  <RestaurantDetails />
-                </TabSuspense>
-              ) : (
-                <HomePage homeMode="takeaway" isTabActive={pageActive('takeaway')} />
-              )}
+              <HomePage homeMode="takeaway" isTabActive={pageActive('takeaway')} />
             </HoldWhileHidden>
           </HoldThemeContext>
           </HoldCartContext>

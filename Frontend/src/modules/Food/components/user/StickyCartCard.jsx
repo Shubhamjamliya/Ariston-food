@@ -4,7 +4,7 @@ import { useCart } from "@food/context/CartContext"
 import { useState, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import dishFallbackImage from "@food/assets/placeholders/dish_fallback.webp"
-import { isBottomNavVisible, subscribeBottomNavVisibility } from "@food/utils/bottomNavEvents"
+import { emitStickyCartVisibility, isBottomNavVisible, subscribeBottomNavVisibility } from "@food/utils/bottomNavEvents"
 import { flyToCart, sourceToViewportPoint, isShownOnScreen, FLY_ARRIVE_MS } from "@food/utils/flyToCart"
 
 // Mobile: the card sits 16px above the bottom nav (nav = bottom-6 + 72px tall). When the nav
@@ -79,6 +79,13 @@ export default function StickyCartCard() {
   useEffect(() => {
     shownThumbIdsRef.current = new Set(thumbnailItems.map((item) => lineBaseId(item.itemId || item.id)))
   })
+
+  const shown = cartCount > 0 && isVisible
+
+  useEffect(() => {
+    emitStickyCartVisibility(shown)
+  }, [shown])
+  useEffect(() => () => emitStickyCartVisibility(false), [])
 
   // Don't render the card if cart is empty
   if (cartCount === 0) return <span ref={anchorRef} aria-hidden="true" className="sr-only" />

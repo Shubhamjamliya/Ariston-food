@@ -1,6 +1,6 @@
 // Full-screen payment WebView used by src/lib/razorpay.js. Mounted once in the root layout.
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { registerPaymentHost } from '@/lib/razorpay';
@@ -23,8 +23,8 @@ const serializable = (options) => {
   return copy;
 };
 
-const checkoutHtml = (options) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;background:transparent}</style>
+const checkoutHtml = (options) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}</style>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script></head><body><script>
   const post = (m) => window.ReactNativeWebView.postMessage(JSON.stringify(m));
   try {
@@ -41,8 +41,18 @@ export function PaymentHost() {
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState(null); // { kind: 'checkout', rzp } | { kind: 'page', url, prefixes, resolve }
   const [loading, setLoading] = useState(true);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const sessionRef = useRef(null);
   sessionRef.current = session;
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardOpen(true));
+    const hideSub = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardOpen(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     registerPaymentHost({
@@ -96,33 +106,59 @@ export function PaymentHost() {
 
   if (!session) return null;
   const isCheckout = session.kind === 'checkout';
+  const backdropColor = isCheckout ? 'rgba(0,0,0,0.6)' : colors.white;
   return (
-    <Modal visible transparent={isCheckout} statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={() => (isCheckout ? finishCheckout({ type: 'dismiss' }) : closePage(null))}>
-      {/* the checkout reaches the bottom edge (it left a gap above the navigation bar: Prince, 26 Oct) */}
-      <View style={[styles.fill, { paddingTop: insets.top, paddingBottom: isCheckout ? 0 : insets.bottom, backgroundColor: isCheckout ? 'rgba(0,0,0,0.6)' : colors.white }]}>
-        <WebView
-          style={styles.web}
-          originWhitelist={['*']}
-          source={isCheckout ? { html: checkoutHtml(serializable(session.rzp.options)), baseUrl: 'https://aristontheoasis.com' } : { uri: session.url }}
-          javaScriptEnabled
-          domStorageEnabled
-          setSupportMultipleWindows={false}
-          onShouldStartLoadWithRequest={onRequest}
-          onLoadEnd={() => setLoading(false)}
-          onMessage={(e) => {
-            try {
-              finishCheckout(JSON.parse(e.nativeEvent.data));
-            } catch {
-              // not ours
-            }
-          }}
-        />
-        {loading ? (
-          <View style={styles.loader} pointerEvents="none">
-            <ActivityIndicator size="large" color={colors.white} />
-          </View>
-        ) : null}
-      </View>
+    <Modal
+      visible
+      transparent={isCheckout}
+      presentationStyle={isCheckout ? 'overFullScreen' : 'fullScreen'}
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="fade"
+      onRequestClose={() => (isCheckout ? finishCheckout({ type: 'dismiss' }) : closePage(null))}
+    >
+      {/* Keep the dimmed backdrop edge-to-edge while keeping the WebView strictly inside safe-area insets and above the keyboard */}
+      <KeyboardAvoidingView
+        style={[styles.fill, { backgroundColor: backdropColor }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View
+          style={[
+            styles.fill,
+            {
+              paddingTop: insets.top,
+              paddingBottom: keyboardOpen ? 0 : insets.bottom,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+            },
+          ]}
+        >
+          <WebView
+            style={styles.web}
+            overScrollMode="never"
+            bounces={false}
+            originWhitelist={['*']}
+            source={isCheckout ? { html: checkoutHtml(serializable(session.rzp.options)), baseUrl: 'https://aristontheoasis.com' } : { uri: session.url }}
+            javaScriptEnabled
+            domStorageEnabled
+            setSupportMultipleWindows={false}
+            onShouldStartLoadWithRequest={onRequest}
+            onLoadEnd={() => setLoading(false)}
+            onMessage={(e) => {
+              try {
+                finishCheckout(JSON.parse(e.nativeEvent.data));
+              } catch {
+                // not ours
+              }
+            }}
+          />
+          {loading ? (
+            <View style={styles.loader} pointerEvents="none">
+              <ActivityIndicator size="large" color={colors.white} />
+            </View>
+          ) : null}
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

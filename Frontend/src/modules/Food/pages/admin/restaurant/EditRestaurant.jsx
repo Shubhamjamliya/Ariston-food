@@ -815,7 +815,7 @@ export default function EditRestaurant() {
                         <select
                           value={newStaffRole}
                           onChange={(e) => setNewStaffRole(e.target.value)}
-                          className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="flex-1 px-2.5 py-1.5 text-xs bg-white text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
                         >
                           <option value="manager">Manager</option>
                           <option value="kitchen">Kitchen / Orders</option>
