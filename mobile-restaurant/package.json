@@ -73,19 +73,19 @@
     "zustand": "^5.0.16"
   },
   "scripts": {
-    "start": "expo start",
+    "start": "node init && expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
     "check": "node scripts/check-converted.cjs src",
-    "build:apk": "node scripts/build-release.cjs",
-    "build:aab": "node scripts/build-release.cjs --aab",
+    "build:apk": "node init && node scripts/build-release.cjs",
+    "build:aab": "node init && node scripts/build-release.cjs --aab",
     "check:routes": "node scripts/check-routes.cjs",
     "check:links": "node scripts/check-links.cjs",
     "check:raw": "node scripts/check-raw-text.cjs",
     "check:all": "node scripts/check-converted.cjs src && node scripts/check-routes.cjs && node scripts/check-links.cjs && node scripts/check-raw-text.cjs",
-    "build:js": "node scripts/build-js-only.cjs",
+    "build:js": "node init && node scripts/build-js-only.cjs",
     "verify:apk": "node scripts/verify-apk.cjs"
   },
   "private": true,
