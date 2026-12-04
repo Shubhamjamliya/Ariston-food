@@ -13,6 +13,7 @@ import { useZone } from "@food/hooks/useZone"
 import { useProfile } from "@food/context/ProfileContext"
 import { diningAPI, restaurantAPI } from "@food/api"
 import { usePlatformMode } from "@food/hooks/usePlatformMode"
+import { foodImages } from "@food/constants/images"
 import OptimizedImage from "@food/components/OptimizedImage"
 import { HeroBannerSkeleton } from "@food/components/ui/loading-skeletons"
 import { isModuleAuthenticated } from "@food/utils/auth"
@@ -36,6 +37,24 @@ const slugifyValue = (value) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "")
+
+const extractImageUrl = (value) => {
+  if (!value) return ""
+  if (typeof value === "string") return value.trim()
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = extractImageUrl(item)
+      if (found) return found
+    }
+    return ""
+  }
+  if (typeof value === "object") {
+    return String(
+      value.url || value.secure_url || value.imageUrl || value.image || value.src || ""
+    ).trim()
+  }
+  return ""
+}
 
 const getCoordinates = (restaurant) => {
   const latitude = restaurant?.location?.latitude
@@ -1052,26 +1071,23 @@ export default function Dining({ isTabActive = true }) {
                       <div className="relative h-48 sm:h-56 md:h-60 w-full flex-shrink-0 overflow-hidden">
                         <img
                           src={
-                            singleVendorRestaurant?.coverImages?.[0] ||
-                            singleVendorRestaurant?.image ||
-                            singleVendorRestaurant?.images?.[0] ||
-                            "/images/restaurant_cover.jpg"
+                            extractImageUrl(singleVendorRestaurant?.coverImages) ||
+                            extractImageUrl(singleVendorRestaurant?.coverImage) ||
+                            extractImageUrl(singleVendorRestaurant?.profileImage) ||
+                            extractImageUrl(singleVendorRestaurant?.image) ||
+                            extractImageUrl(singleVendorRestaurant?.images) ||
+                            extractImageUrl(singleVendorRestaurant?.recommendedDishes?.[0]?.image) ||
+                            foodImages[0]
                           }
                           alt={singleVendorRestaurant?.restaurantName || "Ariston Cafe"}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           onError={(e) => {
-                            e.currentTarget.src = "/images/restaurant_cover.jpg"
+                            if (e.currentTarget.src !== foodImages[0]) {
+                              e.currentTarget.src = foodImages[0]
+                            }
                           }}
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-
-                        {/* Rating Badge Top Left */}
-                        <div className="absolute top-3 left-3 z-10">
-                          <span className="bg-white/95 dark:bg-[#1a1a1a]/95 text-gray-900 dark:text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-md inline-flex items-center gap-1.5">
-                            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                            {singleVendorRestaurant?.rating || 4.8}
-                          </span>
-                        </div>
 
                         {/* Pre-book Table Promo Bottom Left */}
                         <div className="absolute bottom-0 left-0 right-0 p-4 text-white z-10">

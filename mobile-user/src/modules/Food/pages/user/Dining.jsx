@@ -18,6 +18,8 @@ import { useLocation as useLocationHook, resolveServiceCity } from "@food/hooks/
 import { useZone } from "@food/hooks/useZone"
 import { useProfile } from "@food/context/ProfileContext"
 import { diningAPI } from "@food/api"
+import { usePlatformMode } from "@food/hooks/usePlatformMode"
+import { foodImages } from "@food/constants/images"
 import OptimizedImage from "@food/components/OptimizedImage"
 import { HeroBannerSkeleton } from "@food/components/ui/loading-skeletons"
 import { isModuleAuthenticated } from "@food/utils/auth"
@@ -269,6 +271,7 @@ export default function Dining({ isTabActive = true }) {
   const listRef = useRef(null)
   const { location } = useLocationHook()
   const { zoneId, loading: zoneLoading } = useZone(location)
+  const { isSingleVendor } = usePlatformMode()
   const { addFavorite, removeFavorite, isFavorite, vegMode, vegModeOption, userProfile } = useProfile()
 
   // eslint-disable-next-line no-unused-vars
@@ -493,6 +496,8 @@ export default function Dining({ isTabActive = true }) {
             restaurant?.menuImages?.[0] ||
             restaurant?.profileImage?.url ||
             restaurant?.profileImage ||
+            restaurant?.recommendedDishes?.[0]?.image ||
+            foodImages[0] ||
             ""
           ).trim(),
           offer: String(restaurant?.offer || "Pre-book table").trim(),
@@ -1184,10 +1189,12 @@ export default function Dining({ isTabActive = true }) {
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={s.cardName} numberOfLines={1}>{restaurant.name}</Text>
                   </View>
-                  <View style={[s.ratingBadge, { backgroundColor: isFirstTwo ? colors.green[600] : "#267e3e" }, !isFirstTwo && shadow.sm]}>
-                    <Text style={[s.ratingText, !isFirstTwo && { lineHeight: 14 }]}>{isFirstTwo ? restaurant.rating : (restaurant.rating || "0")}</Text>
-                    <Star size={12} color={colors.white} fill={colors.white} />
-                  </View>
+                  {!isSingleVendor && (
+                    <View style={[s.ratingBadge, { backgroundColor: isFirstTwo ? colors.green[600] : "#267e3e" }, !isFirstTwo && shadow.sm]}>
+                      <Text style={[s.ratingText, !isFirstTwo && { lineHeight: 14 }]}>{isFirstTwo ? restaurant.rating : (restaurant.rating || "0")}</Text>
+                      <Star size={12} color={colors.white} fill={colors.white} />
+                    </View>
+                  )}
                 </View>
 
                 {isFirstTwo ? (

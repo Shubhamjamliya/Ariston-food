@@ -12,7 +12,7 @@ import { useOrders } from '@food/context/OrdersContext';
 import { useProfile } from '@food/context/ProfileContext';
 import { orderAPI } from '@food/api';
 import { isModuleAuthenticated } from '@food/utils/auth';
-import { subscribeBrowseScroll } from '@food/utils/browseScrollMemory';
+import { COLLAPSE_DURATION_MS, useScrollCollapse } from '@food/hooks/useScrollCollapse';
 import {
   isBottomNavVisible,
   isStickyCartVisible,
@@ -20,14 +20,8 @@ import {
   subscribeStickyCartVisibility,
 } from '@food/utils/bottomNavEvents';
 
-const COLLAPSE_DURATION_MS = 250;
 const COLLAPSED_HEIGHT = 44;
 const EXPANDED_DEFAULT_HEIGHT = 84;
-const TOP_EXPAND_Y = 40;
-const COLLAPSE_MIN_Y = 80;
-const DOWN_THRESHOLD = 36;
-const UP_THRESHOLD = 28;
-const SCROLL_STOP_MS = 1000;
 
 // ---------------------------------------------------------------- cooking animation
 function useLoop(duration, delay = 0, easing = Easing.out(Easing.quad)) {
@@ -667,14 +661,12 @@ const TrackingCardContent = memo(
     const insets = useSafeAreaInsets();
     const [navVisible, setNavVisible] = useState(isBottomNavVisible);
     const [stickyCartVisible, setStickyCartVisible] = useState(isStickyCartVisible);
-    const [collapsed, setCollapsed] = useState(false);
     const [expandedHeight, setExpandedHeight] = useState(EXPANDED_DEFAULT_HEIGHT);
-
-    const collapsedRef = useRef(false);
-    const lastScrollYRef = useRef(0);
-    const downAccRef = useRef(0);
-    const upAccRef = useRef(0);
-    const stopTimerRef = useRef(null);
+    const { collapsed } = useScrollCollapse({
+      active,
+      scrollPath,
+      resetKey: currentOrderKey,
+    });
 
     const collapseAnim = useRef(new Animated.Value(0)).current;
 
@@ -706,68 +698,6 @@ const TrackingCardContent = memo(
         useNativeDriver: false,
       }).start();
     }, [targetBottom, bottomAnim]);
-
-    const setCollapsedSafe = useCallback((next) => {
-      if (collapsedRef.current === next) return;
-      collapsedRef.current = next;
-      setCollapsed(next);
-    }, []);
-
-    // Reset to expanded when order changes or tab becomes active at rest
-    useEffect(() => {
-      downAccRef.current = 0;
-      upAccRef.current = 0;
-      setCollapsedSafe(false);
-    }, [currentOrderKey, setCollapsedSafe]);
-
-    // Drive shrink/expand from the screen's existing scroll events (browseScrollMemory)
-    useEffect(() => {
-      if (!active) {
-        clearTimeout(stopTimerRef.current);
-        return undefined;
-      }
-
-      const handleScrollY = (y) => {
-        const lastY = lastScrollYRef.current;
-        const delta = y - lastY;
-        lastScrollYRef.current = y;
-
-        clearTimeout(stopTimerRef.current);
-
-        if (y <= TOP_EXPAND_Y) {
-          downAccRef.current = 0;
-          upAccRef.current = 0;
-          setCollapsedSafe(false);
-          return;
-        }
-
-        if (delta > 0) {
-          downAccRef.current += delta;
-          upAccRef.current = 0;
-          if (y >= COLLAPSE_MIN_Y && downAccRef.current >= DOWN_THRESHOLD) {
-            setCollapsedSafe(true);
-          }
-        } else if (delta < 0) {
-          upAccRef.current += -delta;
-          downAccRef.current = 0;
-          if (upAccRef.current >= UP_THRESHOLD) {
-            setCollapsedSafe(false);
-          }
-        }
-
-        stopTimerRef.current = setTimeout(() => {
-          downAccRef.current = 0;
-          upAccRef.current = 0;
-          setCollapsedSafe(false);
-        }, SCROLL_STOP_MS);
-      };
-
-      const unsub = subscribeBrowseScroll(scrollPath, handleScrollY);
-      return () => {
-        unsub();
-        clearTimeout(stopTimerRef.current);
-      };
-    }, [active, scrollPath, setCollapsedSafe]);
 
     useEffect(() => {
       Animated.timing(collapseAnim, {

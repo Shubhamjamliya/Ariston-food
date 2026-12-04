@@ -98,9 +98,11 @@ const isUserAuthenticated = () => {
  * - "REORDER" logic and item overall detail logic matches http://localhost:5173/user/orders (Orders.jsx).
  * - "FOOD IN 15 MINS" strictly surfaces real menu items with fast preparation time or quick categories.
  */
+const EMPTY_LIST = []
+
 export default function QuickDeliveryTabsSection({
   restaurant = null,
-  restaurants = [],
+  restaurants = EMPTY_LIST,
   onItemClick = null,
   className = "",
 }) {
@@ -110,6 +112,12 @@ export default function QuickDeliveryTabsSection({
   const { isSingleVendor, defaultRestaurantId } = usePlatformMode()
 
   const [activeTab, setActiveTab] = useState("reorder") // "reorder" | "food15"
+
+  useEffect(() => {
+    if (isSingleVendor && activeTab !== "reorder") {
+      setActiveTab("reorder")
+    }
+  }, [isSingleVendor, activeTab])
   const [orders, setOrders] = useState([])
   const [loadingOrders, setLoadingOrders] = useState(false)
   const [fetchedMenuItems, setFetchedMenuItems] = useState([])
@@ -123,7 +131,7 @@ export default function QuickDeliveryTabsSection({
   useEffect(() => {
     let isMounted = true
     if (!isAuth) {
-      setOrders([])
+      setOrders((prev) => (prev.length === 0 ? prev : []))
       setLoadingOrders(false)
       return
     }
@@ -243,24 +251,32 @@ export default function QuickDeliveryTabsSection({
     }
   }, [isAuth, isSingleVendor, defaultRestaurantId])
 
-  // 2. Fetch real menu items if not already passed in props (for FOOD IN 15 MINS)
+  // 2. Fetch real menu items if not already passed in props (for FOOD IN 15 MINS in marketplace mode)
+  const hasPropMenuSections =
+    Array.isArray(restaurant?.menuSections) && restaurant.menuSections.length > 0
+  const fallbackRestaurantId =
+    restaurant?._id ||
+    restaurant?.id ||
+    (isSingleVendor ? defaultRestaurantId : restaurants[0]?._id || restaurants[0]?.id) ||
+    ""
+  const fallbackRestaurantName = restaurant?.name || "Ariston Cafe"
+
   useEffect(() => {
     let isMounted = false
-    const existingSections = restaurant?.menuSections
-    if (Array.isArray(existingSections) && existingSections.length > 0) return
+    if (isSingleVendor) {
+      setFetchedMenuItems((prev) => (prev.length === 0 ? prev : []))
+      setLoadingMenu(false)
+      return
+    }
+    if (hasPropMenuSections) return
 
-    const targetRestaurantId =
-      restaurant?._id ||
-      restaurant?.id ||
-      (isSingleVendor ? defaultRestaurantId : restaurants[0]?._id || restaurants[0]?.id)
-
-    if (!targetRestaurantId) return
+    if (!fallbackRestaurantId) return
 
     isMounted = true
     const fetchMenu = async () => {
       try {
         setLoadingMenu(true)
-        const res = await restaurantAPI.getMenuByRestaurantId(targetRestaurantId)
+        const res = await restaurantAPI.getMenuByRestaurantId(fallbackRestaurantId)
         const menuData = res?.data?.data?.menu || res?.data?.menu || res?.data?.data
         const sections = menuData?.sections || menuData?.menuSections || []
 
@@ -268,25 +284,25 @@ export default function QuickDeliveryTabsSection({
           const extracted = []
           sections.forEach((sec) => {
             const secName = sec.name || sec.title || "Menu"
-            ;(sec.items || []).forEach((item) => {
-              extracted.push({
-                ...item,
-                category: secName,
-                restaurantId: targetRestaurantId,
-                restaurant: restaurant?.name || "Ariston Cafe",
-              })
-            })
-            ;(sec.subsections || []).forEach((sub) => {
-              const subName = sub.name || secName
-              ;(sub.items || []).forEach((item) => {
+              ; (sec.items || []).forEach((item) => {
                 extracted.push({
                   ...item,
-                  category: subName,
-                  restaurantId: targetRestaurantId,
-                  restaurant: restaurant?.name || "Ariston Cafe",
+                  category: secName,
+                  restaurantId: fallbackRestaurantId,
+                  restaurant: fallbackRestaurantName,
                 })
               })
-            })
+              ; (sec.subsections || []).forEach((sub) => {
+                const subName = sub.name || secName
+                  ; (sub.items || []).forEach((item) => {
+                    extracted.push({
+                      ...item,
+                      category: subName,
+                      restaurantId: fallbackRestaurantId,
+                      restaurant: fallbackRestaurantName,
+                    })
+                  })
+              })
           })
           setFetchedMenuItems(extracted)
         }
@@ -301,7 +317,7 @@ export default function QuickDeliveryTabsSection({
     return () => {
       isMounted = false
     }
-  }, [restaurant, restaurants, isSingleVendor, defaultRestaurantId])
+  }, [hasPropMenuSections, fallbackRestaurantId, fallbackRestaurantName, isSingleVendor])
 
   // 3. Extract items from restaurant prop if passed
   const propMenuItems = useMemo(() => {
@@ -309,25 +325,25 @@ export default function QuickDeliveryTabsSection({
     const list = []
     restaurant.menuSections.forEach((section) => {
       const secName = section.title || section.name || "Special"
-      ;(section.items || []).forEach((item) => {
-        list.push({
-          ...item,
-          category: secName,
-          restaurantId: restaurant._id || restaurant.id,
-          restaurant: restaurant.name || "Ariston Cafe",
-        })
-      })
-      ;(section.subsections || []).forEach((sub) => {
-        const subName = sub.name || secName
-        ;(sub.items || []).forEach((item) => {
+        ; (section.items || []).forEach((item) => {
           list.push({
             ...item,
-            category: subName,
+            category: secName,
             restaurantId: restaurant._id || restaurant.id,
             restaurant: restaurant.name || "Ariston Cafe",
           })
         })
-      })
+        ; (section.subsections || []).forEach((sub) => {
+          const subName = sub.name || secName
+            ; (sub.items || []).forEach((item) => {
+              list.push({
+                ...item,
+                category: subName,
+                restaurantId: restaurant._id || restaurant.id,
+                restaurant: restaurant.name || "Ariston Cafe",
+              })
+            })
+        })
     })
     return list
   }, [restaurant])
@@ -347,44 +363,44 @@ export default function QuickDeliveryTabsSection({
       // Exclude cancelled orders for reordering past successful dishes
       if (order.isCancelled) return
 
-      ;(order.items || []).forEach((item, index) => {
-        const itemId = item.itemId || item._id || item.id
-        if (!itemId || item.isBogoFree) return
+        ; (order.items || []).forEach((item, index) => {
+          const itemId = item.itemId || item._id || item.id
+          if (!itemId || item.isBogoFree) return
 
-        const nameKey = String(item.name || "").trim().toLowerCase()
-        if (!nameKey || seenNames.has(nameKey)) return
-        seenNames.add(nameKey)
+          const nameKey = String(item.name || "").trim().toLowerCase()
+          if (!nameKey || seenNames.has(nameKey)) return
+          seenNames.add(nameKey)
 
-        // Real discount if any applied on order
-        const discountPercentage = order.pricing?.discountPercentage || null
-        const discountAmount = order.pricing?.discount || 0
-        const offerBadge =
-          discountPercentage && discountPercentage > 0
-            ? `${discountPercentage}% OFF`
-            : discountAmount > 0
-            ? `₹${Math.round(discountAmount)} OFF`
-            : null
+          // Real discount if any applied on order
+          const discountPercentage = order.pricing?.discountPercentage || null
+          const discountAmount = order.pricing?.discount || 0
+          const offerBadge =
+            discountPercentage && discountPercentage > 0
+              ? `${discountPercentage}% OFF`
+              : discountAmount > 0
+                ? `₹${Math.round(discountAmount)} OFF`
+                : null
 
-        itemsList.push({
-          id: itemId,
-          itemId: itemId,
-          name: item.name || "Item",
-          variantName: item.variantName || "",
-          price: Number(item.price) || 0,
-          image: item.image || order.restaurantImage || dishFallbackImage,
-          isVeg: item.isVeg !== false,
-          description: item.description || "",
-          restaurant: order.restaurant || (isSingleVendor ? "Ariston Cafe" : "Restaurant"),
-          restaurantId: order.restaurantId || (isSingleVendor ? defaultRestaurantId : null),
-          restaurantSlug: order.restaurantSlug,
-          category: item.variantName || order.restaurant || "Past Order",
-          rating: order.restaurantRating || order.rating || null,
-          deliveryTime: order.estimatedDeliveryTime ? `${order.estimatedDeliveryTime} mins` : "15-20 mins",
-          offer: offerBadge,
-          orderRef: order,
-          reorderIndex: index,
+          itemsList.push({
+            id: itemId,
+            itemId: itemId,
+            name: item.name || "Item",
+            variantName: item.variantName || "",
+            price: Number(item.price) || 0,
+            image: item.image || order.restaurantImage || dishFallbackImage,
+            isVeg: item.isVeg !== false,
+            description: item.description || "",
+            restaurant: order.restaurant || (isSingleVendor ? "Ariston Cafe" : "Restaurant"),
+            restaurantId: order.restaurantId || (isSingleVendor ? defaultRestaurantId : null),
+            restaurantSlug: order.restaurantSlug,
+            category: item.variantName || order.restaurant || "Past Order",
+            rating: order.restaurantRating || order.rating || null,
+            deliveryTime: order.estimatedDeliveryTime ? `${order.estimatedDeliveryTime} mins` : "15-20 mins",
+            offer: offerBadge,
+            orderRef: order,
+            reorderIndex: index,
+          })
         })
-      })
     })
 
     return itemsList
@@ -413,8 +429,8 @@ export default function QuickDeliveryTabsSection({
       const prepText = item.preparationTime
         ? `${item.preparationTime}${typeof item.preparationTime === "number" ? " mins" : ""}`
         : timeRange.isRange
-        ? `${timeRange.min}-${timeRange.max} mins`
-        : `${timeRange.max} mins`
+          ? `${timeRange.min}-${timeRange.max} mins`
+          : `${timeRange.max} mins`
 
       const discountPercentage = item.discountPercentage || item.discount || 0
       const offerBadge = discountPercentage > 0 ? `${discountPercentage}% OFF` : null
@@ -515,37 +531,38 @@ export default function QuickDeliveryTabsSection({
     }
   }
 
-  // Current display items based on active tab
-  const displayItems = activeTab === "reorder" ? reorderItemsList : foodIn15ItemsList
-  const isLoading = activeTab === "reorder" ? loadingOrders : loadingMenu
+  // Current display items based on active tab (never show FOOD IN 15 MINS in single-vendor mode)
+  const effectiveTab = isSingleVendor ? "reorder" : activeTab
+  const displayItems = effectiveTab === "reorder" ? reorderItemsList : foodIn15ItemsList
+  const isLoading = effectiveTab === "reorder" ? loadingOrders : loadingMenu
 
   return (
     <section className={`w-full my-3 sm:my-4 ${className}`}>
-      {/* Dual Tab Capsule Header (Matching Reference Screenshot) */}
+      {/* Capsule Header (REORDER only in single-vendor mode; REORDER / FOOD IN 15 MINS in marketplace mode) */}
       <div className="flex items-center justify-center mb-3.5 sm:mb-4 px-2">
         <div className="inline-flex items-center p-1 rounded-full bg-gray-100/90 dark:bg-zinc-800/90 border border-gray-200/80 dark:border-zinc-700/80 shadow-sm max-w-full">
           <button
             type="button"
             onClick={() => setActiveTab("reorder")}
-            className={`relative px-5 sm:px-7 py-2 rounded-full text-[11px] sm:text-xs font-black tracking-wider uppercase transition-all duration-300 active:scale-95 cursor-pointer ${
-              activeTab === "reorder"
-                ? "bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 shadow-sm"
-                : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:white"
-            }`}
+            className={`relative px-5 sm:px-7 py-2 rounded-full text-[11px] sm:text-xs font-black tracking-wider uppercase transition-all duration-300 active:scale-95 cursor-pointer ${effectiveTab === "reorder"
+              ? "bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 shadow-sm"
+              : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:white"
+              }`}
           >
             REORDER
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("food15")}
-            className={`relative px-4 sm:px-6 py-2 rounded-full text-[11px] sm:text-xs font-black tracking-wider uppercase transition-all duration-300 active:scale-95 cursor-pointer ${
-              activeTab === "food15"
+          {!isSingleVendor && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("food15")}
+              className={`relative px-4 sm:px-6 py-2 rounded-full text-[11px] sm:text-xs font-black tracking-wider uppercase transition-all duration-300 active:scale-95 cursor-pointer ${effectiveTab === "food15"
                 ? "bg-white dark:bg-zinc-900 text-gray-900 dark:text-white shadow-sm"
                 : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
-            }`}
-          >
-            FOOD IN 15 MINS
-          </button>
+                }`}
+            >
+              FOOD IN 15 MINS
+            </button>
+          )}
         </div>
       </div>
 
@@ -553,9 +570,9 @@ export default function QuickDeliveryTabsSection({
       {isLoading ? (
         <div className="flex items-center justify-center py-10 gap-2 text-gray-400 text-xs font-medium">
           <Loader2 className="w-5 h-5 animate-spin text-emerald-600" />
-          <span>Loading {activeTab === "reorder" ? "past orders" : "quick food items"}...</span>
+          <span>Loading {effectiveTab === "reorder" ? "past orders" : "quick food items"}...</span>
         </div>
-      ) : activeTab === "reorder" && !isAuth ? (
+      ) : effectiveTab === "reorder" && !isAuth ? (
         /* Unauthenticated Zero State for REORDER */
         <div className="mx-4 p-5 rounded-2xl bg-gray-50 dark:bg-zinc-900/60 border border-gray-200/70 dark:border-zinc-800 text-center flex flex-col items-center justify-center">
           <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center mb-2">
@@ -575,7 +592,7 @@ export default function QuickDeliveryTabsSection({
             Sign In
           </button>
         </div>
-      ) : activeTab === "reorder" && displayItems.length === 0 ? (
+      ) : effectiveTab === "reorder" && displayItems.length === 0 ? (
         /* Authenticated but No Past Orders */
         <div className="mx-4 p-5 rounded-2xl bg-gray-50 dark:bg-zinc-900/60 border border-gray-200/70 dark:border-zinc-800 text-center flex flex-col items-center justify-center">
           <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center mb-2">
@@ -587,16 +604,18 @@ export default function QuickDeliveryTabsSection({
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-xs">
             Once you order your favorite dishes, they will appear here so you can reorder them with one tap!
           </p>
-          <button
-            type="button"
-            onClick={() => setActiveTab("food15")}
-            className="mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm active:scale-95"
-          >
-            <span>Explore Food in 15 Mins</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          {!isSingleVendor && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("food15")}
+              className="mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm active:scale-95"
+            >
+              <span>Explore Food in 15 Mins</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
-      ) : activeTab === "food15" && displayItems.length === 0 ? (
+      ) : !isSingleVendor && effectiveTab === "food15" && displayItems.length === 0 ? (
         /* Empty State for FOOD IN 15 MINS */
         <div className="mx-4 p-5 rounded-2xl bg-gray-50 dark:bg-zinc-900/60 border border-gray-200/70 dark:border-zinc-800 text-center flex flex-col items-center justify-center">
           <Clock className="w-8 h-8 text-gray-400 mb-2" />
@@ -620,7 +639,7 @@ export default function QuickDeliveryTabsSection({
 
               return (
                 <motion.div
-                  key={`${activeTab}-${item.id || idx}`}
+                  key={`${effectiveTab}-${item.id || idx}`}
                   initial={{ opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.96 }}
@@ -653,14 +672,12 @@ export default function QuickDeliveryTabsSection({
                     {/* Top-Left: Real Veg/Non-Veg Icon */}
                     <div className="absolute top-2 left-2 z-10">
                       <div
-                        className={`w-4 h-4 rounded bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xs border ${
-                          item.isVeg ? "border-green-600" : "border-red-600"
-                        } flex items-center justify-center p-[2px] shadow-sm`}
+                        className={`w-4 h-4 rounded bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xs border ${item.isVeg ? "border-green-600" : "border-red-600"
+                          } flex items-center justify-center p-[2px] shadow-sm`}
                       >
                         <div
-                          className={`w-full h-full rounded-full ${
-                            item.isVeg ? "bg-green-600" : "bg-red-600"
-                          }`}
+                          className={`w-full h-full rounded-full ${item.isVeg ? "bg-green-600" : "bg-red-600"
+                            }`}
                         />
                       </div>
                     </div>
@@ -673,9 +690,8 @@ export default function QuickDeliveryTabsSection({
                       aria-label="Save dish"
                     >
                       <Heart
-                        className={`h-3.5 w-3.5 transition-colors ${
-                          isFav ? "fill-rose-500 text-rose-500" : "text-white"
-                        }`}
+                        className={`h-3.5 w-3.5 transition-colors ${isFav ? "fill-rose-500 text-rose-500" : "text-white"
+                          }`}
                       />
                     </button>
 
@@ -724,17 +740,16 @@ export default function QuickDeliveryTabsSection({
                       <button
                         type="button"
                         onClick={(e) => handleAddToCart(e, item)}
-                        className={`h-7 px-2.5 sm:px-3 rounded-lg border font-black text-[10px] sm:text-[11px] uppercase tracking-wider transition-all duration-200 active:scale-90 flex items-center justify-center shrink-0 shadow-xs cursor-pointer ${
-                          isAdded
-                            ? "bg-emerald-600 border-emerald-600 text-white"
-                            : "border-emerald-600 dark:border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30 hover:bg-emerald-600 hover:text-white"
-                        }`}
+                        className={`h-7 px-2.5 sm:px-3 rounded-lg border font-black text-[10px] sm:text-[11px] uppercase tracking-wider transition-all duration-200 active:scale-90 flex items-center justify-center shrink-0 shadow-xs cursor-pointer ${isAdded
+                          ? "bg-emerald-600 border-emerald-600 text-white"
+                          : "border-emerald-600 dark:border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30 hover:bg-emerald-600 hover:text-white"
+                          }`}
                       >
                         {isAdded ? (
                           <span className="flex items-center gap-1">
                             <Check className="h-3 w-3" /> ADDED
                           </span>
-                        ) : activeTab === "reorder" ? (
+                        ) : effectiveTab === "reorder" ? (
                           "REORDER"
                         ) : (
                           "ADD"

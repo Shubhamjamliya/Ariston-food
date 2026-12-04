@@ -548,7 +548,7 @@ function RestaurantDetailsContent() {
       // If delivery-address origin changes, refetch so distance matches cart.
       const originKey =
         Number.isFinite(Number(distanceOrigin?.latitude)) &&
-        Number.isFinite(Number(distanceOrigin?.longitude))
+          Number.isFinite(Number(distanceOrigin?.longitude))
           ? `${Number(distanceOrigin.latitude)},${Number(distanceOrigin.longitude)}`
           : ""
       const hasDrivingDistance =
@@ -847,12 +847,12 @@ function RestaurantDetailsContent() {
           )
           const calculatedDistance =
             (actualRestaurant?.distanceMode === 'driving' || apiRestaurant?.distanceMode === 'driving') &&
-            apiDistance
+              apiDistance
               ? apiDistance
               : Number.isFinite(apiDistanceInKm) && apiDistanceInKm > 0
                 ? (apiDistanceInKm >= 1
-                    ? `${apiDistanceInKm.toFixed(1)} km`
-                    : `${Math.round(apiDistanceInKm * 1000)} m`)
+                  ? `${apiDistanceInKm.toFixed(1)} km`
+                  : `${Math.round(apiDistanceInKm * 1000)} m`)
                 : apiDistance || null
 
           if (!calculatedDistance) {
@@ -931,7 +931,7 @@ function RestaurantDetailsContent() {
             distanceMode: actualRestaurant?.distanceMode || apiRestaurant?.distanceMode || null,
             distanceOriginKey:
               Number.isFinite(Number(distanceOrigin?.latitude)) &&
-              Number.isFinite(Number(distanceOrigin?.longitude))
+                Number.isFinite(Number(distanceOrigin?.longitude))
                 ? `${Number(distanceOrigin.latitude)},${Number(distanceOrigin.longitude)}`
                 : null,
             location: formattedAddress,
@@ -1358,7 +1358,7 @@ function RestaurantDetailsContent() {
       const lineItemId = getLineItemIdForDish(selectedItem, v)
       return quantities[lineItemId] > 0
     })
-    
+
     if (variantInCart) {
       setSelectedVariantId(variantInCart.id)
     } else {
@@ -2672,19 +2672,21 @@ function RestaurantDetailsContent() {
                     <span>{restaurant?.topCategory || restaurant?.cuisine || "Multi-cuisine"}</span>
                   </div>
                 </div>
-                <div className="flex flex-col items-center">
-                  <div className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-white shadow-sm bg-[#257d3c]">
-                    <Star className="h-3 w-3 fill-white" />
-                    {Number(restaurant?.rating || 0) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
+                {!isSingleVendor && (
+                  <div className="flex flex-col items-center">
+                    <div className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-white shadow-sm bg-[#257d3c]">
+                      <Star className="h-3 w-3 fill-white" />
+                      {Number(restaurant?.rating || 0) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
+                    </div>
+                    <span className="mt-1 text-xs text-gray-500 whitespace-nowrap text-center">
+                      {Number(restaurant?.rating || 0) > 0 ? (
+                        restaurant.reviews === 1
+                          ? "1 rating"
+                          : `${(restaurant.reviews || 0).toLocaleString()}${restaurant.reviews >= 100 ? '+' : ''} ratings`
+                      ) : "No ratings yet"}
+                    </span>
                   </div>
-                  <span className="mt-1 text-xs text-gray-500 whitespace-nowrap text-center">
-                    {Number(restaurant?.rating || 0) > 0 ? (
-                      restaurant.reviews === 1
-                        ? "1 rating"
-                        : `${(restaurant.reviews || 0).toLocaleString()}${restaurant.reviews >= 100 ? '+' : ''} ratings`
-                    ) : "No ratings yet"}
-                  </span>
-                </div>
+                )}
               </div>
 
               <div className="flex items-center justify-between gap-3">
@@ -2850,119 +2852,119 @@ function RestaurantDetailsContent() {
               {/* Each row scrolls on its own: swiping categories must not move the filter chips. */}
               <div className="flex flex-col gap-2">
                 <div className="overflow-x-auto scrollbar-hide px-4">
-                <div className="flex items-center gap-2 w-max">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex items-center gap-1.5 whitespace-nowrap border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] relative"
-                    onClick={() => setShowFilterSheet(true)}
-                  >
-                    <SlidersHorizontal className="h-4 w-4" />
-                    Filters
-                    {activeFilterCount > 0 && (
-                      <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-semibold">
-                        {activeFilterCount}
-                      </span>
+                  <div className="flex items-center gap-2 w-max">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex items-center gap-1.5 whitespace-nowrap border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] relative"
+                      onClick={() => setShowFilterSheet(true)}
+                    >
+                      <SlidersHorizontal className="h-4 w-4" />
+                      Filters
+                      {activeFilterCount > 0 && (
+                        <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-semibold">
+                          {activeFilterCount}
+                        </span>
+                      )}
+                      <ChevronDown className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className={`flex items-center gap-1.5 whitespace-nowrap border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] dark:text-white rounded-full ${filters.vegNonVeg === "veg" ? "border-green-600 bg-green-50 text-green-700 font-bold dark:border-green-500 dark:bg-green-900/20 dark:text-green-400" : ""
+                        }`}
+                      onClick={() =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          vegNonVeg: prev.vegNonVeg === "veg" ? null : "veg",
+                        }))
+                      }
+                    >
+                      <div className="h-3 w-3 rounded-full bg-green-600" />
+                      Veg
+                      {filters.vegNonVeg === "veg" && (
+                        <X className="h-3 w-3 text-gray-600 dark:text-gray-400" />
+                      )}
+                    </Button>
+                    {!vegMode && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className={`flex items-center gap-1.5 whitespace-nowrap border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] dark:text-white rounded-full ${filters.vegNonVeg === "non-veg" ? "border-red-600 bg-red-50 text-red-600 dark:border-red-500 dark:bg-red-900/20 dark:text-red-400" : ""
+                          }`}
+                        onClick={() =>
+                          setFilters((prev) => ({
+                            ...prev,
+                            vegNonVeg: prev.vegNonVeg === "non-veg" ? null : "non-veg",
+                          }))
+                        }
+                      >
+                        <div className="h-3 w-3 rounded-full bg-red-600" />
+                        Non-veg
+                        {filters.vegNonVeg === "non-veg" && (
+                          <X className="h-3 w-3 text-gray-600 dark:text-gray-400" />
+                        )}
+                      </Button>
                     )}
-                    <ChevronDown className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className={`flex items-center gap-1.5 whitespace-nowrap border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] dark:text-white rounded-full ${filters.vegNonVeg === "veg" ? "border-green-600 bg-green-50 text-green-700 font-bold dark:border-green-500 dark:bg-green-900/20 dark:text-green-400" : ""
-                      }`}
-                    onClick={() =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        vegNonVeg: prev.vegNonVeg === "veg" ? null : "veg",
-                      }))
-                    }
-                  >
-                    <div className="h-3 w-3 rounded-full bg-green-600" />
-                    Veg
-                    {filters.vegNonVeg === "veg" && (
-                      <X className="h-3 w-3 text-gray-600 dark:text-gray-400" />
+                    {comboItemIds.size > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className={`flex items-center gap-1.5 whitespace-nowrap border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] dark:text-white rounded-full ${showCombosOnly ? "border-[#DC2626] bg-[#DC262615] text-[#DC2626] font-bold dark:border-red-500 dark:bg-red-900/20 dark:text-red-400" : ""
+                          }`}
+                        onClick={() => setShowCombosOnly((prev) => !prev)}
+                      >
+                        <Tag className="h-3.5 w-3.5 text-[#DC2626]" />
+                        Combo Offers
+                        {showCombosOnly && (
+                          <X className="h-3 w-3 text-gray-600 dark:text-gray-400" />
+                        )}
+                      </Button>
                     )}
-                  </Button>
-                  {!vegMode && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className={`flex items-center gap-1.5 whitespace-nowrap border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] dark:text-white rounded-full ${filters.vegNonVeg === "non-veg" ? "border-red-600 bg-red-50 text-red-600 dark:border-red-500 dark:bg-red-900/20 dark:text-red-400" : ""
-                      }`}
-                    onClick={() =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        vegNonVeg: prev.vegNonVeg === "non-veg" ? null : "non-veg",
-                      }))
-                    }
-                  >
-                    <div className="h-3 w-3 rounded-full bg-red-600" />
-                    Non-veg
-                    {filters.vegNonVeg === "non-veg" && (
-                      <X className="h-3 w-3 text-gray-600 dark:text-gray-400" />
-                    )}
-                  </Button>
-                  )}
-                  {comboItemIds.size > 0 && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className={`flex items-center gap-1.5 whitespace-nowrap border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] dark:text-white rounded-full ${showCombosOnly ? "border-[#DC2626] bg-[#DC262615] text-[#DC2626] font-bold dark:border-red-500 dark:bg-red-900/20 dark:text-red-400" : ""
-                      }`}
-                    onClick={() => setShowCombosOnly((prev) => !prev)}
-                  >
-                    <Tag className="h-3.5 w-3.5 text-[#DC2626]" />
-                    Combo Offers
-                    {showCombosOnly && (
-                      <X className="h-3 w-3 text-gray-600 dark:text-gray-400" />
-                    )}
-                  </Button>
-                  )}
-                </div>
+                  </div>
                 </div>
 
                 {menuCategories.length > 0 && (
                   <div className="overflow-x-auto scrollbar-hide px-4">
-                  <div className="flex items-center gap-2 w-max">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedMenuCategory("all")}
-                      className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${selectedMenuCategory === "all"
+                    <div className="flex items-center gap-2 w-max">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMenuCategory("all")}
+                        className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${selectedMenuCategory === "all"
                           ? "border-[#DC2626] bg-[#DC262615] text-[#DC2626]"
                           : "border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300"
-                        }`}
-                    >
-                      All
-                    </button>
-                    {menuCategories.map((category) => (
-                      <button
-                        key={category.id}
-                        type="button"
-                        onClick={() => setSelectedMenuCategory(category.id)}
-                        className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${selectedMenuCategory === category.id
-                            ? "border-[#DC2626] bg-[#DC262615] text-[#DC2626]"
-                            : "border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300"
                           }`}
                       >
-                        {category.image ? (
-                          <img
-                            src={category.image}
-                            alt={category.name}
-                            className="h-6 w-6 rounded-full object-cover border border-white/70 shadow-sm"
-                            onError={(event) => {
-                              event.currentTarget.style.display = "none"
-                            }}
-                          />
-                        ) : (
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-100 text-[10px] font-bold uppercase text-gray-500">
-                            {category.name?.charAt(0) || "C"}
-                          </span>
-                        )}
-                        {category.name}
+                        All
                       </button>
-                    ))}
-                  </div>
+                      {menuCategories.map((category) => (
+                        <button
+                          key={category.id}
+                          type="button"
+                          onClick={() => setSelectedMenuCategory(category.id)}
+                          className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${selectedMenuCategory === category.id
+                            ? "border-[#DC2626] bg-[#DC262615] text-[#DC2626]"
+                            : "border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300"
+                            }`}
+                        >
+                          {category.image ? (
+                            <img
+                              src={category.image}
+                              alt={category.name}
+                              className="h-6 w-6 rounded-full object-cover border border-white/70 shadow-sm"
+                              onError={(event) => {
+                                event.currentTarget.style.display = "none"
+                              }}
+                            />
+                          ) : (
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-100 text-[10px] font-bold uppercase text-gray-500">
+                              {category.name?.charAt(0) || "C"}
+                            </span>
+                          )}
+                          {category.name}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -3239,18 +3241,18 @@ function RestaurantDetailsContent() {
                                   className="w-full h-full rounded-2xl overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
                                   aria-label={`View ${item.name} details`}
                                 >
-                                   <OptimizedImage
-                                     src={item.image || FOOD_IMAGE_FALLBACK}
-                                     alt={item.name}
-                                     priority={isPriority}
-                                     className="w-full h-full object-cover rounded-2xl shadow-sm"
-                                     fallbackImage={FOOD_IMAGE_FALLBACK}
-                                     onError={(e) => {
-                                       if (e.currentTarget.src !== FOOD_IMAGE_FALLBACK) {
-                                         e.currentTarget.src = FOOD_IMAGE_FALLBACK
-                                       }
-                                     }}
-                                   />
+                                  <OptimizedImage
+                                    src={item.image || FOOD_IMAGE_FALLBACK}
+                                    alt={item.name}
+                                    priority={isPriority}
+                                    className="w-full h-full object-cover rounded-2xl shadow-sm"
+                                    fallbackImage={FOOD_IMAGE_FALLBACK}
+                                    onError={(e) => {
+                                      if (e.currentTarget.src !== FOOD_IMAGE_FALLBACK) {
+                                        e.currentTarget.src = FOOD_IMAGE_FALLBACK
+                                      }
+                                    }}
+                                  />
                                 </button>
                                 {quantity > 0 ? (
                                   <div
@@ -3790,21 +3792,21 @@ function RestaurantDetailsContent() {
                           <span className="font-medium">Veg</span>
                         </button>
                         {!vegMode && (
-                        <button
-                          onClick={() =>
-                            setFilters((prev) => ({
-                              ...prev,
-                              vegNonVeg: prev.vegNonVeg === "non-veg" ? null : "non-veg",
-                            }))
-                          }
-                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 transition-all flex-1 ${filters.vegNonVeg === "non-veg"
-                            ? "border-red-600 dark:border-red-600 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-gray-300"
-                            : "border-gray-200 dark:border-gray-700 bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"
-                            }`}
-                        >
-                          <div className="h-4 w-4 rounded-full bg-red-600" />
-                          <span className="font-medium">Non-veg</span>
-                        </button>
+                          <button
+                            onClick={() =>
+                              setFilters((prev) => ({
+                                ...prev,
+                                vegNonVeg: prev.vegNonVeg === "non-veg" ? null : "non-veg",
+                              }))
+                            }
+                            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 transition-all flex-1 ${filters.vegNonVeg === "non-veg"
+                              ? "border-red-600 dark:border-red-600 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-gray-300"
+                              : "border-gray-200 dark:border-gray-700 bg-white dark:bg-[#2a2a2a] text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"
+                              }`}
+                          >
+                            <div className="h-4 w-4 rounded-full bg-red-600" />
+                            <span className="font-medium">Non-veg</span>
+                          </button>
                         )}
                       </div>
                     </div>
@@ -4189,8 +4191,8 @@ function RestaurantDetailsContent() {
                               type="button"
                               onClick={() => setSelectedVariantId(variant.id)}
                               className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${String(selectedVariantId || "") === String(variant.id)
-                                  ? "border-red-500 bg-red-50 text-red-600 dark:border-red-400 dark:bg-red-900/30 dark:text-red-200"
-                                  : "border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-[#2a2a2a] dark:text-gray-300"
+                                ? "border-red-500 bg-red-50 text-red-600 dark:border-red-400 dark:bg-red-900/30 dark:text-red-200"
+                                : "border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-[#2a2a2a] dark:text-gray-300"
                                 }`}
                             >
                               {variant.name} · {RUPEE_SYMBOL}{Math.round(variant.price)}

@@ -219,9 +219,8 @@ function ExploreIconImage({ src, fallbackSrc, className }) {
           src={shownSrc}
           alt=""
           aria-hidden="true"
-          className={`relative z-10 w-full h-full object-contain transition-opacity duration-150 ${
-            isLoaded ? "opacity-100" : "opacity-0"
-          }`}
+          className={`relative z-10 w-full h-full object-contain transition-opacity duration-150 ${isLoaded ? "opacity-100" : "opacity-0"
+            }`}
           loading="eager"
           decoding="async"
           fetchPriority="high"
@@ -1028,7 +1027,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
         const remote =
           toExploreIconThumbUrl(
             normalizeImageUrl(apiItem.imageUrl || apiItem.iconUrl || apiItem.image || "") ||
-              "",
+            "",
           ) || "";
         return {
           ...item,
@@ -1485,8 +1484,8 @@ export default function Home({ homeMode = null, isTabActive = true }) {
         setFestBannerImageUrl(newBannerUrl);
         setFestBannerTopColor(newTopColor);
         if (typeof window !== "undefined") {
-          try { localStorage.setItem("CACHED_FEST_BANNER", newBannerUrl); } catch (e) {}
-          try { localStorage.setItem("CACHED_FEST_BANNER_COLOR", newTopColor); } catch (e) {}
+          try { localStorage.setItem("CACHED_FEST_BANNER", newBannerUrl); } catch (e) { }
+          try { localStorage.setItem("CACHED_FEST_BANNER_COLOR", newTopColor); } catch (e) { }
         }
         // Update status bar color immediately from saved color
         if (newBannerUrl && newTopColor) {
@@ -1494,12 +1493,12 @@ export default function Home({ homeMode = null, isTabActive = true }) {
             let meta = document.querySelector('meta[name="theme-color"]');
             if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
             meta.setAttribute('content', newTopColor);
-          } catch (e) {}
+          } catch (e) { }
         } else {
           try {
             const meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', '#D91F3A');
-          } catch (e) {}
+          } catch (e) { }
         }
         setCachedExploreIcons({ items: mappedItems, heading });
         preloadImageUrls(
@@ -1515,7 +1514,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
           setRecommendedRestaurantsFromSettings([]);
           setFestBannerImageUrl("");
           if (typeof window !== "undefined") {
-            try { localStorage.setItem("CACHED_FEST_BANNER", ""); } catch (e) {}
+            try { localStorage.setItem("CACHED_FEST_BANNER", ""); } catch (e) { }
           }
         }
       })
@@ -1761,13 +1760,13 @@ export default function Home({ homeMode = null, isTabActive = true }) {
   // Fetch restaurants from API with filters
   const fetchRestaurants = useCallback(
     async (filters = {}) => {
-        if (!effectiveZoneId) {
-          setRestaurantsData([]);
-          setLoadingRestaurants(false);
-          return;
-        }
+      if (!effectiveZoneId) {
+        setRestaurantsData([]);
+        setLoadingRestaurants(false);
+        return;
+      }
 
-        const requestSeq = ++restaurantsRequestSeqRef.current;
+      const requestSeq = ++restaurantsRequestSeqRef.current;
       try {
         // Soft refresh: keep cached list visible — don't flash full-page skeleton
         if (!(Array.isArray(HOME_RESTAURANTS_CACHE) && HOME_RESTAURANTS_CACHE.length > 0)) {
@@ -2847,11 +2846,10 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                     setCurrentBannerIndex(dotIndex);
                     resetAutoSlide();
                   }}
-                  className={`transition-all duration-300 rounded-full ${
-                    activeDotIndex === dotIndex
+                  className={`transition-all duration-300 rounded-full ${activeDotIndex === dotIndex
                       ? "w-4 h-1.5 bg-white shadow-sm"
                       : "w-1.5 h-1.5 bg-white/50 hover:bg-white/80"
-                  }`}
+                    }`}
                   aria-label={`Go to banner ${dotIndex + 1}`}
                 />
               ))}
@@ -2931,7 +2929,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
   }, [displayCategories, showCategorySkeleton, navigate]);
 
   return (
-    
+
     <div
       className="relative min-h-screen bg-white dark:bg-[#0a0a0a] pb-16 md:pb-6 overflow-x-clip"
     >
@@ -3050,14 +3048,14 @@ export default function Home({ homeMode = null, isTabActive = true }) {
 
         <div className="md:hidden relative overflow-x-clip bg-white dark:bg-[#0a0a0a]">
           {/* Brand Top Section (Red Theme) */}
-          <div 
+          <div
             className={`relative overflow-hidden rounded-b-[2rem] shadow-lg mb-2 ${!(festBannerImageUrl && effectiveOrderType !== "takeaway" && !isTakeawayPage && festBannerTopColor) ? 'home-red-banner-bg' : ''}`}
             style={{
               backgroundColor: (festBannerImageUrl && effectiveOrderType !== "takeaway" && !isTakeawayPage && festBannerTopColor) ? festBannerTopColor : undefined
             }}
           >
             {festBannerImageUrl && (
-              <div 
+              <div
                 className="absolute inset-0 z-0 transition-opacity duration-200"
                 style={{
                   opacity: (effectiveOrderType !== "takeaway" && !isTakeawayPage) ? 1 : 0,
@@ -3072,13 +3070,13 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                     setFestBannerImageUrl("");
                     setFestBannerTopColor("");
                     if (typeof window !== "undefined") {
-                      try { localStorage.setItem("CACHED_FEST_BANNER", ""); } catch(e) {}
-                      try { localStorage.setItem("CACHED_FEST_BANNER_COLOR", ""); } catch(e) {}
+                      try { localStorage.setItem("CACHED_FEST_BANNER", ""); } catch (e) { }
+                      try { localStorage.setItem("CACHED_FEST_BANNER_COLOR", ""); } catch (e) { }
                     }
                     try {
                       const meta = document.querySelector('meta[name="theme-color"]');
                       if (meta) meta.setAttribute('content', '#D91F3A');
-                    } catch(e) {}
+                    } catch (e) { }
                   }}
                 />
               </div>
@@ -3583,75 +3581,75 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                     (Number(b.availability.isOpen) - Number(a.availability.isOpen)) || (a.order - b.order),
                   );
                 return recommendedCards.map(({ restaurant, availability, coupons: restaurantCoupons }, index) => {
-                const isOffline =
-                  availability.reason === "inactive" || availability.reason === "not-accepting-orders";                const restaurantRouteId = getRestaurantRouteId(restaurant);
-                const rawSlug = restaurant.slug || restaurant.name;
-                const restaurantSlug = String(rawSlug || "")
-                  .toLowerCase()
-                  .replace(/[\s/]+/g, "-");
-                const linkId = restaurantRouteId || restaurantSlug;
-                return (
-                  <motion.div
-                    key={`recommended-${restaurant.mongoId || restaurant.id || linkId}`}
-                    // Cards stay visible from the start: an in-view fade left blank gaps on a fast swipe.
-                    initial={false}
-                    className="flex-shrink-0 w-[150px] sm:w-[170px] md:w-[190px]">
-                    <Link
-                      to={toFoodUserPath(`/user/restaurants/${linkId}`)}
-                      state={{ from: homeBrowsePath, restaurantData: restaurant }}
-                      data-browse-focus={restaurant.mongoId || restaurant.id || linkId}
-                      onClick={() =>
-                        rememberHomeBrowsePosition(
-                          restaurant.mongoId || restaurant.id || linkId,
-                        )
-                      }
-                      className={`block rounded-[20px] overflow-hidden border border-gray-200/70 dark:border-gray-800 bg-white dark:bg-[#1a1a1a] shadow-md hover:shadow-lg transition-all duration-300 ${isOutOfService || !availability.isOpen ? "grayscale opacity-75" : ""}`}>
-                      <div className="relative h-24 sm:h-28 md:h-32 bg-gray-50">
-                        <RestaurantImageCarousel
-                          restaurant={restaurant}
-                          backendOrigin={BACKEND_ORIGIN}
-                          className="h-24 sm:h-28 md:h-32"
-                          roundedClass="rounded-t-[20px]"
-                          backFrom={homeBrowsePath}
-                          focusId={restaurant.mongoId || restaurant.id || linkId}
-                          visibleCount={visibleRestaurantCount}
-                        />
-                        <div className={`absolute bottom-2 left-2 px-2 py-0.5 rounded-lg ${Number(restaurant.rating) > 0 ? "bg-black/80 backdrop-blur-md text-white font-medium" : "bg-gray-200/90 text-gray-600 font-medium"} text-[10px] shadow-lg border border-white/10`}>
-                          {Number(restaurant.rating) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
+                  const isOffline =
+                    availability.reason === "inactive" || availability.reason === "not-accepting-orders"; const restaurantRouteId = getRestaurantRouteId(restaurant);
+                  const rawSlug = restaurant.slug || restaurant.name;
+                  const restaurantSlug = String(rawSlug || "")
+                    .toLowerCase()
+                    .replace(/[\s/]+/g, "-");
+                  const linkId = restaurantRouteId || restaurantSlug;
+                  return (
+                    <motion.div
+                      key={`recommended-${restaurant.mongoId || restaurant.id || linkId}`}
+                      // Cards stay visible from the start: an in-view fade left blank gaps on a fast swipe.
+                      initial={false}
+                      className="flex-shrink-0 w-[150px] sm:w-[170px] md:w-[190px]">
+                      <Link
+                        to={toFoodUserPath(`/user/restaurants/${linkId}`)}
+                        state={{ from: homeBrowsePath, restaurantData: restaurant }}
+                        data-browse-focus={restaurant.mongoId || restaurant.id || linkId}
+                        onClick={() =>
+                          rememberHomeBrowsePosition(
+                            restaurant.mongoId || restaurant.id || linkId,
+                          )
+                        }
+                        className={`block rounded-[20px] overflow-hidden border border-gray-200/70 dark:border-gray-800 bg-white dark:bg-[#1a1a1a] shadow-md hover:shadow-lg transition-all duration-300 ${isOutOfService || !availability.isOpen ? "grayscale opacity-75" : ""}`}>
+                        <div className="relative h-24 sm:h-28 md:h-32 bg-gray-50">
+                          <RestaurantImageCarousel
+                            restaurant={restaurant}
+                            backendOrigin={BACKEND_ORIGIN}
+                            className="h-24 sm:h-28 md:h-32"
+                            roundedClass="rounded-t-[20px]"
+                            backFrom={homeBrowsePath}
+                            focusId={restaurant.mongoId || restaurant.id || linkId}
+                            visibleCount={visibleRestaurantCount}
+                          />
+                          <div className={`absolute bottom-2 left-2 px-2 py-0.5 rounded-lg ${Number(restaurant.rating) > 0 ? "bg-black/80 backdrop-blur-md text-white font-medium" : "bg-gray-200/90 text-gray-600 font-medium"} text-[10px] shadow-lg border border-white/10`}>
+                            {Number(restaurant.rating) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
+                          </div>
                         </div>
-                      </div>
-                      <div className="p-2.5">
-                        <p className="text-sm font-semibold text-gray-900 dark:text-white truncate tracking-tight">
-                          {restaurant.name}
-                        </p>
-                        {availability.isOpen ? (
-                          <p className="text-[10px] text-[#DC2626] font-bold mt-1 flex items-center gap-1 uppercase tracking-wider">
-                            <Flame className="w-3.5 h-3.5 fill-[#DC2626]" />
-                            Near & Fast
+                        <div className="p-2.5">
+                          <p className="text-sm font-semibold text-gray-900 dark:text-white truncate tracking-tight">
+                            {restaurant.name}
                           </p>
-                        ) : (
-                          <p className={`text-[10px] font-bold mt-1 flex items-center gap-1 uppercase tracking-wider truncate ${isOffline ? "text-red-600 dark:text-red-400" : "text-gray-600 dark:text-gray-400"}`}>
-                            {isOffline || !availability.openingTime ? (
-                              <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2.5} />
-                            ) : (
-                              <Clock className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2.5} />
-                            )}
-                            {isOffline
-                              ? "Offline"
-                              : availability.openingTime
-                                ? `Opens at ${availability.openingTime}`
-                                : "Closed"}
-                          </p>
-                        )}
-                        {restaurantCoupons.length > 0 ? (
-                          <RestaurantCardOfferCarousel coupons={restaurantCoupons} compact />
-                        ) : (
-                          <RecommendedHighlightCarousel restaurant={restaurant} />
-                        )}
-                      </div>
-                    </Link>
-                  </motion.div>
-                );
+                          {availability.isOpen ? (
+                            <p className="text-[10px] text-[#DC2626] font-bold mt-1 flex items-center gap-1 uppercase tracking-wider">
+                              <Flame className="w-3.5 h-3.5 fill-[#DC2626]" />
+                              Near & Fast
+                            </p>
+                          ) : (
+                            <p className={`text-[10px] font-bold mt-1 flex items-center gap-1 uppercase tracking-wider truncate ${isOffline ? "text-red-600 dark:text-red-400" : "text-gray-600 dark:text-gray-400"}`}>
+                              {isOffline || !availability.openingTime ? (
+                                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2.5} />
+                              ) : (
+                                <Clock className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2.5} />
+                              )}
+                              {isOffline
+                                ? "Offline"
+                                : availability.openingTime
+                                  ? `Opens at ${availability.openingTime}`
+                                  : "Closed"}
+                            </p>
+                          )}
+                          {restaurantCoupons.length > 0 ? (
+                            <RestaurantCardOfferCarousel coupons={restaurantCoupons} compact />
+                          ) : (
+                            <RecommendedHighlightCarousel restaurant={restaurant} />
+                          )}
+                        </div>
+                      </Link>
+                    </motion.div>
+                  );
                 });
               })()}
             </div>
@@ -3672,36 +3670,36 @@ export default function Home({ homeMode = null, isTabActive = true }) {
             </div>
             <div className="px-4.5 pb-4 lg:pb-6">
               <div className="grid grid-cols-4 gap-1.5 sm:gap-4">
-                  {finalExploreItems.slice(0, 4).map((item, index) => (
-                    <motion.div
-                      key={item.id}
-                      initial={false}
-                      animate={{ opacity: 1, y: 0 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="w-full">
-                      <Link
-                        to={item.href}
-                        state={{ from: '/food/user' }}
-                        aria-label={item.label}
-                        className="block">
-                        <div className="flex flex-col items-center gap-1.5 group">
-                          <div className="relative aspect-square w-full rounded-2xl sm:rounded-[24px] bg-white dark:bg-[#1a1a1a] flex items-center justify-center shadow-sm hover:shadow-md transition-all duration-500 overflow-hidden border border-gray-100 dark:border-gray-800 p-1 group-hover:border-[#DC2626]/40">
-                            {/* Colorful Glow Background */}
-                            <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-gradient-to-br ${index % 3 === 0 ? 'from-[#DC2626] to-rose-500' : index % 3 === 1 ? 'from-indigo-500 to-purple-500' : 'from-teal-500 to-emerald-500'} z-20 pointer-events-none`} />
+                {finalExploreItems.slice(0, 4).map((item, index) => (
+                  <motion.div
+                    key={item.id}
+                    initial={false}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="w-full">
+                    <Link
+                      to={item.href}
+                      state={{ from: '/food/user' }}
+                      aria-label={item.label}
+                      className="block">
+                      <div className="flex flex-col items-center gap-1.5 group">
+                        <div className="relative aspect-square w-full rounded-2xl sm:rounded-[24px] bg-white dark:bg-[#1a1a1a] flex items-center justify-center shadow-sm hover:shadow-md transition-all duration-500 overflow-hidden border border-gray-100 dark:border-gray-800 p-1 group-hover:border-[#DC2626]/40">
+                          {/* Colorful Glow Background */}
+                          <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-gradient-to-br ${index % 3 === 0 ? 'from-[#DC2626] to-rose-500' : index % 3 === 1 ? 'from-indigo-500 to-purple-500' : 'from-teal-500 to-emerald-500'} z-20 pointer-events-none`} />
 
-                            <ExploreIconImage
-                              src={item.image}
-                              fallbackSrc={item.fallbackImage || exploreOffers}
-                              className="relative z-10 transition-transform duration-500 group-hover:scale-110 drop-shadow-sm rounded-xl"
-                            />
-                          </div>
-                          <span className="text-[9px] sm:text-[10px] font-bold text-gray-500 dark:text-gray-400 group-hover:text-[#DC2626] transition-colors text-center tracking-tighter leading-tight uppercase truncate w-full px-0.5">
-                            {item.label}
-                          </span>
+                          <ExploreIconImage
+                            src={item.image}
+                            fallbackSrc={item.fallbackImage || exploreOffers}
+                            className="relative z-10 transition-transform duration-500 group-hover:scale-110 drop-shadow-sm rounded-xl"
+                          />
                         </div>
-                      </Link>
-                    </motion.div>
-                  ))}
+                        <span className="text-[9px] sm:text-[10px] font-bold text-gray-500 dark:text-gray-400 group-hover:text-[#DC2626] transition-colors text-center tracking-tighter leading-tight uppercase truncate w-full px-0.5">
+                          {item.label}
+                        </span>
+                      </div>
+                    </Link>
+                  </motion.div>
+                ))}
               </div>
             </div>
           </motion.section>
@@ -3901,25 +3899,27 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                                   {/* Offer Badge - Animated Carousel */}
                                   <RestaurantCardOfferCarousel coupons={restaurantCoupons} />
                                 </div>
-                                <div className="flex flex-col items-end gap-0.5">
-                                  <div className="flex-shrink-0 bg-[#257d3c] text-white px-2 py-1 rounded-lg flex items-center gap-1">
-                                    <Star className="h-3.5 w-3.5 fill-white text-white" strokeWidth={0} />
-                                    <span className="text-sm font-bold tracking-tight">
-                                      {Number(restaurant.rating) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
-                                    </span>
+                                {!isSingleVendor && (
+                                  <div className="flex flex-col items-end gap-0.5">
+                                    <div className="flex-shrink-0 bg-[#257d3c] text-white px-2 py-1 rounded-lg flex items-center gap-1">
+                                      <Star className="h-3.5 w-3.5 fill-white text-white" strokeWidth={0} />
+                                      <span className="text-sm font-bold tracking-tight">
+                                        {Number(restaurant.rating) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
+                                      </span>
+                                    </div>
+                                    {Number(restaurant.rating) > 0 && (
+                                      <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400 mt-0.5 whitespace-nowrap">
+                                        {(() => {
+                                          const count = Number(restaurant.totalRatings) || 0;
+                                          if (count === 1) return "1 rating";
+                                          if (count < 100) return `${count} ratings`;
+                                          if (count < 1000) return `${Math.floor(count / 100) * 100}+ ratings`;
+                                          return `${(count / 1000).toFixed(1)}K+ ratings`;
+                                        })()}
+                                      </span>
+                                    )}
                                   </div>
-                                  {Number(restaurant.rating) > 0 && (
-                                    <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400 mt-0.5 whitespace-nowrap">
-                                      {(() => {
-                                        const count = Number(restaurant.totalRatings) || 0;
-                                        if (count === 1) return "1 rating";
-                                        if (count < 100) return `${count} ratings`;
-                                        if (count < 1000) return `${Math.floor(count / 100) * 100}+ ratings`;
-                                        return `${(count / 1000).toFixed(1)}K+ ratings`;
-                                      })()}
-                                    </span>
-                                  )}
-                                </div>
+                                )}
                               </div>
 
                               {/* Closes in / Opening time badge moved here */}

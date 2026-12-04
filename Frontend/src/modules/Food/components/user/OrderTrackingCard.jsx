@@ -42,6 +42,7 @@ import {
   subscribeBottomNavVisibility,
   subscribeStickyCartVisibility,
 } from "@food/utils/bottomNavEvents";
+import { useScrollCollapse } from "@food/hooks/useScrollCollapse";
 
 const getOrderKey = (order) => order?.id || order?._id || order?.orderId || null;
 
@@ -473,12 +474,6 @@ function OrderTrackingCardInner({ hasBottomNav = true }) {
   );
 }
 
-const TOP_EXPAND_Y = 40;
-const COLLAPSE_MIN_Y = 80;
-const DOWN_THRESHOLD = 36;
-const UP_THRESHOLD = 28;
-const SCROLL_STOP_MS = 1000;
-
 const TrackingCardContent = memo(({
   activeOrder,
   currentOrderKey,
@@ -497,13 +492,7 @@ const TrackingCardContent = memo(({
   const [isMobile, setIsMobile] = useState(() => typeof window === "undefined" || window.innerWidth < 768);
   const [navVisible, setNavVisible] = useState(isBottomNavVisible);
   const [stickyCartVisible, setStickyCartVisible] = useState(isStickyCartVisible);
-  const [collapsed, setCollapsed] = useState(false);
-
-  const collapsedRef = useRef(false);
-  const lastScrollYRef = useRef(typeof window !== "undefined" ? window.scrollY : 0);
-  const downAccRef = useRef(0);
-  const upAccRef = useRef(0);
-  const stopTimerRef = useRef(null);
+  const { collapsed } = useScrollCollapse({ resetKey: currentOrderKey });
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -521,62 +510,6 @@ const TrackingCardContent = memo(({
       unsubCart();
     };
   }, []);
-
-  const setCollapsedSafe = useCallback((next) => {
-    if (collapsedRef.current === next) return;
-    collapsedRef.current = next;
-    setCollapsed(next);
-  }, []);
-
-  useEffect(() => {
-    downAccRef.current = 0;
-    upAccRef.current = 0;
-    setCollapsedSafe(false);
-  }, [currentOrderKey, setCollapsedSafe]);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const y = Math.max(0, window.scrollY || 0);
-      const lastY = lastScrollYRef.current;
-      const delta = y - lastY;
-      lastScrollYRef.current = y;
-
-      clearTimeout(stopTimerRef.current);
-
-      if (y <= TOP_EXPAND_Y) {
-        downAccRef.current = 0;
-        upAccRef.current = 0;
-        setCollapsedSafe(false);
-        return;
-      }
-
-      if (delta > 0) {
-        downAccRef.current += delta;
-        upAccRef.current = 0;
-        if (y >= COLLAPSE_MIN_Y && downAccRef.current >= DOWN_THRESHOLD) {
-          setCollapsedSafe(true);
-        }
-      } else if (delta < 0) {
-        upAccRef.current += -delta;
-        downAccRef.current = 0;
-        if (upAccRef.current >= UP_THRESHOLD) {
-          setCollapsedSafe(false);
-        }
-      }
-
-      stopTimerRef.current = setTimeout(() => {
-        downAccRef.current = 0;
-        upAccRef.current = 0;
-        setCollapsedSafe(false);
-      }, SCROLL_STOP_MS);
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      clearTimeout(stopTimerRef.current);
-    };
-  }, [setCollapsedSafe]);
 
   const shouldClearTransform = animationCompleted && isPresent;
 

@@ -2865,21 +2865,23 @@ function RestaurantDetailsContent() {
                 <Text style={s.metaText}>{restaurant?.topCategory || restaurant?.cuisine || "Multi-cuisine"}</Text>
               </View>
             </View>
-            <View style={{ alignItems: "center" }}>
-              <View style={s.ratingPill}>
-                <Star size={12} color={colors.white} fill={colors.white} />
-                <Text style={s.ratingPillText}>
-                  {Number(restaurant?.rating || 0) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
+            {!isSingleVendor && (
+              <View style={{ alignItems: "center" }}>
+                <View style={s.ratingPill}>
+                  <Star size={12} color={colors.white} fill={colors.white} />
+                  <Text style={s.ratingPillText}>
+                    {Number(restaurant?.rating || 0) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
+                  </Text>
+                </View>
+                <Text style={s.ratingsCount} numberOfLines={1}>
+                  {Number(restaurant?.rating || 0) > 0 ? (
+                    restaurant.reviews === 1
+                      ? "1 rating"
+                      : `${(restaurant.reviews || 0).toLocaleString()}${restaurant.reviews >= 100 ? '+' : ''} ratings`
+                  ) : "No ratings yet"}
                 </Text>
               </View>
-              <Text style={s.ratingsCount} numberOfLines={1}>
-                {Number(restaurant?.rating || 0) > 0 ? (
-                  restaurant.reviews === 1
-                    ? "1 rating"
-                    : `${(restaurant.reviews || 0).toLocaleString()}${restaurant.reviews >= 100 ? '+' : ''} ratings`
-                ) : "No ratings yet"}
-              </Text>
-            </View>
+            )}
           </View>
 
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: sp(3) }}>

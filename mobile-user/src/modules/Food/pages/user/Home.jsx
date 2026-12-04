@@ -3292,17 +3292,19 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                 {/* Offer Badge - Animated Carousel */}
                 <RestaurantCardOfferCarousel coupons={restaurantCoupons} staggerIndex={index} />
               </View>
-              <View style={{ alignItems: "flex-end", gap: 2 }}>
-                <View style={s.ratingBadge}>
-                  <Star size={12} color={colors.white} fill={colors.white} strokeWidth={0} />
-                  <Text style={s.ratingText}>
-                    {Number(restaurant.rating) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
-                  </Text>
+              {!isSingleVendor && (
+                <View style={{ alignItems: "flex-end", gap: 2 }}>
+                  <View style={s.ratingBadge}>
+                    <Star size={12} color={colors.white} fill={colors.white} strokeWidth={0} />
+                    <Text style={s.ratingText}>
+                      {Number(restaurant.rating) > 0 ? Number(restaurant.rating).toFixed(1) : "NEW"}
+                    </Text>
+                  </View>
+                  {Number(restaurant.rating) > 0 && (
+                    <Text style={s.ratingCount}>{ratingCount}</Text>
+                  )}
                 </View>
-                {Number(restaurant.rating) > 0 && (
-                  <Text style={s.ratingCount}>{ratingCount}</Text>
-                )}
-              </View>
+              )}
             </View>
 
             {/* Closes in / Opening time badge moved here */}
@@ -3977,7 +3979,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
         </View>
       </Sheet>
 
-      <StickyCartCard active={isTabActive} />
+      <StickyCartCard active={isTabActive} scrollPath={homeBrowsePath} />
       {/* Live order strip: only on homepage (not in UserLayout) */}
       <OrderTrackingCard hasBottomNav active={isTabActive} scrollPath={homeBrowsePath} />
     </View>
