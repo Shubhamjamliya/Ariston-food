@@ -11,6 +11,8 @@ import { Card, Empty, PageHeader, PrepStepper, Spinner, StatusBadge, btn, timeAg
 import { LiveDishBanner } from "@food/components/restaurant/LiveDishNotice"
 import { isBogoFreeLine, bogoDishName } from "@food/utils/bogo"
 import { BogoBadge } from "@food/components/BogoOrderBits"
+import { BILL_PRINT_CONFIG, resolveBillOutputMode } from "@food/constants/billPrintConfig"
+import { printThermalOrder } from "@food/utils/thermalBillPrinter"
 
 // Orders that are finished (these move to Full History, exactly like the phone "All orders" list).
 const isFinished = (o) => isCompleted(o) || isCancelled(o) || /refund|reject/.test(String(o.status))
@@ -146,45 +148,17 @@ function OrderPanel({ order: o, now, readOnly, onClose, onChanged }) {
   const delivery = o.type === "Delivery"
   const left = etaLeft(o, now)
 
-  // Same bill the phone prints (restaurant, order id, date, items table, total, delivery note)
-  const printBill = async () => {
+  // 80mm thermal bill / KOT (uses billPrintConfig.js mode: print or save_pdf)
+  const printBill = async (style = BILL_PRINT_CONFIG.manualTicketStyle) => {
     try {
-      const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")])
-      const doc = new jsPDF()
-      doc.setFontSize(18)
-      doc.text(o.raw?.restaurantName || "Restaurant", 105, 30, { align: "center" })
-      doc.setFontSize(10)
-      doc.text(`Order ID: ${o.orderId}`, 20, 45)
-      doc.text(`Date: ${o.createdAt.toLocaleString("en-GB")}`, 20, 52)
-      doc.text(`Customer: ${o.customer}`, 20, 59)
-      if (o.address) doc.text(doc.splitTextToSize(`Address: ${o.address}`, 170), 20, 66)
-      autoTable(doc, {
-        startY: 82,
-        head: [["Item", "Qty", "Price", "Total"]],
-        body: o.items.map((it) => {
-          const name = isBogoFreeLine(it) ? `${bogoDishName(it)} (Buy 1 Get 1 offer)` : it.name || "Item"
-          const label = it.variantName ? `${name} (${it.variantName})` : name
-          if (isBogoFreeLine(it)) return [label, it.quantity || 1, "FREE", "FREE"]
-          return [label, it.quantity || 1, `Rs ${(it.price || 0).toFixed(2)}`, `Rs ${((it.price || 0) * (it.quantity || 1)).toFixed(2)}`]
-        }),
-        theme: "striped",
-        headStyles: { fillColor: [0, 0, 0], textColor: 255, fontStyle: "bold" },
-        styles: { fontSize: 9 },
-      })
-      let y = doc.lastAutoTable.finalY + 10
-      doc.setFontSize(12)
-      doc.text(`Total: Rs ${o.total.toFixed(2)}`, 20, y)
-      y += 10
-      doc.setFontSize(10)
-      doc.text(`Payment: ${o.payment ? String(o.payment).replace("_", " ") : "N/A"}`, 20, y)
-      if (o.note) {
-        y += 10
-        doc.text("Note:", 20, y)
-        doc.text(doc.splitTextToSize(o.note, 170), 20, y + 7)
+      const result = await printThermalOrder(o.raw || o, { style })
+      if (result?.channel === "save_pdf") {
+        toast.success(`Saved 80mm ${style === "kot" ? "KOT" : "bill"} PDF`)
+      } else if (resolveBillOutputMode() === "print") {
+        toast.success(style === "kot" ? "Sent KOT to printer" : "Sent bill to printer")
       }
-      doc.save(`bill-${o.orderId}.pdf`)
     } catch {
-      toast.error("Could not create the bill")
+      toast.error("Could not print the bill")
     }
   }
 
@@ -209,9 +183,13 @@ function OrderPanel({ order: o, now, readOnly, onClose, onChanged }) {
       subtitle={`${o.type === "Delivery" ? "Home Delivery" : o.type} · ${o.createdAt.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`}
       action={<button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <StatusBadge status={o.status} />
-        {o.payment && <span className="text-xs font-medium uppercase text-slate-500">{String(o.payment).replace("_", " ")}</span>}
+        <div className="flex items-center gap-2">
+          {o.kotNumber ? <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">KOT - {o.kotNumber}</span> : null}
+          {o.tableNumber ? <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-bold text-blue-700">Table {o.tableNumber}</span> : null}
+          {o.payment && <span className="text-xs font-medium uppercase text-slate-500">{String(o.payment).replace("_", " ")}</span>}
+        </div>
       </div>
 
       <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3.5 text-sm">
@@ -234,7 +212,10 @@ function OrderPanel({ order: o, now, readOnly, onClose, onChanged }) {
         ))}
       </ul>
       <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 font-bold"><span>Total</span><span className="tabular-nums">{inr2(o.total)}</span></div>
-      <button onClick={printBill} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-[#B80B3D]"><Printer className="h-4 w-4" /> Print bill</button>
+      <div className="mt-3 flex items-center gap-4">
+        <button onClick={() => printBill("kot")} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-[#B80B3D]"><Printer className="h-4 w-4" /> Print KOT</button>
+        <button onClick={() => printBill("bill")} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-[#B80B3D]"><Printer className="h-4 w-4" /> Print bill</button>
+      </div>
 
       {!readOnly && isNew(o) && !rejecting && (
         <div className="mt-5">

@@ -46,6 +46,7 @@ import {
   generateFourDigitDeliveryOtp,
   sanitizeOrderForExternal,
   toRestaurantFacingOrder,
+  allocateDailyKotNumber,
   emitDeliveryDropOtpToUser,
   notifyOwnersSafely,
   notifyOwnerSafely,
@@ -965,6 +966,8 @@ export async function createOrder(userId, dto, options = {}) {
         ? new mongoose.Types.ObjectId(dto.zoneId)
         : undefined;
 
+  const kotNumber = await allocateDailyKotNumber(restaurantId);
+
   const order = new FoodOrder({
     userId: new mongoose.Types.ObjectId(userId),
     restaurantId: new mongoose.Types.ObjectId(restaurantId),
@@ -972,6 +975,8 @@ export async function createOrder(userId, dto, options = {}) {
     items: verifiedItems,
     deliveryAddress: orderType === "takeaway" ? undefined : deliveryAddress,
     orderType,
+    kotNumber,
+    tableNumber: dto.tableNumber || "",
     customerName: dto.customerName || deliveryAddress.fullName || "",
     customerPhone: dto.customerPhone || deliveryAddress.phone || "",
     pricing: normalizedPricing,

@@ -92,6 +92,7 @@ export function validateCreateOrderDto(body) {
         items: z.array(orderItemSchema).optional().default([]),
         address: addressSchema.optional(),
         orderType: z.enum(['delivery', 'dining', 'takeaway']).optional().default('delivery'),
+        tableNumber: z.string().trim().max(40).optional(),
         restaurantId: z.string().optional(),
         restaurantName: z.string().optional(),
         customerName: z.string().optional(),

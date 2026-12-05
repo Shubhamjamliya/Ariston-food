@@ -48,7 +48,7 @@ export const HistoryV2 = () => {
   const savedPrefs = useMemo(() => loadHistoryPrefs(), []);
   const [activeTab, setActiveTab] = useState(() => {
     const tab = String(savedPrefs?.activeTab || 'daily').toLowerCase();
-    return ['daily', 'weekly', 'monthly'].includes(tab) ? tab : 'daily';
+    return ['daily', 'weekly', 'monthly', 'all'].includes(tab) ? tab : 'daily';
   });
   const [selectedDate, setSelectedDate] = useState(() => {
     return parseLocalDateKey(savedPrefs?.selectedDate) || new Date();
@@ -92,9 +92,9 @@ export const HistoryV2 = () => {
 
         const params = {
           period: activeTab,
-          date: dateStr,
+          date: activeTab === 'all' ? undefined : dateStr,
           status: selectedTripType !== "ALL TRIPS" ? selectedTripType : undefined,
-          limit: 1000
+          limit: activeTab === 'all' ? 2000 : 1000
         };
         
         const response = await deliveryAPI.getTripHistory(params);
@@ -126,6 +126,7 @@ export const HistoryV2 = () => {
   }, [showBonusModal]);
 
   const formatDateDisplay = (date) => {
+    if (activeTab === 'all') return 'All Time (Entire History)';
     const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
@@ -134,6 +135,20 @@ export const HistoryV2 = () => {
     if (date.toDateString() === today.toDateString()) return `Today: ${day}`;
     if (date.toDateString() === yesterday.toDateString()) return `Yesterday: ${day}`;
     return day;
+  };
+
+  const formatTripTimestamp = (trip) => {
+    if (activeTab !== 'daily') {
+      const raw = trip.date || trip.createdAt;
+      if (raw) {
+        const d = new Date(raw);
+        if (!Number.isNaN(d.getTime())) {
+          const dateLabel = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' });
+          return trip.time ? `${dateLabel}, ${trip.time}` : dateLabel;
+        }
+      }
+    }
+    return trip.time || '--:--';
   };
 
   const recentDates = useMemo(() => {
@@ -203,28 +218,42 @@ export const HistoryV2 = () => {
        </div>
 
        {/* 2. Selection Tabs (Matched to Image) */}
-       <div className="bg-white px-4 flex items-center gap-8 sticky top-[61px] z-[90] border-b border-gray-100">
-          {['daily', 'weekly', 'monthly'].map((tab) => (
+       <div className="bg-white px-4 flex items-center justify-between sm:justify-start sm:gap-8 sticky top-[61px] z-[90] border-b border-gray-100">
+          {[
+            { id: 'daily', label: 'Daily' },
+            { id: 'weekly', label: 'Weekly' },
+            { id: 'monthly', label: 'Monthly' },
+            { id: 'all', label: 'All Time' },
+          ].map((tab) => (
              <button
-               key={tab}
-               onClick={() => setActiveTab(tab)}
-               className={`py-4 text-base font-medium capitalize relative ${activeTab === tab ? 'text-[#10B981]' : 'text-gray-400'}`}
+               key={tab.id}
+               onClick={() => {
+                 setActiveTab(tab.id);
+                 if (tab.id === 'all') setShowDatePicker(false);
+               }}
+               className={`py-4 text-sm sm:text-base font-medium whitespace-nowrap relative ${activeTab === tab.id ? 'text-[#10B981]' : 'text-gray-400'}`}
              >
-                {tab}
-                {activeTab === tab && <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#10B981]" />}
+                {tab.label}
+                {activeTab === tab.id && <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#10B981]" />}
              </button>
           ))}
        </div>
 
        {/* 3. Filter Controls (Matched to Image) */}
        <div className="bg-white px-4 py-4 flex gap-3 sticky top-[118px] z-[80]">
-          <button 
-             onClick={() => { setShowDatePicker(!showDatePicker); setShowTripTypePicker(false); }}
-             className="flex-1 px-4 py-3 bg-[#f8f9fa] border border-gray-100 rounded-xl flex items-center justify-between text-gray-800"
-          >
-             <span className="text-sm font-medium">{formatDateDisplay(selectedDate)}</span>
-             <ChevronDown className={`w-4 h-4 text-gray-400 transform transition-transform ${showDatePicker ? 'rotate-180' : ''}`} />
-          </button>
+          {activeTab === 'all' ? (
+            <div className="flex-1 px-4 py-3 bg-[#f8f9fa] border border-gray-100 rounded-xl flex items-center justify-between text-gray-800">
+               <span className="text-sm font-medium truncate">All Time ({trips.length} {trips.length === 1 ? 'order' : 'orders'})</span>
+            </div>
+          ) : (
+            <button 
+               onClick={() => { setShowDatePicker(!showDatePicker); setShowTripTypePicker(false); }}
+               className="flex-1 px-4 py-3 bg-[#f8f9fa] border border-gray-100 rounded-xl flex items-center justify-between text-gray-800"
+            >
+               <span className="text-sm font-medium">{formatDateDisplay(selectedDate)}</span>
+               <ChevronDown className={`w-4 h-4 text-gray-400 transform transition-transform ${showDatePicker ? 'rotate-180' : ''}`} />
+            </button>
+          )}
           <button 
              onClick={() => { setShowTripTypePicker(!showTripTypePicker); setShowDatePicker(false); }}
              className="w-[140px] px-4 py-3 bg-[#f8f9fa] border border-gray-100 rounded-xl flex items-center justify-between text-gray-800"
@@ -328,7 +357,7 @@ export const HistoryV2 = () => {
                          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-gray-50">
                              <div>
                                 <p className="text-[11px] font-medium text-gray-400 mb-1">Time</p>
-                                <p className="text-sm font-bold text-gray-950">{trip.time || '--:--'}</p>
+                                <p className="text-sm font-bold text-gray-950">{formatTripTimestamp(trip)}</p>
                              </div>
                              <div className="text-center">
                                 <p className="text-[11px] font-medium text-gray-400 mb-1">COD</p>

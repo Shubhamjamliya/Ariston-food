@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { useNavigate, useLocation } from "react-router-dom"
-import { Search, Menu, ChevronRight, MapPin, X, Bell, HelpCircle } from "lucide-react"
+import { Search, Menu, ChevronRight, MapPin, X, Bell, HelpCircle, Printer } from "lucide-react"
+import { openPrinterConfigModal } from "@food/utils/thermalBillPrinter"
 import { restaurantAPI } from "@food/api"
 import { formatRestaurantDisplayAddress } from "@food/utils/restaurantLocation"
 import { getRestaurantAvailabilityStatus } from "@food/utils/restaurantAvailability"
@@ -327,6 +328,16 @@ export default function RestaurantNavbar({
                 </span>
               </button>
             )}
+
+            {/* Printer Config Button */}
+            <button
+              onClick={openPrinterConfigModal}
+              className="relative p-2.5 hover:bg-white/10 rounded-full transition-colors"
+              aria-label="Printer Config"
+              title="Printer Config & PDF Folder"
+            >
+              <Printer className="w-5 h-5 text-white" />
+            </button>
 
             {/* Notifications Icon */}
             {showNotifications && (

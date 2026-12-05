@@ -19,10 +19,12 @@ import {
   UtensilsCrossed,
   Sun,
   Moon,
+  Printer,
 } from "lucide-react"
 import { toast } from "sonner"
 import { restaurantAPI } from "@food/api"
 import { useRestaurantNotifications } from "@food/hooks/useRestaurantNotifications"
+import { getThermalPrinterSummary, openPrinterConfigModal } from "@food/utils/thermalBillPrinter"
 import NewOrderModal from "./NewOrderModal"
 import GlobalSearch from "./GlobalSearch"
 import NotificationBell from "./NotificationBell"
@@ -84,8 +86,16 @@ export default function DesktopShell() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [dark, setDark] = useState(readTheme)
+  const [printerInfo, setPrinterInfo] = useState({ mode: "auto", configured: false, hardwareConnected: false, label: "Printer" })
   const status = useRestaurantStatus()
   const { newOrder, clearNewOrder, isMuted, setMuted } = useRestaurantNotifications()
+
+  useEffect(() => {
+    const syncPrinter = () => getThermalPrinterSummary().then(setPrinterInfo).catch(() => {})
+    syncPrinter()
+    window.addEventListener("restaurantPrinterSettingsUpdated", syncPrinter)
+    return () => window.removeEventListener("restaurantPrinterSettingsUpdated", syncPrinter)
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -293,6 +303,21 @@ export default function DesktopShell() {
                 {/* shows the mode you will switch TO: sun while dark, moon while light (driven by the .rt-dark class, so it flips with the page) */}
                 <Sun className="rt-theme-icon rt-icon-sun absolute h-[18px] w-[18px]" />
                 <Moon className="rt-theme-icon rt-icon-moon absolute h-[18px] w-[18px]" />
+              </button>
+
+              <button
+                onClick={openPrinterConfigModal}
+                className={`hidden sm:inline-flex items-center gap-1.5 h-10 px-3 rounded-full border text-xs font-semibold transition-colors ${
+                  !printerInfo.configured
+                    ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                    : printerInfo.hardwareConnected || printerInfo.dirStatus?.permissionState === "granted"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+                title="Bill & KOT Printer Config (Switch Print / Save PDF mode or pick Save Folder)"
+              >
+                <Printer className="h-4 w-4" />
+                <span className="max-w-[150px] truncate">{printerInfo.label}</span>
               </button>
 
               <button
