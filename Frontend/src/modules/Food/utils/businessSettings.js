@@ -6,6 +6,7 @@
 import apiClient from "@food/api/axios";
 import { API_ENDPOINTS } from "@food/api/config";
 import { publicGetOnce } from "@food/api";
+import { applyAppThemes } from "@/shared/utils/appThemes";
 
 const SETTINGS_KEY = 'foodie_business_settings';
 
@@ -21,6 +22,7 @@ let cachedSettings = (() => {
 
 // Apply cached settings immediately on module load if they exist
 if (cachedSettings) {
+  applyAppThemes(cachedSettings);
   setTimeout(() => {
     updateFavicon(cachedSettings.favicon?.url);
     updateTitle(cachedSettings.companyName);
@@ -59,6 +61,7 @@ export const loadBusinessSettings = async () => {
         
         updateFavicon(settings.favicon?.url);
         updateTitle(settings.companyName);
+        applyAppThemes(settings);
 
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('businessSettingsUpdated', { detail: settings }));
@@ -122,6 +125,7 @@ export const setCachedSettings = (settings) => {
     
     updateFavicon(settings.favicon?.url);
     updateTitle(settings.companyName);
+    applyAppThemes(settings);
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('businessSettingsUpdated', { detail: settings }));

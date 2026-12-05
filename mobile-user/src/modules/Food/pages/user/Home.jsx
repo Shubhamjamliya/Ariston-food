@@ -446,9 +446,10 @@ const RestaurantCardOfferCarousel = React.memo(({ coupons, compact = false, stag
 const RecommendedHighlightCarousel = React.memo(({ restaurant, staggerIndex = 0 }) => {
   const s = useStyles();
   const t = useTheme();
+  const accentColor = t.user?.accent || BRAND_RED;
   const highlights = React.useMemo(() => {
     const list = [
-      { key: "pick", icon: <Sparkles size={14} color="#DC2626" strokeWidth={2.5} />, text: "Ariston Cafe Pick", color: "#DC2626" },
+      { key: "pick", icon: <Sparkles size={14} color={accentColor} strokeWidth={2.5} />, text: "Ariston Cafe Pick", color: accentColor },
     ];
     if (restaurant?.pureVegRestaurant === true) {
       list.push({
@@ -2752,8 +2753,11 @@ export default function Home({ homeMode = null, isTabActive = true }) {
     );
   })();
 
+  const accentColor = t.user?.accent || BRAND_RED;
+  const primaryDark = t.user?.primaryDark || "#991B1B";
+  const bannerPrimary = t.user?.primary || HOME_BANNER_RED;
   const isDeliveryView = effectiveOrderType !== "takeaway" && !isTakeawayPage;
-  const headerColor = festBannerImageUrl && isDeliveryView && festBannerTopColor ? festBannerTopColor : HOME_BANNER_RED;
+  const headerColor = festBannerImageUrl && isDeliveryView && festBannerTopColor ? festBannerTopColor : bannerPrimary;
   const statusOnPage = isDeliveryView ? isStickyHeaderVisible && activeTab === "food" : isPastTop;
 
   const requireLoginOr = (fn) => {
@@ -2831,7 +2835,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                       style={({ pressed }) => [s.roundBtn, takeawaySearchOpen ? { backgroundColor: colors.white } : null, pressed && { transform: [{ scale: 0.95 }] }]}
                       accessibilityLabel="Search takeaway restaurants"
                     >
-                      <Search size={20} color={takeawaySearchOpen ? BRAND_RED : colors.white} strokeWidth={2.5} />
+                      <Search size={20} color={takeawaySearchOpen ? accentColor : colors.white} strokeWidth={2.5} />
                     </Pressable>
                     <Link
                       to="/food/user/cart"
@@ -2856,7 +2860,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
 
                 {takeawaySearchOpen && (
                   <View style={s.takeawaySearch}>
-                    <Search size={16} color={BRAND_RED} strokeWidth={2.5} style={{ marginLeft: sp(2) }} />
+                    <Search size={16} color={accentColor} strokeWidth={2.5} style={{ marginLeft: sp(2) }} />
                     <View style={{ flex: 1, paddingHorizontal: sp(3) }}>
                       <TextInput
                         autoFocus
@@ -2874,7 +2878,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                         </Pressable>
                       )}
                       <Pressable onPress={closeTakeawaySearch} style={s.closeCircle} accessibilityLabel="Close search">
-                        <X size={16} color={BRAND_RED} strokeWidth={2.5} />
+                        <X size={16} color={accentColor} strokeWidth={2.5} />
                       </Pressable>
                     </View>
                   </View>
@@ -3098,7 +3102,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                       <Text numberOfLines={1} style={s.recoName}>{restaurant.name}</Text>
                       {availability.isOpen ? (
                         <View style={s.recoTag}>
-                          <Flame size={14} color={BRAND_RED} fill={BRAND_RED} />
+                          <Flame size={14} color={accentColor} fill={accentColor} />
                           <Text style={s.recoTagText}>Near & Fast</Text>
                         </View>
                       ) : (
@@ -3369,8 +3373,8 @@ export default function Home({ homeMode = null, isTabActive = true }) {
   };
 
   const filterOptionStyle = (active) => [s.optBox, active ? s.optBoxActive : s.optBoxIdle];
-  const optTextColor = (active) => (active ? BRAND_RED : t.dark ? colors.gray[300] : colors.gray[700]);
-  const optIconColor = (active) => (active ? BRAND_RED : t.dark ? colors.gray[400] : colors.gray[600]);
+  const optTextColor = (active) => (active ? accentColor : t.dark ? colors.gray[300] : colors.gray[700]);
+  const optIconColor = (active) => (active ? accentColor : t.dark ? colors.gray[400] : colors.gray[600]);
   const sectionLayout = (id) => (e) => {
     filterSectionY.current[id] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height };
   };
@@ -3379,7 +3383,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
     return (
       <Pressable key={id} onPress={() => toggleFilter(id)} style={[filterOptionStyle(active), s.optTile]}>
         {starStyle ? (
-          <Icon size={24} color={active ? BRAND_RED : t.dark ? colors.gray[500] : colors.gray[400]} fill={active ? BRAND_RED : "none"} />
+          <Icon size={24} color={active ? accentColor : t.dark ? colors.gray[500] : colors.gray[400]} fill={active ? accentColor : "none"} />
         ) : (
           <Icon size={24} color={optIconColor(active)} strokeWidth={1.5} />
         )}
@@ -3413,7 +3417,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
         ListFooterComponent={listFooter}
         contentContainerStyle={[s.listContent, { paddingBottom: bottomNavSpace }]}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[BRAND_RED]} progressViewOffset={insets.top + 8} />
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[accentColor]} progressViewOffset={insets.top + 8} />
         }
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -3454,7 +3458,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
           {showStickySearch && (
             <View style={s.stickySearchRow}>
               <Pressable style={s.stickySearch} onPress={handleSearchFocus}>
-                <Search size={20} color={t.dark ? "#a14b84" : BRAND_RED} strokeWidth={2.5} style={{ marginRight: sp(3) }} />
+                <Search size={20} color={t.dark ? "#a14b84" : accentColor} strokeWidth={2.5} style={{ marginRight: sp(3) }} />
                 <View style={{ flex: 1, height: 20, overflow: "hidden" }}>
                   <Text style={s.stickyPlaceholder}>Search "biryani"</Text>
                 </View>
@@ -3467,7 +3471,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                     setIsVoiceOverlayOpen(true);
                   }}
                 >
-                  <Mic size={20} color={t.dark ? "#a14b84" : BRAND_RED} />
+                  <Mic size={20} color={t.dark ? "#a14b84" : accentColor} />
                 </Pressable>
               </Pressable>
 
@@ -3564,7 +3568,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
               const isActive =
                 activeScrollSection === tab.id ||
                 activeFilterTab === tab.id;
-              const c = isActive ? BRAND_RED : t.dark ? colors.gray[400] : colors.gray[500];
+              const c = isActive ? accentColor : t.dark ? colors.gray[400] : colors.gray[500];
               return (
                 <Pressable
                   key={tab.id}
@@ -3689,7 +3693,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
               );
             }}
             disabled={isLoadingFilterResults}
-            style={({ pressed }) => [s.showResults, { backgroundColor: filtersDirty ? (pressed ? "#991B1B" : BRAND_RED) : colors.gray[200] }]}
+            style={({ pressed }) => [s.showResults, { backgroundColor: filtersDirty ? (pressed ? primaryDark : accentColor) : colors.gray[200] }]}
           >
             <Text style={[s.showResultsText, { color: filtersDirty ? colors.white : colors.gray[500] }]}>
               {isLoadingFilterResults
@@ -4058,6 +4062,8 @@ function PulseDot() {
 }
 
 const useStyles = makeStyles((t) => {
+  const accentColor = t.user?.accent || BRAND_RED;
+  const softBg = t.user?.softBg || "#F9F9FB";
   const pageBg = t.dark ? "#0a0a0a" : colors.white;
   const cardBg = t.dark ? "#1a1a1a" : colors.white;
   return {
@@ -4077,7 +4083,7 @@ const useStyles = makeStyles((t) => {
       position: "absolute",
       top: -4,
       right: -4,
-      backgroundColor: BRAND_RED,
+      backgroundColor: accentColor,
       height: 18,
       minWidth: 18,
       borderRadius: 9999,
@@ -4101,7 +4107,7 @@ const useStyles = makeStyles((t) => {
     },
     takeawayInput: { height: 24, fontSize: 13, fontWeight: "700", color: t.dark ? colors.white : colors.gray[700], padding: 0 },
     clearCircle: { height: 28, width: 28, borderRadius: 9999, alignItems: "center", justifyContent: "center", backgroundColor: t.dark ? colors.gray[700] : alpha(colors.gray[200], 0.9) },
-    closeCircle: { height: 28, width: 28, borderRadius: 9999, alignItems: "center", justifyContent: "center", backgroundColor: alpha(BRAND_RED, 0.1) },
+    closeCircle: { height: 28, width: 28, borderRadius: 9999, alignItems: "center", justifyContent: "center", backgroundColor: alpha(accentColor, 0.1) },
     pickupBlock: { paddingHorizontal: sp(4), paddingTop: sp(3), paddingBottom: sp(1), backgroundColor: pageBg },
     pickupIcon: { padding: sp(2), backgroundColor: t.dark ? alpha(colors.green[900], 0.3) : colors.green[100], borderRadius: radius.xl },
     pickupTitle: { ...fontSize.lg, fontWeight: "700", color: t.dark ? colors.white : colors.gray[900] },
@@ -4162,7 +4168,7 @@ const useStyles = makeStyles((t) => {
     },
     filtersBtnText: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: t.dark ? colors.white : colors.black, textTransform: "uppercase", letterSpacing: -0.3 },
     chip: { height: 36, paddingHorizontal: sp(4), borderRadius: 9999, flexDirection: "row", alignItems: "center", gap: sp(2), borderWidth: 1, ...shadow.sm },
-    chipActive: { backgroundColor: BRAND_RED, borderColor: BRAND_RED },
+    chipActive: { backgroundColor: accentColor, borderColor: accentColor },
     chipIdle: { backgroundColor: cardBg, borderColor: t.dark ? colors.gray[800] : colors.gray[100] },
     chipText: { fontSize: 12, lineHeight: 16, fontWeight: "700", letterSpacing: -0.3 },
     // recommended
@@ -4176,7 +4182,7 @@ const useStyles = makeStyles((t) => {
     recoRatingText: { fontSize: 10, lineHeight: 14, fontWeight: "500" },
     recoName: { ...fontSize.sm, fontWeight: "600", color: t.dark ? colors.white : colors.gray[900], letterSpacing: -0.3 },
     recoTag: { flexDirection: "row", alignItems: "center", gap: sp(1), marginTop: sp(1) },
-    recoTagText: { fontSize: 10, lineHeight: 14, fontWeight: "700", color: BRAND_RED, textTransform: "uppercase", letterSpacing: 0.5 },
+    recoTagText: { fontSize: 10, lineHeight: 14, fontWeight: "700", color: accentColor, textTransform: "uppercase", letterSpacing: 0.5 },
     // explore
     exploreHead: { paddingHorizontal: sp(4), marginBottom: sp(3), flexDirection: "row", alignItems: "center", gap: sp(2) },
     exploreHeading: { fontSize: 11, lineHeight: 14, fontWeight: "900", color: colors.gray[400], textTransform: "uppercase", letterSpacing: 1.1 },
@@ -4266,7 +4272,7 @@ const useStyles = makeStyles((t) => {
       paddingHorizontal: sp(4),
       paddingVertical: sp(3),
       borderWidth: 2,
-      borderColor: t.dark ? alpha(BRAND_RED, 0.5) : alpha(BRAND_RED, 0.3),
+      borderColor: t.dark ? alpha(accentColor, 0.5) : alpha(accentColor, 0.3),
       ...shadow.md,
     },
     stickyPlaceholder: { ...fontSize.base, lineHeight: 20, fontWeight: "500", color: colors.gray[400] },
@@ -4292,16 +4298,16 @@ const useStyles = makeStyles((t) => {
     filterSheet: { backgroundColor: cardBg },
     filterHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: sp(4), paddingVertical: sp(4), borderBottomWidth: 1, borderBottomColor: t.dark ? colors.gray[800] : brandBorderColor },
     filterTitle: { ...fontSize.lg, fontWeight: "700", color: t.dark ? colors.white : colors.gray[900] },
-    clearAllText: { ...fontSize.sm, fontWeight: "500", color: BRAND_RED },
+    clearAllText: { ...fontSize.sm, fontWeight: "500", color: accentColor },
     tabRail: { width: 96, backgroundColor: t.dark ? "#0a0a0a" : colors.gray[50], borderRightWidth: 1, borderRightColor: t.dark ? colors.gray[800] : brandBorderColor },
     tabItem: { alignItems: "center", gap: sp(1), paddingVertical: sp(4), paddingHorizontal: sp(2) },
-    tabMarker: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: BRAND_RED, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+    tabMarker: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: accentColor, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
     tabLabel: { ...fontSize.xs, lineHeight: 14, fontWeight: "500", textAlign: "center" },
     optSection: { marginBottom: sp(8) },
     optHeading: { ...fontSize.lg, fontWeight: "600", color: t.dark ? colors.white : colors.gray[900], marginBottom: sp(4) },
     optGrid: { flexDirection: "row", flexWrap: "wrap", gap: sp(3) },
     optBox: { borderRadius: radius.xl, borderWidth: 1 },
-    optBoxActive: { borderColor: BRAND_RED, backgroundColor: t.dark ? alpha(colors.green[900], 0.2) : "#F9F9FB" },
+    optBoxActive: { borderColor: accentColor, backgroundColor: t.dark ? alpha(colors.green[900], 0.2) : softBg },
     optBoxIdle: { borderColor: t.dark ? colors.gray[800] : colors.gray[200] },
     optTile: { width: "47.5%", alignItems: "center", gap: sp(2), padding: sp(4) },
     optRow: { paddingHorizontal: sp(4), paddingVertical: sp(3) },
@@ -4320,7 +4326,7 @@ const useStyles = makeStyles((t) => {
     radioOff: { borderColor: t.dark ? colors.gray[600] : colors.gray[300], backgroundColor: t.dark ? "#2a2a2a" : colors.white },
     radioDot: { width: 6, height: 6, borderRadius: 9999, backgroundColor: colors.white },
     radioLabel: { ...fontSize.sm, fontWeight: "500", color: t.dark ? colors.white : colors.gray[900] },
-    applyBtn: { width: "100%", backgroundColor: BRAND_RED, paddingVertical: sp(2.5), borderRadius: radius.xl, alignItems: "center", marginBottom: sp(2) },
+    applyBtn: { width: "100%", backgroundColor: accentColor, paddingVertical: sp(2.5), borderRadius: radius.xl, alignItems: "center", marginBottom: sp(2) },
     applyText: { ...fontSize.sm, fontWeight: "600", color: colors.white },
     centerWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: sp(4) },
     switchCard: { backgroundColor: colors.white, borderRadius: radius["2xl"], width: "85%", maxWidth: 384, padding: sp(6), ...shadow["2xl"] },

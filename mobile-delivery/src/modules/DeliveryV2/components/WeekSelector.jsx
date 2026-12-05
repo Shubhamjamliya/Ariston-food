@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { Dialog, Text } from "@/native/ui";
-import { colors } from "@/theme";
+import { colors, deliveryTheme, makeStyles, useTheme } from "@/theme";
 
 // date-fns addDays / startOfWeek / endOfWeek (date-fns is not in the app; same results)
 const addDays = (date, amount) => {
@@ -38,6 +38,9 @@ const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
  */
 export default function WeekSelector({ weekStartsOn = 0, onChange, className, style }) {
   void className;
+  const styles = useStyles();
+  const { rider } = useTheme();
+  const PRIMARY = (rider || deliveryTheme).primary;
   const [open, setOpen] = React.useState(false);
   const [anchorDate, setAnchorDate] = React.useState(new Date());
 
@@ -121,6 +124,9 @@ export default function WeekSelector({ weekStartsOn = 0, onChange, className, st
 
 // shadcn Calendar (react-day-picker, mode="single", captionLayout="dropdown-buttons", fromYear 2020, toYear 2030)
 function MonthCalendar({ selected, onSelect }) {
+  const styles = useStyles();
+  const { rider } = useTheme();
+  const PRIMARY = (rider || deliveryTheme).primary;
   const [month, setMonth] = React.useState(() => new Date(selected.getFullYear(), selected.getMonth(), 1));
   const today = new Date();
 
@@ -211,7 +217,9 @@ function isSameRange(a, b) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => {
+  const rt = t.rider || deliveryTheme;
+  return {
   pills: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", justifyContent: "center", gap: 6 },
   pill: {
     height: 40,
@@ -224,12 +232,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pillActive: { backgroundColor: "#E7EFFA", borderColor: "#C3D0E1" },
+  pillActive: { backgroundColor: rt.primarySoft, borderColor: rt.primaryBorder },
   pillPressed: { backgroundColor: colors.gray[100] },
   pillText: { fontSize: 12, lineHeight: 16, fontWeight: "500", color: colors.gray[900] },
   rangeRow: { marginTop: 24, flexDirection: "row", alignItems: "center", gap: 16 },
   hairline: { height: 1, flex: 1, backgroundColor: colors.gray[200] },
-  rangeText: { fontSize: 18, lineHeight: 28, fontWeight: "600", color: PRIMARY },
+  rangeText: { fontSize: 18, lineHeight: 28, fontWeight: "600", color: rt.primary },
   popover: { width: "auto", alignSelf: "center", borderRadius: 8, borderWidth: 1, borderColor: colors.gray[200] },
   calendar: { padding: 12, backgroundColor: colors.white },
   caption: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 4, marginBottom: 16 },
@@ -249,4 +257,5 @@ const styles = StyleSheet.create({
   weekday: { fontSize: 12.8, lineHeight: 18, color: colors.gray[500], fontWeight: "400" },
   day: { width: 36, height: 36, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   dayText: { fontSize: 14, lineHeight: 20, color: colors.gray[900], fontWeight: "400" },
+};
 });

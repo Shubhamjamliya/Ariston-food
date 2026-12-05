@@ -9,7 +9,7 @@ import { useNavigate, useLocation, router } from "@/lib/router"
 import { toast } from "@/lib/toast"
 import { Dialog, Text, TextInput } from "@/native/ui"
 import { LoginExitGuard } from "@/native/ui/LoginExitGuard"
-import { alpha, colors, deliveryTheme, shadow } from "@/theme"
+import { alpha, colors, deliveryTheme, shadow, useTheme } from "@/theme"
 import { deliveryAPI } from "@food/api"
 import { setAuthData as storeAuthData, clearModuleAuth, setPendingTicket, clearPendingTicket } from "@food/utils/auth"
 import { collectFcmTokenFast, persistModuleFcmToken, finalizeDeliveryPendingSubmission, prefetchModuleFcmToken } from "@food/utils/firebaseMessaging"
@@ -19,11 +19,11 @@ import { requestPhoneFocus, usePhoneFocusRequest } from "@/shared/utils/loginFoc
 import { LoginNumberScreen, LoginOtpScreen, LoginPrimaryButton, loginStyles } from "@/modules/auth/components/PartnerLogin"
 
 const DEFAULT_COUNTRY_CODE = "+91"
-// the app theme colour on the login (Continue button, OTP links, banner backdrop)
-const ACCENT = deliveryTheme.primary // #15498B
-const ACCENT_PRESSED = "#0F3A70"
 
 export default function DeliverySignIn() {
+  const { rider: rt } = useTheme()
+  const ACCENT = rt?.primary || deliveryTheme.primary
+  const ACCENT_PRESSED = rt?.primaryStrong || deliveryTheme.primaryStrong
   const navigate = useNavigate()
   const location = useLocation()
   const isOtpStep = location.pathname.endsWith("/otp")

@@ -134,7 +134,7 @@ export default function ShowIdCardV2() {
 
         <div className="bg-white overflow-hidden rounded-[28px] shadow-[0_18px_40px_-18px_rgba(17,39,67,0.35)]" style={{ border: "1px solid #e3eaf5" }}>
           {/* Header band */}
-          <div className="relative h-32 overflow-hidden" style={{ background: "linear-gradient(135deg, #15498b 0%, #0b2a52 100%)" }}>
+          <div className="relative h-32 overflow-hidden" style={{ background: "linear-gradient(135deg, var(--dv-primary, #15498b) 0%, var(--dv-primary-strong, #0b2a52) 100%)" }}>
             <div className="absolute -right-10 -top-12 w-40 h-40 rounded-full" style={{ background: "rgba(255,255,255,0.08)" }} />
             <div className="absolute -left-8 bottom-[-60px] w-36 h-36 rounded-full" style={{ background: "rgba(255,255,255,0.06)" }} />
             <div className="relative flex items-start justify-between px-5 pt-4">
@@ -153,7 +153,7 @@ export default function ShowIdCardV2() {
                 src={idCardData.profileImage}
                 alt={idCardData.name}
                 className="w-28 h-28 rounded-full object-cover"
-                style={{ border: "3px solid #e7effa" }}
+                style={{ border: "3px solid var(--dv-primary-soft, #e7effa)" }}
                 onError={(e) => {
                   e.target.src = "/images/profile-avatar.webp";
                 }}
@@ -185,8 +185,8 @@ export default function ShowIdCardV2() {
                 className="flex items-center gap-3 px-4 py-3"
                 style={i > 0 ? { borderTop: "1px solid #e3eaf5" } : undefined}
               >
-                <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center" style={{ background: "#e7effa" }}>
-                  <Icon className="w-4 h-4" style={{ color: "#15498b" }} />
+                <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center" style={{ background: "var(--dv-primary-soft, #e7effa)" }}>
+                  <Icon className="w-4 h-4" style={{ color: "var(--dv-primary, #15498b)" }} />
                 </span>
                 <span className="text-[12px] font-semibold" style={{ color: "#4f5f77" }}>{label}</span>
                 <span className="ml-auto text-[13px] font-bold text-right uppercase break-all" style={{ color: "#0f1724" }}>{value}</span>

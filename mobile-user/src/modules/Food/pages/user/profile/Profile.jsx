@@ -193,6 +193,11 @@ export default function Profile({ isTabActive = true }) {
   const [appearance, setAppearance] = useState(readThemePreference)
 
   const selectAppearance = (next) => {
+    if (t.user && t.user.allowModeSwitch === false) {
+      toast.info("Appearance mode is managed by administrator")
+      setAppearanceOpen(false)
+      return
+    }
     setAppearanceOpen(false)
     setAppearance(next)
     localStorage.setItem(USER_THEME_KEY, next)

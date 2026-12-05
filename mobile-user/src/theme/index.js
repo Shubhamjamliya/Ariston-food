@@ -176,6 +176,66 @@ export const DEFAULT_FONT = fonts.poppins; // body font of global.css (Taxi scre
 // First launch (no saved preference) defaults to 'system' and tracks live OS theme changes.
 export const USER_THEME_KEY = 'appTheme';
 export const THEME_CHANGE_EVENT = 'ariston:theme-change';
+export const APP_THEME_CONFIG_EVENT = 'ariston:app-theme-config';
+
+const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const SETTINGS_STORAGE_KEY = 'foodie_business_settings';
+
+export const DEFAULT_USER_THEME = Object.freeze({
+  presetId: 'crimson_classic',
+  primary: '#D91F3A',
+  primaryDark: '#991B1B',
+  accent: '#DC2626',
+  accentLight: '#FF4D4D',
+  softBg: '#FFF5F5',
+  defaultMode: 'system',
+  allowModeSwitch: true,
+});
+
+const normalizeHex = (value, fallback) => {
+  const raw = String(value || '').trim();
+  if (!HEX_COLOR_REGEX.test(raw)) return fallback;
+  if (raw.length === 4) {
+    const [, r, g, b] = raw;
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return raw.toUpperCase();
+};
+
+export const normalizeUserAppTheme = (raw = {}) => {
+  const dm = String(raw?.defaultMode || DEFAULT_USER_THEME.defaultMode).trim().toLowerCase();
+  return {
+    presetId: String(raw?.presetId || DEFAULT_USER_THEME.presetId).trim() || DEFAULT_USER_THEME.presetId,
+    primary: normalizeHex(raw?.primary, DEFAULT_USER_THEME.primary),
+    primaryDark: normalizeHex(raw?.primaryDark, DEFAULT_USER_THEME.primaryDark),
+    accent: normalizeHex(raw?.accent, DEFAULT_USER_THEME.accent),
+    accentLight: normalizeHex(raw?.accentLight, DEFAULT_USER_THEME.accentLight),
+    softBg: normalizeHex(raw?.softBg, DEFAULT_USER_THEME.softBg),
+    defaultMode: dm === 'dark' || dm === 'light' || dm === 'system' ? dm : DEFAULT_USER_THEME.defaultMode,
+    allowModeSwitch: typeof raw?.allowModeSwitch === 'boolean' ? raw.allowModeSwitch : DEFAULT_USER_THEME.allowModeSwitch,
+  };
+};
+
+export const readUserAppTheme = () => {
+  try {
+    const raw = globalThis.localStorage?.getItem(SETTINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.appThemes?.user) return normalizeUserAppTheme(parsed.appThemes.user);
+    }
+  } catch {}
+  return { ...DEFAULT_USER_THEME };
+};
+
+export function syncUserThemeFromSettings(settings) {
+  const userCfg = normalizeUserAppTheme(settings?.appThemes?.user || readUserAppTheme());
+  brand.foodBanner = userCfg.primary;
+  brand.primaryOrange = userCfg.accent;
+  brand.accent = userCfg.softBg;
+  brand.accentForeground = userCfg.accent;
+  globalThis.dispatchEvent?.(new CustomEvent(APP_THEME_CONFIG_EVENT, { detail: { user: userCfg } }));
+  return userCfg;
+}
 
 const getSystemScheme = () => (Appearance.getColorScheme() === 'dark' ? 'dark' : 'light');
 
@@ -183,22 +243,25 @@ export const readThemePreference = () => {
   try {
     const raw = String(globalThis.localStorage?.getItem(USER_THEME_KEY) || '').trim().toLowerCase();
     if (raw === 'dark' || raw === 'light' || raw === 'system') return raw;
-    return 'system';
+    return readUserAppTheme().defaultMode || 'system';
   } catch {
     return 'system';
   }
 };
 
-export const resolveThemeScheme = (pref = readThemePreference()) => {
-  if (pref === 'dark' || pref === 'light') return pref;
+export const resolveThemeScheme = (pref) => {
+  const cfg = readUserAppTheme();
+  const effectivePref = !cfg.allowModeSwitch ? cfg.defaultMode : (pref || readThemePreference());
+  if (effectivePref === 'dark' || effectivePref === 'light') return effectivePref;
   return getSystemScheme();
 };
 
-const buildTheme = (scheme) => {
+const buildTheme = (scheme, userCfg = readUserAppTheme()) => {
   const dark = scheme === 'dark';
   return {
     scheme,
     dark,
+    user: userCfg,
     // the user app's page background (light: white, dark: the web's #0b0b0b) and the usual text colors
     bg: dark ? brand.bootBgDark : colors.white,
     card: dark ? '#141414' : colors.white,
@@ -233,20 +296,30 @@ export function useLightWindowBackground() {
 
 export function ThemeProvider({ children }) {
   const [scheme, setScheme] = useState(() => resolveThemeScheme());
+  const [userCfg, setUserCfg] = useState(() => readUserAppTheme());
   useEffect(() => {
     const onChange = (e) => {
       const nextPref = e?.detail?.theme;
       setScheme(nextPref ? resolveThemeScheme(nextPref) : resolveThemeScheme());
     };
+    const onConfigChange = (e) => {
+      const nextCfg = normalizeUserAppTheme(e?.detail?.user || readUserAppTheme());
+      setUserCfg(nextCfg);
+      setScheme(resolveThemeScheme());
+    };
     const appearanceSub = Appearance.addChangeListener(({ colorScheme }) => {
-      if (readThemePreference() === 'system') {
+      const cfg = readUserAppTheme();
+      const pref = !cfg.allowModeSwitch ? cfg.defaultMode : readThemePreference();
+      if (pref === 'system') {
         setScheme(colorScheme === 'dark' ? 'dark' : 'light');
       }
     });
     globalThis.addEventListener?.(THEME_CHANGE_EVENT, onChange);
+    globalThis.addEventListener?.(APP_THEME_CONFIG_EVENT, onConfigChange);
     return () => {
       appearanceSub?.remove?.();
       globalThis.removeEventListener?.(THEME_CHANGE_EVENT, onChange);
+      globalThis.removeEventListener?.(APP_THEME_CONFIG_EVENT, onConfigChange);
     };
   }, []);
   // the window behind the app shows for a moment while the keyboard opens / closes (it was black): same colour as
@@ -254,11 +327,13 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     if (lightWindowHolds === 0) SystemUI.setBackgroundColorAsync(windowColor(scheme)).catch(() => {});
   }, [scheme]);
-  const value = useMemo(() => buildTheme(scheme), [scheme]);
+  const value = useMemo(() => buildTheme(scheme, userCfg), [scheme, userCfg]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 export function ForceLight({ children }) {
-  return <ThemeContext.Provider value={LIGHT}>{children}</ThemeContext.Provider>;
+  const live = useContext(ThemeContext);
+  const value = useMemo(() => buildTheme('light', live?.user || readUserAppTheme()), [live?.user]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export const useTheme = () => useContext(ThemeContext);
@@ -275,12 +350,13 @@ export function HoldThemeContext({ hold, children }) {
   return React.createElement(ThemeContext.Provider, { value: held.current }, children);
 }
 
-/** makeStyles((t) => ({...})) -> hook returning StyleSheet styles for the current light/dark theme. */
+/** makeStyles((t) => ({...})) -> hook returning StyleSheet styles for the current light/dark & brand theme. */
 export function makeStyles(factory) {
   const cache = new Map();
   return function useStyles() {
     const t = useTheme();
-    if (!cache.has(t.scheme)) cache.set(t.scheme, StyleSheet.create(factory(t)));
-    return cache.get(t.scheme);
+    const key = `${t.scheme}|${t.user?.primary}|${t.user?.primaryDark}|${t.user?.accent}|${t.user?.softBg}`;
+    if (!cache.has(key)) cache.set(key, StyleSheet.create(factory(t)));
+    return cache.get(key);
   };
 }

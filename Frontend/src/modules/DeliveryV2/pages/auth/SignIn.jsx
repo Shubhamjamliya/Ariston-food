@@ -8,15 +8,17 @@ import { setAuthData as storeAuthData, clearModuleAuth } from "@food/utils/auth"
 import { collectFcmTokenFast, persistModuleFcmToken, finalizeDeliveryPendingSubmission, prefetchModuleFcmToken } from "@food/utils/firebaseMessaging"
 import { getUserFacingApiError, showUserFacingApiError } from "@/shared/utils/apiError"
 import { LoginNumberScreen, LoginOtpScreen, LoginPrimaryButton } from "@/modules/auth/components/PartnerLogin"
+import { mixHex, useRiderAppTheme } from "@/shared/utils/appThemes"
 
 // Same look as the Delivery app login (admin images slider + white sheet, then the white "OTP Verification" page).
-const ACCENT = "#15498B"
-const ACCENT_PRESSED = "#0F3A70"
 const LOGIN_FONT = "'Nunito Sans', 'Poppins', sans-serif"
 
 const DEFAULT_COUNTRY_CODE = "+91"
 
 export default function DeliverySignIn() {
+  const riderTheme = useRiderAppTheme()
+  const ACCENT = riderTheme.primary
+  const ACCENT_PRESSED = mixHex(riderTheme.primary, riderTheme.primaryStrong || "#000000", 0.35)
   const navigate = useNavigate()
   const location = useLocation()
   const isOtpStep = location.pathname.endsWith("/otp")

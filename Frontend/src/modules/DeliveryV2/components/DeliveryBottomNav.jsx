@@ -15,7 +15,7 @@ import {
 } from 'react-icons/io5';
 import { useDeliveryStore, dedupeOrdersByIdentity } from '@/modules/DeliveryV2/store/useDeliveryStore';
 
-const ACCENT = '#15498B'; // --dv-primary
+const ACCENT = 'var(--dv-primary, #15498B)'; // --dv-primary
 const IDLE = '#64748B';
 
 // How many pixels the on-screen keyboard covers (0 = closed), so the bar can ride on top of it.

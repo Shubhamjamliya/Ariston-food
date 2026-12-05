@@ -7,9 +7,11 @@ import { useCart } from "@food/context/CartContext"
 import { isModuleAuthenticated } from "@food/utils/auth"
 import { useNavigate, useLocation } from "@/lib/router"
 import { Text } from "@/native/ui"
-import { colors, fontSize, radius, shadow, sp } from "@/theme"
+import { colors, fontSize, radius, shadow, sp, useTheme } from "@/theme"
 
 export default function AddToCartButton({ item, style }) {
+  const t = useTheme()
+  const accent = t.user?.accent || "#DC2626"
   const { addToCart, isInCart, getCartItem, updateQuantity } = useCart()
   const inCart = isInCart(item.id)
   const cartItem = getCartItem(item.id)
@@ -44,7 +46,7 @@ export default function AddToCartButton({ item, style }) {
             flexDirection: "row",
             alignItems: "center",
             gap: sp(1),
-            backgroundColor: "#DC2626",
+            backgroundColor: accent,
             borderRadius: radius.md,
             ...shadow.sm,
           }}
@@ -86,7 +88,7 @@ export default function AddToCartButton({ item, style }) {
     <Button
       size="sm"
       onPress={handleAddToCart}
-      style={{ backgroundColor: "#DC2626", ...shadow.md }}
+      style={{ backgroundColor: accent, ...shadow.md }}
     >
       <Text style={{ ...fontSize.sm, fontWeight: "700", color: colors.white }}>Add to Cart</Text>
     </Button>

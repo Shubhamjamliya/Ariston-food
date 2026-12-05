@@ -34,7 +34,7 @@ import { ensureOnlineLocationPermission, setRiderBackgroundHandler } from '@/lib
 import { isLocationDisclosureShown, subscribeLocationDisclosureShown } from '@/lib/locationDisclosure';
 import { AppImage, Sheet, Text, useBottomNavSpace } from '@/native/ui';
 import { StatusBar } from '@/native/ui/SectionStatusBar';
-import { alpha, colors, deliveryTheme, fonts } from '@/theme';
+import { alpha, colors, deliveryTheme, fonts, makeStyles, useTheme } from '@/theme';
 import { useDeliveryStore, resolveOrderKey, mapDeliveryPhaseToTripStatus, dedupeOrdersByIdentity } from '@/modules/DeliveryV2/store/useDeliveryStore';
 import { useProximityCheck, formatTripDistanceKm } from '@/modules/DeliveryV2/hooks/useProximityCheck';
 import { useOrderManager } from '@/modules/DeliveryV2/hooks/useOrderManager';
@@ -107,6 +107,7 @@ function Pulse({ active = true, style, children }) {
 
 /** Minimal bottom-sheet popup (Restored from legacy FeedNavbar) */
 function BottomPopup({ isOpen, onClose, title, children }) {
+  const styles = useStyles();
   return (
     <Sheet open={Boolean(isOpen)} onClose={onClose} backdropOpacity={0.4} style={styles.popupSheet}>
       <View style={styles.popupBody}>
@@ -125,6 +126,7 @@ function BottomPopup({ isOpen, onClose, title, children }) {
 /** The Online / Offline switch — the Captain app's duty toggle (Prince, 26 Oct): near-black pill, white knob with a power
  * icon (green online, grey offline), green ONLINE / grey OFFLINE label, no outline. */
 function OnlineToggle({ isOnline, onPress }) {
+  const styles = useStyles();
   const x = useRef(new Animated.Value(isOnline ? 72 : 0)).current;
   useEffect(() => {
     const a = Animated.spring(x, { toValue: isOnline ? 72 : 0, stiffness: 400, damping: 30, mass: 1, useNativeDriver: true });
@@ -166,6 +168,9 @@ function SlideUp({ children }) {
  * Featuring logical tab switching for Feed, Pocket, History, and Profile.
  */
 export default function DeliveryHomeV2({ tab = 'feed' }) {
+  const styles = useStyles();
+  const { rider } = useTheme();
+  const rt = rider || deliveryTheme;
   const navigate = useNavigate();
   const tabActive = useDeliveryTabActive();
   const layerShown = useTabShown();
@@ -445,9 +450,9 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
 
   const emergencyOptions = [
     { title: 'Medical Emergency', subtitle: 'Call an ambulance', color: colors.red[600], phone: emergencyNumbers.medicalEmergency },
-    { title: 'Accident Helpline', subtitle: 'Report an accident', color: deliveryTheme.primary, phone: emergencyNumbers.accidentHelpline },
-    { title: 'Contact Police', subtitle: 'Nearest police support', color: deliveryTheme.primary, phone: emergencyNumbers.contactPolice },
-    { title: 'Insurance', subtitle: 'Policy & claim help', color: deliveryTheme.primary, phone: emergencyNumbers.insurance },
+    { title: 'Accident Helpline', subtitle: 'Report an accident', color: rt.primary, phone: emergencyNumbers.accidentHelpline },
+    { title: 'Contact Police', subtitle: 'Nearest police support', color: rt.primary, phone: emergencyNumbers.contactPolice },
+    { title: 'Insurance', subtitle: 'Policy & claim help', color: rt.primary, phone: emergencyNumbers.insurance },
   ];
 
   // Reset simulation when trip phase/order/mode changes.
@@ -1094,8 +1099,8 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                 onPress={() => mapRef.current?.setOptions({ gestureHandling: 'greedy' })}
                 style={({ pressed }) => [styles.fab, styles.fabIdle, pressed && styles.pressedSmall]}
               >
-                <View style={[styles.fabRing, { borderColor: deliveryTheme.primary }]}>
-                  <Navigation2 size={16} color={deliveryTheme.primary} />
+                <View style={[styles.fabRing, { borderColor: rt.primary }]}>
+                  <Navigation2 size={16} color={rt.primary} />
                 </View>
               </Pressable>
               <Pressable onPress={handleCenterMap} style={({ pressed }) => [styles.fab, styles.fabIdle, pressed && styles.pressedSmall]}>
@@ -1111,7 +1116,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
               style={[StyleSheet.absoluteFill, { paddingTop: key === 'history' ? 0 : subHeaderHeight }, currentTab !== key && styles.tabHidden]}
               pointerEvents={currentTab === key ? 'auto' : 'none'}
             >
-              <LinearGradient pointerEvents="none" colors={[deliveryTheme.pageFrom, deliveryTheme.pageTo]} style={StyleSheet.absoluteFill} />
+              <LinearGradient pointerEvents="none" colors={[rt.pageFrom, rt.pageTo]} style={StyleSheet.absoluteFill} />
               <TabShownProvider value={layerShown && currentTab === key}>
                 <DeliveryTabActiveProvider value={tabActive && currentTab === key}>
                   <Page />
@@ -1125,7 +1130,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
       {/* ─── 1. TOP HEADER ─── */}
       {currentTab !== 'history' ? (
         <LinearGradient
-          colors={[deliveryTheme.headerFrom, deliveryTheme.headerTo]}
+          colors={[rt.headerFrom, rt.headerTo]}
           start={{ x: 0.33, y: 0 }}
           end={{ x: 0.67, y: 1 }}
           style={[styles.header, { paddingTop: headerTop }]}
@@ -1166,7 +1171,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                 <AlertTriangle size={16} color={colors.red[500]} />
               </Pressable>
               <Pressable onPress={() => navigate('/food/delivery/help/id-card')} style={({ pressed }) => [styles.headerBtn, styles.headerBtnBlue, pressed && styles.pressed]}>
-                <Contact size={16} color={deliveryTheme.primary} />
+                <Contact size={16} color={rt.primary} />
               </Pressable>
               <Pressable onPress={() => setShowNotifications(true)} style={({ pressed }) => [styles.headerBtn, styles.headerBtnWhite, pressed && styles.pressed]}>
                 <Bell size={16} color={colors.white} />
@@ -1195,7 +1200,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                     </View>
                     <View style={styles.statIcon}>
                       <View style={styles.rotate45}>
-                        <Navigation2 size={16} color={deliveryTheme.primary} />
+                        <Navigation2 size={16} color={rt.primary} />
                       </View>
                     </View>
                   </View>
@@ -1210,7 +1215,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                       </View>
                     </View>
                     <View style={styles.statIcon}>
-                      <Clock size={16} color={deliveryTheme.primary} />
+                      <Clock size={16} color={rt.primary} />
                     </View>
                   </View>
                 </View>
@@ -1218,7 +1223,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                 <View style={styles.systemCard}>
                   <View style={styles.systemRow}>
                     <View style={styles.systemDotWrap}>
-                      <Pulse active={isOnline} style={[styles.systemDot, { backgroundColor: isOnline ? deliveryTheme.primary : colors.gray[500] }]} />
+                      <Pulse active={isOnline} style={[styles.systemDot, { backgroundColor: isOnline ? rt.primary : colors.gray[500] }]} />
                     </View>
                     <View>
                       <Text style={styles.systemTitle}>{isOnline ? 'System Online' : 'System Offline'}</Text>
@@ -1303,7 +1308,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                     </View>
                     <View style={styles.dropBtns}>
                       <Pressable onPress={handleCallCustomer} style={({ pressed }) => [styles.callBtn, pressed && styles.pressed]} accessibilityLabel="Call customer">
-                        <Phone size={20} color={deliveryTheme.primary} />
+                        <Phone size={20} color={rt.primary} />
                       </Pressable>
                       <Pressable onPress={handleNavigateCustomer} style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]} accessibilityLabel="Navigate to customer">
                         <Navigation size={20} color={colors.white} />
@@ -1315,7 +1320,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                   {activeOrder?.note ? (
                     <View style={styles.dropNote}>
                       <View style={styles.dropNoteIcon}>
-                        <Package size={20} color={deliveryTheme.primary} />
+                        <Package size={20} color={rt.primary} />
                       </View>
                       <View style={styles.flexMin}>
                         <Text style={styles.dropNoteKicker}>Drop Message</Text>
@@ -1329,7 +1334,7 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                 </View>
               ) : (
                 <Pressable onPress={() => setShowVerification(true)} style={({ pressed }) => [styles.verifyBtnWrap, pressed && styles.pressed]}>
-                  <LinearGradient colors={['#15498b', '#000000']} start={{ x: 0.23, y: 0.85 }} end={{ x: 0.77, y: 0.15 }} style={styles.verifyBtn}>
+                  <LinearGradient colors={[rt.headerFrom, rt.headerTo]} start={{ x: 0.23, y: 0.85 }} end={{ x: 0.77, y: 0.15 }} style={styles.verifyBtn}>
                     <CheckCircle2 size={24} color={colors.white} />
                     <Text style={styles.verifyText}>VERIFY & COMPLETE</Text>
                   </LinearGradient>
@@ -1489,7 +1494,9 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => {
+  const rt = t.rider || deliveryTheme;
+  return {
   root: { flex: 1, width: '100%', backgroundColor: colors.white, overflow: 'hidden' },
   main: { flex: 1 },
   tabHidden: { opacity: 0 },
@@ -1536,7 +1543,7 @@ const styles = StyleSheet.create({
   simToggleText: { fontSize: 10, lineHeight: 14, fontFamily: fonts.sora, fontWeight: '900', letterSpacing: 1, color: colors.white },
   headerBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, elevation: 8 },
   headerBtnRed: { backgroundColor: alpha(colors.red[500], 0.1), borderColor: alpha(colors.red[500], 0.2) },
-  headerBtnBlue: { backgroundColor: deliveryTheme.primarySoft, borderColor: deliveryTheme.primaryBorder },
+  headerBtnBlue: { backgroundColor: rt.primarySoft, borderColor: rt.primaryBorder },
   headerBtnWhite: { backgroundColor: alpha(colors.white, 0.1), borderColor: alpha(colors.white, 0.1) },
   bellBadge: {
     position: 'absolute',
@@ -1546,7 +1553,7 @@ const styles = StyleSheet.create({
     height: 18,
     paddingHorizontal: 4,
     borderRadius: 9,
-    backgroundColor: deliveryTheme.primary,
+    backgroundColor: rt.primary,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
@@ -1557,11 +1564,11 @@ const styles = StyleSheet.create({
   statGrid: { flexDirection: 'row', gap: 12, width: '100%' },
   statCard: {
     gap: 8,
-    backgroundColor: deliveryTheme.primary,
+    backgroundColor: rt.primary,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: deliveryTheme.border,
+    borderColor: rt.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1575,13 +1582,13 @@ const styles = StyleSheet.create({
   statUnit: { fontSize: 11, lineHeight: 14, color: alpha(colors.white, 0.8), fontWeight: '700', marginBottom: 2 },
   statIcon: { flexShrink: 0, width: 36, height: 36, backgroundColor: colors.white, borderRadius: 14, alignItems: 'center', justifyContent: 'center', elevation: 8 },
   rotate45: { transform: [{ rotate: '45deg' }] },
-  systemCard: { backgroundColor: alpha(colors.white, 0.05), borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: deliveryTheme.border, ...roundedShadow },
+  systemCard: { backgroundColor: alpha(colors.white, 0.05), borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: rt.border, ...roundedShadow },
   systemRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  systemDotWrap: { width: 40, height: 40, backgroundColor: deliveryTheme.primarySoft, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  systemDotWrap: { width: 40, height: 40, backgroundColor: rt.primarySoft, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   systemDot: { width: 8, height: 8, borderRadius: 4 },
   systemTitle: { color: colors.white, fontFamily: fonts.sora, fontWeight: '900', fontSize: 11, lineHeight: 12, textTransform: 'uppercase', letterSpacing: 1.1, marginBottom: 4 },
   systemSub: { color: colors.gray[400], fontSize: 10, lineHeight: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: -0.25 },
-  cashLimit: { marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: deliveryTheme.border, backgroundColor: alpha(colors.amber[500], 0.1), paddingHorizontal: 16, paddingVertical: 12, ...roundedShadow },
+  cashLimit: { marginTop: 12, borderRadius: 16, borderWidth: 1, borderColor: rt.border, backgroundColor: alpha(colors.amber[500], 0.1), paddingHorizontal: 16, paddingVertical: 12, ...roundedShadow },
   cashLimitKicker: { fontSize: 10, lineHeight: 14, fontFamily: fonts.sora, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1.4, color: colors.amber[200] },
   cashLimitText: { marginTop: 4, fontSize: 11, lineHeight: 16, fontWeight: '600', color: colors.amber[100] },
 
@@ -1602,18 +1609,18 @@ const styles = StyleSheet.create({
     elevation: 16,
   },
   simBarLeft: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  simBarIcon: { width: 32, height: 32, backgroundColor: deliveryTheme.primary, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  simBarKicker: { color: deliveryTheme.primary, fontSize: 10, lineHeight: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
+  simBarIcon: { width: 32, height: 32, backgroundColor: rt.primary, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  simBarKicker: { color: rt.primary, fontSize: 10, lineHeight: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
   simBarText: { color: colors.white, fontSize: 11, lineHeight: 16, fontWeight: '500' },
   simStop: { backgroundColor: alpha(colors.white, 0.1), paddingHorizontal: 16, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: alpha(colors.white, 0.1) },
   simStopText: { color: alpha(colors.white, 0.5), fontSize: 10, lineHeight: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
   mapControls: { position: 'absolute', right: 16, flexDirection: 'column', gap: 16, zIndex: 120 },
-  zoomBox: { backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: deliveryTheme.border, overflow: 'hidden', elevation: 16, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 50, shadowOffset: { width: 0, height: 25 } },
+  zoomBox: { backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: rt.border, overflow: 'hidden', elevation: 16, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 50, shadowOffset: { width: 0, height: 25 } },
   zoomBtn: { padding: 12, alignItems: 'center' },
   zoomBtnTop: { borderBottomWidth: 1, borderBottomColor: colors.gray[100] },
   fab: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.gray[100], elevation: 16, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 50, shadowOffset: { width: 0, height: 25 } },
   fabIdle: { backgroundColor: colors.white },
-  fabSim: { backgroundColor: deliveryTheme.primary },
+  fabSim: { backgroundColor: rt.primary },
   fabSimOn: { backgroundColor: SIM_ORANGE, borderWidth: 1, borderColor: '#FDBA74', shadowColor: SIM_ORANGE, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 10 }, elevation: 10 },
   fabSimOff: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.gray[100] },
   fabRing: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
@@ -1638,18 +1645,18 @@ const styles = StyleSheet.create({
   dropHandle: { padding: 4, borderRadius: 9999 },
   dropTop: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', alignItems: 'flex-start', marginBottom: 40, paddingHorizontal: 8, gap: 12 },
   dropTopLeft: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, flex: 1, minWidth: 0 },
-  dropAvatar: { width: 64, height: 64, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: deliveryTheme.border, ...roundedShadow },
+  dropAvatar: { width: 64, height: 64, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: rt.border, ...roundedShadow },
   dropName: { color: colors.gray[950], fontSize: 20, lineHeight: 24, fontFamily: fonts.sora, fontWeight: '700' },
   dropAddress: { color: colors.gray[500], fontSize: 12, lineHeight: 17, fontWeight: '500', marginTop: 6 },
-  dropStatus: { fontSize: 10, lineHeight: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 2, marginTop: 6, color: deliveryTheme.primary },
+  dropStatus: { fontSize: 10, lineHeight: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 2, marginTop: 6, color: rt.primary },
   dropBtns: { flexDirection: 'row', gap: 8 },
-  callBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: deliveryTheme.primarySoft, borderWidth: 1, borderColor: deliveryTheme.primaryBorder, alignItems: 'center', justifyContent: 'center' },
+  callBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: rt.primarySoft, borderWidth: 1, borderColor: rt.primaryBorder, alignItems: 'center', justifyContent: 'center' },
   navBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.gray[900], alignItems: 'center', justifyContent: 'center', elevation: 8 },
-  dropNote: { width: '100%', backgroundColor: deliveryTheme.primarySoft, borderWidth: 1, borderColor: deliveryTheme.primaryBorder, borderRadius: 24, padding: 20, marginBottom: 32, flexDirection: 'row', gap: 16, alignItems: 'flex-start', marginHorizontal: 8, ...roundedShadow },
-  dropNoteIcon: { width: 40, height: 40, backgroundColor: colors.white, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: deliveryTheme.border, ...roundedShadow },
-  dropNoteKicker: { fontSize: 10, lineHeight: 14, fontFamily: fonts.sora, fontWeight: '900', color: deliveryTheme.primary, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6, opacity: 0.8 },
+  dropNote: { width: '100%', backgroundColor: rt.primarySoft, borderWidth: 1, borderColor: rt.primaryBorder, borderRadius: 24, padding: 20, marginBottom: 32, flexDirection: 'row', gap: 16, alignItems: 'flex-start', marginHorizontal: 8, ...roundedShadow },
+  dropNoteIcon: { width: 40, height: 40, backgroundColor: colors.white, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: rt.border, ...roundedShadow },
+  dropNoteKicker: { fontSize: 10, lineHeight: 14, fontFamily: fonts.sora, fontWeight: '900', color: rt.primary, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 6, opacity: 0.8 },
   dropNoteText: { fontSize: 14, lineHeight: 22, fontWeight: '700', color: colors.gray[950], textTransform: 'capitalize' },
-  verifyBtnWrap: { width: '100%', borderRadius: 16, elevation: 14, shadowColor: '#15498b', shadowOpacity: 0.42, shadowRadius: 34, shadowOffset: { width: 0, height: 14 } },
+  verifyBtnWrap: { width: '100%', borderRadius: 16, elevation: 14, shadowColor: rt.primary, shadowOpacity: 0.42, shadowRadius: 34, shadowOffset: { width: 0, height: 14 } },
   verifyBtn: {
     width: '100%',
     borderRadius: 16,
@@ -1660,7 +1667,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     borderWidth: 1,
-    borderColor: deliveryTheme.border,
+    borderColor: rt.border,
   },
   verifyText: { color: colors.white, fontWeight: '700', fontSize: 12, lineHeight: 16, letterSpacing: 12 * 0.14 },
   restoreWrap: { position: 'absolute', left: 0, right: 0, zIndex: 300, paddingHorizontal: 17.6 },
@@ -1674,13 +1681,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderColor: deliveryTheme.border,
+    borderColor: rt.border,
     elevation: 16,
   },
   restoreTexts: { alignItems: 'flex-start', gap: 2 },
   restoreKicker: { fontSize: 10, lineHeight: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, color: colors.gray[400] },
   restoreText: { fontSize: 12, lineHeight: 16, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, color: colors.white },
-  restoreIcon: { backgroundColor: deliveryTheme.primary, padding: 8, borderRadius: 14 },
+  restoreIcon: { backgroundColor: rt.primary, padding: 8, borderRadius: 14 },
 
   // bottom popups
   popupSheet: { backgroundColor: colors.white },
@@ -1689,7 +1696,7 @@ const styles = StyleSheet.create({
   popupTitle: { fontSize: 20, lineHeight: 28, fontFamily: fonts.sora, fontWeight: '900', color: colors.gray[900], textTransform: 'uppercase', letterSpacing: -0.5 },
   popupClose: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.gray[100], alignItems: 'center', justifyContent: 'center' },
   emergencyList: { gap: 16, paddingVertical: 8 },
-  emergencyItem: { flexDirection: 'row', alignItems: 'center', gap: 20, padding: 16, backgroundColor: colors.gray[50], borderRadius: 16, borderWidth: 1, borderColor: deliveryTheme.border, ...roundedShadow },
+  emergencyItem: { flexDirection: 'row', alignItems: 'center', gap: 20, padding: 16, backgroundColor: colors.gray[50], borderRadius: 16, borderWidth: 1, borderColor: rt.border, ...roundedShadow },
   emergencyIcon: { width: 48, height: 48, backgroundColor: colors.white, borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 1 },
   emergencyTitle: { fontFamily: fonts.sora, fontWeight: '700', color: colors.gray[900], fontSize: 16, lineHeight: 24 },
   emergencySub: { fontSize: 12, lineHeight: 16, color: colors.gray[500], fontWeight: '500' },
@@ -1699,22 +1706,23 @@ const styles = StyleSheet.create({
   clearBtn: { backgroundColor: colors.red[50], paddingHorizontal: 12, paddingVertical: 6, borderRadius: 9999 },
   clearText: { fontSize: 10, lineHeight: 14, fontFamily: fonts.sora, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, color: colors.red[500] },
   notifList: { gap: 10 },
-  notifItem: { padding: 16, borderRadius: 16, borderWidth: 1, borderColor: deliveryTheme.border, ...roundedShadow },
+  notifItem: { padding: 16, borderRadius: 16, borderWidth: 1, borderColor: rt.border, ...roundedShadow },
   notifRead: { backgroundColor: colors.gray[50] },
-  notifUnread: { backgroundColor: deliveryTheme.primarySoft },
+  notifUnread: { backgroundColor: rt.primarySoft },
   notifRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   notifIcon: { width: 36, height: 36, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   notifIconRead: { backgroundColor: colors.gray[200] },
-  notifIconUnread: { backgroundColor: deliveryTheme.primary, elevation: 8 },
+  notifIconUnread: { backgroundColor: rt.primary, elevation: 8 },
   notifTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
   notifTitle: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   notifTime: { fontSize: 9, lineHeight: 12, fontFamily: fonts.sora, fontWeight: '900', textTransform: 'uppercase', color: colors.gray[400], paddingTop: 2 },
   notifMsg: { fontSize: 12, lineHeight: 19, marginTop: 2 },
   notifEmpty: { paddingVertical: 80, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
-  notifEmptyIcon: { width: 64, height: 64, backgroundColor: colors.gray[50], borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 16, borderWidth: 1, borderColor: deliveryTheme.border, ...roundedShadow },
+  notifEmptyIcon: { width: 64, height: 64, backgroundColor: colors.gray[50], borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 16, borderWidth: 1, borderColor: rt.border, ...roundedShadow },
   notifEmptyTitle: { fontSize: 14, lineHeight: 14, fontFamily: fonts.sora, fontWeight: '900', color: colors.gray[900], textTransform: 'uppercase', letterSpacing: 1.4, marginBottom: 8, textAlign: 'center' },
   notifEmptySub: { fontSize: 12, lineHeight: 19, color: colors.gray[400], fontWeight: '700', textTransform: 'uppercase', letterSpacing: -0.3, textAlign: 'center' },
   historyBtnWrap: { marginTop: 32, marginBottom: 8 },
   historyBtn: { width: '100%', paddingVertical: 16, borderRadius: 16, backgroundColor: colors.gray[950], alignItems: 'center', elevation: 12, shadowColor: colors.gray[950], shadowOpacity: 0.2, shadowRadius: 25, shadowOffset: { width: 0, height: 20 } },
   historyBtnText: { color: colors.white, fontSize: 12, lineHeight: 16, fontFamily: fonts.sora, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 2.4 },
+};
 });

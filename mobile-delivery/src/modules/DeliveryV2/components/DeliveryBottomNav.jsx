@@ -8,10 +8,11 @@ import { useLocationNow, useNavigate } from '@/lib/router';
 import { announceTabSwitch, navigateAfterTabSwitch } from '@/lib/tabSwitch';
 import { useDeliveryStore, dedupeOrdersByIdentity } from '@/modules/DeliveryV2/store/useDeliveryStore';
 import DriverNavBar from '@/modules/Taxi/modules/shared/components/DriverNavBar';
-import { deliveryTheme } from '@/theme';
+import { deliveryTheme, useTheme } from '@/theme';
 import { resolveDeliveryTab } from '../deliveryTabPages';
 
 export default function DeliveryBottomNav() {
+  const { rider: rt } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocationNow();
   const currentTab = resolveDeliveryTab(pathname) || 'feed';
@@ -38,7 +39,7 @@ export default function DeliveryBottomNav() {
 
   return (
     <DriverNavBar
-      accent={deliveryTheme.primary}
+      accent={rt?.primary || deliveryTheme.primary}
       items={tabs.map(({ key, label, Icon, path, badge }) => ({
         key,
         label,

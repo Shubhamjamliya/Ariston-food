@@ -27,6 +27,7 @@ import MainTabKeepAlive from "./MainTabKeepAlive"
 import { getMainTabFromPath, isExactMainTabPath, rememberMainTabBeforeProfile, shouldPreserveMainTabsUnderPath, getCategorySlugFromPath, isRestaurantDetailPath, rememberCategoryKeepAliveSlug, peekCategoryKeepAliveSlug, clearCategoryKeepAliveSlug } from "@food/utils/mainTabRoutes"
 import { registerFoodPageCacheLifecycle } from "@food/utils/foodPageCache"
 import CategoryBrowseKeepAlive from "./CategoryBrowseKeepAlive"
+import { getCachedAppThemes, useUserAppTheme } from "@/shared/utils/appThemes"
 
 let reloadManualLocationFlagCleared = false
 /** Clear sticky manual-location loader flag on F5 before first paint. */
@@ -93,6 +94,7 @@ function RouteSyncHandler() {
 // itself once its settings load), white (dark grey in dark mode) on the other user pages.
 function StatusBarColorHandler() {
   const location = useLocation()
+  const userTheme = useUserAppTheme()
 
   useEffect(() => {
     const path = location.pathname.replace(/\/+$/, "")
@@ -103,7 +105,7 @@ function StatusBarColorHandler() {
       try {
         if (localStorage.getItem("CACHED_FEST_BANNER")) festColor = localStorage.getItem("CACHED_FEST_BANNER_COLOR") || ""
       } catch {}
-      color = festColor || "#D91F3A"
+      color = festColor || userTheme.primary || getCachedAppThemes().user.primary
     } else if (document.documentElement.classList.contains("dark")) {
       color = "#0a0a0a"
     }
@@ -116,7 +118,7 @@ function StatusBarColorHandler() {
       }
       meta.setAttribute("content", color)
     } catch {}
-  }, [location.pathname])
+  }, [location.pathname, userTheme.primary])
 
   return null
 }
@@ -616,7 +618,7 @@ export default function UserLayout() {
   useUserNotifications()
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] dark:bg-[#0a0a0a] transition-colors duration-200">
+    <div className="user-app-theme min-h-screen bg-[#f5f5f5] dark:bg-[#0a0a0a] transition-colors duration-200">
       <ProfileProvider>
         <CartProvider>
           <OrdersProvider>

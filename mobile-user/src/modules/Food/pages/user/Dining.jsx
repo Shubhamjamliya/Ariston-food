@@ -257,6 +257,8 @@ export default function Dining({ isTabActive = true }) {
   // eslint-disable-next-line no-unused-vars
   const navigate = useNavigate()
   const t = useTheme()
+  const accentColor = t.user?.accent || RED
+  const primaryDark = t.user?.primaryDark || "#991B1B"
   const s = useStyles()
   const insets = useSafeAreaInsets()
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
@@ -815,7 +817,7 @@ export default function Dining({ isTabActive = true }) {
               accessibilityLabel="Search dining restaurants"
               style={({ pressed }) => [s.searchBtn, diningSearchOpen ? s.searchBtnOpen : s.searchBtnClosed, pressed && { transform: [{ scale: 0.95 }] }]}
             >
-              <Search size={20} color={diningSearchOpen ? RED : colors.white} strokeWidth={2.5} />
+              <Search size={20} color={diningSearchOpen ? accentColor : colors.white} strokeWidth={2.5} />
             </Pressable>
             <Link
               to="/food/user/wallet"
@@ -849,7 +851,7 @@ export default function Dining({ isTabActive = true }) {
         {diningSearchOpen && (
           <SearchBarIn>
             <View style={s.searchBar}>
-              <Search size={16} color={RED} strokeWidth={2.5} style={{ marginLeft: sp(2) }} />
+              <Search size={16} color={accentColor} strokeWidth={2.5} style={{ marginLeft: sp(2) }} />
               <View style={{ flex: 1, paddingHorizontal: sp(3) }}>
                 <Input
                   autoFocus
@@ -875,7 +877,7 @@ export default function Dining({ isTabActive = true }) {
                   style={s.closeSearchBtn}
                   accessibilityLabel="Close search"
                 >
-                  <X size={16} color={RED} strokeWidth={2.5} />
+                  <X size={16} color={accentColor} strokeWidth={2.5} />
                 </Pressable>
               </View>
             </View>
@@ -1173,7 +1175,7 @@ export default function Dining({ isTabActive = true }) {
                 </View>
 
                 {/* Red Section - Bottom 40% */}
-                <LinearGradient colors={[RED, "transparent"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={s.cardBand}>
+                <LinearGradient colors={[accentColor, "transparent"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={s.cardBand}>
                   <View style={{ flex: 1, justifyContent: "flex-end", paddingLeft: sp(4), paddingBottom: sp(4) }}>
                     <Text style={s.bandEyebrow}>PRE-BOOK TABLE</Text>
                     <View style={{ height: 1, backgroundColor: alpha("#ffffff", 0.3), marginBottom: sp(2), width: 96 }} />
@@ -1281,7 +1283,7 @@ export default function Dining({ isTabActive = true }) {
   ]
 
   const tile = (active) => [s.tile, active ? s.tileActive : s.tileIdle]
-  const tileText = (active) => [s.tileText, active ? { color: RED } : null]
+  const tileText = (active) => [s.tileText, active ? { color: accentColor } : null]
   const hasAnyFilter = activeFilters.size > 0 || sortBy || selectedCuisine
 
   return (
@@ -1297,7 +1299,7 @@ export default function Dining({ isTabActive = true }) {
         ListEmptyComponent={listEmpty}
         ListFooterComponent={<View style={{ height: 160 }} />}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[RED]} />
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[accentColor]} />
         }
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -1317,7 +1319,7 @@ export default function Dining({ isTabActive = true }) {
               setSelectedCuisine(null)
             }}
           >
-            <Text style={{ color: RED, fontWeight: "500", ...fontSize.sm }}>Clear all</Text>
+            <Text style={{ color: accentColor, fontWeight: "500", ...fontSize.sm }}>Clear all</Text>
           </Pressable>
         </View>
 
@@ -1331,8 +1333,8 @@ export default function Dining({ isTabActive = true }) {
               return (
                 <Pressable key={tab.id} onPress={() => setActiveFilterTab(tab.id)} style={[s.tabBtn, isActive && s.tabBtnActive]}>
                   {isActive && <View style={s.tabIndicator} />}
-                  <Icon size={20} strokeWidth={1.5} color={isActive ? RED : (t.dark ? colors.gray[400] : colors.gray[500])} />
-                  <Text style={[s.tabText, { color: isActive ? RED : (t.dark ? colors.gray[400] : colors.gray[500]) }]}>{tab.label}</Text>
+                  <Icon size={20} strokeWidth={1.5} color={isActive ? accentColor : (t.dark ? colors.gray[400] : colors.gray[500])} />
+                  <Text style={[s.tabText, { color: isActive ? accentColor : (t.dark ? colors.gray[400] : colors.gray[500]) }]}>{tab.label}</Text>
                 </Pressable>
               )
             })}
@@ -1351,7 +1353,7 @@ export default function Dining({ isTabActive = true }) {
                     { id: 'rating-low', label: 'Rating: Low to High' },
                   ].map((option) => (
                     <Pressable key={option.id || 'relevance'} onPress={() => setSortBy(option.id)} style={[s.option, sortBy === option.id ? s.tileActive : s.tileIdle]}>
-                      <Text style={[s.tileText, sortBy === option.id ? { color: RED } : null]}>{option.label}</Text>
+                      <Text style={[s.tileText, sortBy === option.id ? { color: accentColor } : null]}>{option.label}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -1368,7 +1370,7 @@ export default function Dining({ isTabActive = true }) {
                     { id: 'delivery-under-45', label: 'Under 45 mins' },
                   ].map((opt) => (
                     <Pressable key={opt.id} onPress={() => toggleFilter(opt.id)} style={tile(activeFilters.has(opt.id))}>
-                      <Timer size={24} strokeWidth={1.5} color={activeFilters.has(opt.id) ? RED : (t.dark ? colors.gray[400] : colors.gray[600])} />
+                      <Timer size={24} strokeWidth={1.5} color={activeFilters.has(opt.id) ? accentColor : (t.dark ? colors.gray[400] : colors.gray[600])} />
                       <Text style={tileText(activeFilters.has(opt.id))}>{opt.label}</Text>
                     </Pressable>
                   ))}
@@ -1389,7 +1391,7 @@ export default function Dining({ isTabActive = true }) {
                     const active = activeFilters.has(opt.id)
                     return (
                       <Pressable key={opt.id} onPress={() => toggleFilter(opt.id)} style={tile(active)}>
-                        <Star size={24} color={active ? RED : (t.dark ? colors.gray[500] : colors.gray[400])} fill={active ? RED : "none"} />
+                        <Star size={24} color={active ? accentColor : (t.dark ? colors.gray[500] : colors.gray[400])} fill={active ? accentColor : "none"} />
                         <Text style={tileText(active)}>{opt.label}</Text>
                       </Pressable>
                     )
@@ -1408,7 +1410,7 @@ export default function Dining({ isTabActive = true }) {
                     { id: 'distance-under-2km', label: 'Under 2 km' },
                   ].map((opt) => (
                     <Pressable key={opt.id} onPress={() => toggleFilter(opt.id)} style={tile(activeFilters.has(opt.id))}>
-                      <MapPin size={24} strokeWidth={1.5} color={activeFilters.has(opt.id) ? RED : (t.dark ? colors.gray[400] : colors.gray[600])} />
+                      <MapPin size={24} strokeWidth={1.5} color={activeFilters.has(opt.id) ? accentColor : (t.dark ? colors.gray[400] : colors.gray[600])} />
                       <Text style={tileText(activeFilters.has(opt.id))}>{opt.label}</Text>
                     </Pressable>
                   ))}
@@ -1430,7 +1432,7 @@ export default function Dining({ isTabActive = true }) {
                       <Pressable
                         key={opt.id}
                         onPress={() => toggleFilter(opt.id)}
-                        style={[s.option, { paddingVertical: sp(3) }, active ? { borderColor: RED, backgroundColor: alpha(RED, t.dark ? 0.2 : 0.1) } : s.tileIdle]}
+                        style={[s.option, { paddingVertical: sp(3) }, active ? { borderColor: accentColor, backgroundColor: alpha(accentColor, t.dark ? 0.2 : 0.1) } : s.tileIdle]}
                       >
                         <Text style={tileText(active)}>{opt.label}</Text>
                       </Pressable>
@@ -1472,7 +1474,7 @@ export default function Dining({ isTabActive = true }) {
             onPress={() => setIsFilterOpen(false)}
             style={({ pressed }) => [
               s.showBtn,
-              hasAnyFilter ? { backgroundColor: pressed ? "#991B1B" : RED } : { backgroundColor: t.dark ? colors.gray[700] : colors.gray[200] },
+              hasAnyFilter ? { backgroundColor: pressed ? primaryDark : accentColor } : { backgroundColor: t.dark ? colors.gray[700] : colors.gray[200] },
             ]}
           >
             <Text style={{ fontWeight: "600", ...fontSize.sm, color: hasAnyFilter ? colors.white : (t.dark ? colors.gray[400] : colors.gray[500]) }}>
@@ -1513,11 +1515,14 @@ function SearchBarIn({ children }) {
 
 const useStyles = makeStyles((t) => {
   const dark = t.dark
+  const headerPrimary = t.user?.primary || "#D91F3A"
+  const accentColor = t.user?.accent || RED
+  const softBg = t.user?.softBg || "#FFF5F5"
   return {
     header: {
       zIndex: 100,
       width: "100%",
-      backgroundColor: dark ? "#0a0a0a" : "#D91F3A",
+      backgroundColor: dark ? "#0a0a0a" : headerPrimary,
       borderBottomLeftRadius: 32,
       borderBottomRightRadius: 32,
       borderBottomWidth: 2,
@@ -1542,7 +1547,7 @@ const useStyles = makeStyles((t) => {
     },
     searchInput: { height: 24, width: "100%", backgroundColor: "transparent", borderWidth: 0, fontSize: 13, fontWeight: "700", color: dark ? colors.white : colors.gray[700], padding: 0, paddingHorizontal: 0 },
     clearBtn: { height: 28, width: 28, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: dark ? colors.gray[700] : alpha(colors.gray[200], 0.9) },
-    closeSearchBtn: { height: 28, width: 28, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: alpha(RED, 0.1) },
+    closeSearchBtn: { height: 28, width: 28, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: alpha(accentColor, 0.1) },
 
     bannerBox: { width: "100%", borderRadius: 22, overflow: "hidden", ...shadow.lg },
     bannerTextWrap: { position: "absolute", left: 0, right: 0, bottom: 0, padding: sp(4) },
@@ -1562,10 +1567,10 @@ const useStyles = makeStyles((t) => {
     categoryName: { fontFamily: "Poppins", fontSize: 12, lineHeight: 15, fontWeight: "700", letterSpacing: -0.3, color: "#2d2722", marginBottom: sp(1) },
     categoryImageBox: { flex: 1, overflow: "hidden", borderRadius: radius.xl, backgroundColor: alpha("#ffffff", 0.4) },
 
-    titleBar: { height: 32, width: 4, backgroundColor: "#ef4f5f", borderRadius: 9999, shadowColor: "#ef4f5f", shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 3 },
+    titleBar: { height: 32, width: 4, backgroundColor: accentColor, borderRadius: 9999, shadowColor: accentColor, shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 3 },
     sectionTitle: { ...fontSize.xl, fontWeight: "900", color: dark ? colors.white : colors.gray[900], letterSpacing: -0.5, flexShrink: 1 },
-    countPill: { paddingHorizontal: sp(3), paddingVertical: sp(1), backgroundColor: dark ? alpha(colors.red[950], 0.3) : colors.red[50], borderWidth: 1, borderColor: dark ? alpha(colors.red[900], 0.5) : colors.red[100], borderRadius: 9999, ...shadow.sm },
-    countPillText: { fontSize: 10, fontWeight: "900", color: "#ef4f5f", textTransform: "uppercase", letterSpacing: 1 },
+    countPill: { paddingHorizontal: sp(3), paddingVertical: sp(1), backgroundColor: dark ? alpha(accentColor, 0.2) : softBg, borderWidth: 1, borderColor: dark ? alpha(accentColor, 0.4) : alpha(accentColor, 0.25), borderRadius: 9999, ...shadow.sm },
+    countPillText: { fontSize: 10, fontWeight: "900", color: accentColor, textTransform: "uppercase", letterSpacing: 1 },
     chip: {
       // the Button default size adds 8 px top/bottom padding: in a 28 px chip that cut the label in half
       height: 32,
@@ -1579,7 +1584,7 @@ const useStyles = makeStyles((t) => {
       borderWidth: 1,
       borderColor: dark ? colors.gray[800] : colors.gray[200],
     },
-    chipActive: { backgroundColor: RED, borderColor: RED },
+    chipActive: { backgroundColor: accentColor, borderColor: accentColor },
     chipText: { ...fontSize.xs, fontWeight: "700", color: dark ? colors.white : colors.black },
 
     cardShadow: { borderRadius: 22, backgroundColor: dark ? "#1a1a1a" : colors.white, ...shadow.md },
@@ -1617,13 +1622,13 @@ const useStyles = makeStyles((t) => {
     tabsCol: { width: 96, backgroundColor: dark ? "#0a0a0a" : colors.gray[50], borderRightWidth: 1, borderRightColor: dark ? colors.gray[800] : colors.gray[200] },
     tabBtn: { alignItems: "center", gap: sp(1), paddingVertical: sp(4), paddingHorizontal: sp(2) },
     tabBtnActive: { backgroundColor: dark ? "#1a1a1a" : colors.white },
-    tabIndicator: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: RED, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+    tabIndicator: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: accentColor, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
     tabText: { ...fontSize.xs, lineHeight: 15, fontWeight: "500", textAlign: "center" },
     tabTitle: { ...fontSize.lg, fontWeight: "600", color: dark ? colors.white : colors.gray[900], marginBottom: sp(4) },
     grid2: { flexDirection: "row", flexWrap: "wrap", gap: sp(3) },
     half: { width: "47%" },
     tile: { width: "47%", alignItems: "center", gap: sp(2), padding: sp(4), borderRadius: radius.xl, borderWidth: 1 },
-    tileActive: { borderColor: RED, backgroundColor: dark ? alpha(RED, 0.2) : "#F9F9FB" },
+    tileActive: { borderColor: accentColor, backgroundColor: dark ? alpha(accentColor, 0.2) : softBg },
     tileIdle: { borderColor: dark ? colors.gray[700] : colors.gray[200] },
     tileText: { ...fontSize.sm, fontWeight: "500", color: dark ? colors.gray[300] : colors.gray[700], textAlign: "center" },
     option: { paddingHorizontal: sp(4), paddingVertical: sp(3), borderRadius: radius.xl, borderWidth: 1 },

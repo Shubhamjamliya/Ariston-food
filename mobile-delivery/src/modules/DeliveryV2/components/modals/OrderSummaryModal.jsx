@@ -5,13 +5,16 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CheckCircle, ArrowRight, Wallet, Star } from 'lucide-react-native';
 import { Overlay, Text } from '@/native/ui';
-import { alpha, colors, deliveryTheme, fonts } from '@/theme';
+import { alpha, colors, deliveryTheme, fonts, makeStyles, useTheme } from '@/theme';
 
 /**
  * OrderSummaryModal - Ported to Original White/Green Theme.
  * Post-delivery success screen.
  */
 export const OrderSummaryModal = ({ order, onDone }) => {
+  const styles = useStyles();
+  const { rider } = useTheme();
+  const rt = rider || deliveryTheme;
   // Only what the server credited — never an estimate.
   const earnings = order?.earnings || order?.riderEarning || 0;
   const orderRef = order?.displayOrderId || order?.orderId || '';
@@ -43,7 +46,7 @@ export const OrderSummaryModal = ({ order, onDone }) => {
           <Animated.View
             style={[styles.iconCircle, { transform: [{ translateY: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, -20] }) }] }]}
           >
-            <CheckCircle size={56} color="#15498b" />
+            <CheckCircle size={56} color={rt.primary} />
           </Animated.View>
 
           <Text style={styles.title}>Well Done!</Text>
@@ -59,14 +62,14 @@ export const OrderSummaryModal = ({ order, onDone }) => {
             <Text style={styles.amount}>{`₹${Number(earnings).toFixed(2)}`}</Text>
 
             <View style={styles.walletRow}>
-              <Wallet size={20} color={deliveryTheme.primary} />
+              <Wallet size={20} color={rt.primary} />
               <Text style={styles.walletText}>Transferred to Wallet</Text>
             </View>
           </View>
 
           <Pressable onPress={onDone} style={({ pressed }) => [styles.doneBtn, pressed && styles.pressed]}>
             <Text style={styles.doneText}>Go Back Home</Text>
-            <ArrowRight size={24} color={deliveryTheme.primary} />
+            <ArrowRight size={24} color={rt.primary} />
           </Pressable>
 
           {orderRef ? (
@@ -83,8 +86,10 @@ export const OrderSummaryModal = ({ order, onDone }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  page: { backgroundColor: '#15498b' },
+const useStyles = makeStyles((t) => {
+  const rt = t.rider || deliveryTheme;
+  return {
+  page: { backgroundColor: rt.primary },
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   content: { width: '100%', maxWidth: 384, alignItems: 'center' },
   iconCircle: {
@@ -132,7 +137,7 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 32,
     borderWidth: 1,
-    borderColor: deliveryTheme.border,
+    borderColor: rt.border,
     alignItems: 'center',
     elevation: 16,
     shadowColor: '#000',
@@ -150,10 +155,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
     paddingVertical: 12,
-    backgroundColor: deliveryTheme.primarySoft,
+    backgroundColor: rt.primarySoft,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: deliveryTheme.border,
+    borderColor: rt.border,
   },
   walletText: { color: colors.green[700], fontSize: 14, lineHeight: 20, fontWeight: '700' },
   doneBtn: {
@@ -172,7 +177,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 20 },
   },
   pressed: { transform: [{ scale: 0.95 }] },
-  doneText: { color: deliveryTheme.primary, fontSize: 18, lineHeight: 28, fontWeight: '700' },
+  doneText: { color: rt.primary, fontSize: 18, lineHeight: 28, fontWeight: '700' },
   refPill: {
     marginTop: 24,
     backgroundColor: alpha(colors.white, 0.1),
@@ -184,6 +189,7 @@ const styles = StyleSheet.create({
   },
   refText: { color: alpha(colors.white, 0.6), fontSize: 10, lineHeight: 16, fontWeight: '500', letterSpacing: 0.25 },
   refId: { fontWeight: '700', color: alpha(colors.white, 0.8), fontSize: 12 },
+};
 });
 
 export default OrderSummaryModal;

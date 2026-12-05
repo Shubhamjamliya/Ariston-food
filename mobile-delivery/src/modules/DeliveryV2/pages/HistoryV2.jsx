@@ -11,7 +11,7 @@ import { deliveryAPI } from '@food/api';
 import { toast } from '@/lib/toast';
 import { Sheet, Skeleton, Text, useBottomNavSpace } from '@/native/ui';
 import { StatusBar } from '@/native/ui/SectionStatusBar';
-import { alpha, colors, deliveryTheme, fonts, shadow } from '@/theme';
+import { alpha, colors, deliveryTheme, fonts, makeStyles, shadow, useTheme } from '@/theme';
 import useDeliveryBackNavigation from '../hooks/useDeliveryBackNavigation';
 import { useDeliveryTabActive } from '../deliveryTabPages';
 
@@ -58,6 +58,11 @@ const loadHistoryPrefs = () => {
  * mount, which here is each time the tab becomes the one on screen (old trips stay visible while they reload).
  */
 export const HistoryV2 = () => {
+  const styles = useStyles();
+  const { rider } = useTheme();
+  const rt = rider || deliveryTheme;
+  const PRIMARY = rt.primary;
+  const PRIMARY_SOFT = rt.primarySoft;
   const tabScrollRef = useRef(null);
   useTabScrollTop(tabScrollRef);
   const goBack = useDeliveryBackNavigation();
@@ -342,7 +347,7 @@ export const HistoryV2 = () => {
       <View onLayout={(e) => setTopBlockHeight(e.nativeEvent.layout.height)} style={{ zIndex: 100 }}>
         {/* 1. Header (Premium V2 Styled) */}
         <LinearGradient
-          colors={[deliveryTheme.headerFrom, deliveryTheme.headerTo]}
+          colors={[rt.headerFrom, rt.headerTo]}
           start={{ x: 0.33, y: 0 }}
           end={{ x: 0.67, y: 1 }}
           style={[styles.header, { paddingTop: insets.top + 12 }]}
@@ -518,7 +523,13 @@ export const HistoryV2 = () => {
 
 export default HistoryV2;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => {
+  const rt = t.rider || deliveryTheme;
+  const themePrimary = rt.primary;
+  const themeSoft = rt.primarySoft;
+  const themeBorder = rt.primaryBorder;
+  const cardBorder = rt.border;
+  return {
   root: { flex: 1, backgroundColor: colors.white },
   header: {
     borderBottomWidth: 1,
@@ -533,28 +544,28 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 9999, backgroundColor: alpha(colors.white, 0.1), alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: alpha(colors.white, 0.1) },
   headerTitle: { fontFamily: fonts.sora, fontSize: 20, lineHeight: 28, fontWeight: '900', color: colors.white, letterSpacing: -1 },
   headerSub: { fontSize: 10, lineHeight: 14, fontWeight: '700', color: colors.gray[500], letterSpacing: 1, marginTop: 2 },
-  giftBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: PRIMARY_SOFT, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: PRIMARY_BORDER },
-  giftBadge: { position: 'absolute', top: -4, right: -4, width: 20, height: 20, backgroundColor: PRIMARY, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white, ...shadow.sm },
+  giftBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: themeSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: themeBorder },
+  giftBadge: { position: 'absolute', top: -4, right: -4, width: 20, height: 20, backgroundColor: themePrimary, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white, ...shadow.sm },
   giftBadgeText: { color: colors.white, fontSize: 10, lineHeight: 12, fontWeight: '700' },
   tabs: { backgroundColor: colors.white, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 32, borderBottomWidth: 1, borderBottomColor: colors.gray[100] },
   tabBtn: { paddingVertical: 16 },
   tabText: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
-  tabIndicator: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 2, backgroundColor: PRIMARY },
+  tabIndicator: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 2, backgroundColor: themePrimary },
   filters: { backgroundColor: colors.white, paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', gap: 12 },
   filterBtn: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#f8f9fa', borderWidth: 1, borderColor: colors.gray[100], borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
   filterText: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.gray[800], flexShrink: 1 },
-  dropdown: { position: 'absolute', zIndex: 200, backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: CARD_BORDER, overflow: 'hidden', ...shadow['2xl'] },
+  dropdown: { position: 'absolute', zIndex: 200, backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: cardBorder, overflow: 'hidden', ...shadow['2xl'] },
   option: { width: '100%', padding: 16, borderRadius: 14 },
   optionText: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.gray[700] },
-  summary: { backgroundColor: '#E9F9F4', borderRadius: 16, padding: 17.6, borderWidth: 1, borderColor: CARD_BORDER, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', ...RX },
-  summaryLabel: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: PRIMARY, marginBottom: 4 },
+  summary: { backgroundColor: '#E9F9F4', borderRadius: 16, padding: 17.6, borderWidth: 1, borderColor: cardBorder, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', ...RX },
+  summaryLabel: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: themePrimary, marginBottom: 4 },
   summaryValueBox: { minHeight: 28, justifyContent: 'center' },
   summaryValue: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: colors.gray[950] },
   loadingBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: 80, gap: 12 },
   loadingText: { color: colors.gray[400], fontSize: 12, lineHeight: 16, fontWeight: '500' },
   emptyBox: { paddingVertical: 80, alignItems: 'center' },
   emptyText: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.gray[400], letterSpacing: 1.4 },
-  tripCard: { backgroundColor: colors.white, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: CARD_BORDER, ...RX },
+  tripCard: { backgroundColor: colors.white, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: cardBorder, ...RX },
   tripTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8, gap: 8 },
   tripId: { fontSize: 16, lineHeight: 24, fontWeight: '700', color: colors.gray[950] },
   tripRestaurant: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.gray[500], marginTop: 2 },
@@ -569,16 +580,17 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.white, borderTopLeftRadius: 40, borderTopRightRadius: 40, padding: 32, maxHeight: '85%', ...shadow['2xl'] },
   sheetHandle: { width: 48, height: 4, backgroundColor: colors.gray[100], borderRadius: 9999, alignSelf: 'center', marginBottom: 32 },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 32 },
-  sheetIcon: { width: 48, height: 48, backgroundColor: PRIMARY_SOFT, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: PRIMARY_BORDER },
+  sheetIcon: { width: 48, height: 48, backgroundColor: themeSoft, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: themeBorder },
   sheetTitle: { fontSize: 18, lineHeight: 28, fontWeight: '700', color: colors.gray[950] },
   sheetSub: { fontSize: 12, lineHeight: 16, color: colors.gray[400], fontWeight: '500' },
-  bonusCard: { backgroundColor: colors.gray[50], borderRadius: 16, padding: 20, borderWidth: 1, borderColor: CARD_BORDER, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, ...RX },
+  bonusCard: { backgroundColor: colors.gray[50], borderRadius: 16, padding: 20, borderWidth: 1, borderColor: cardBorder, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, ...RX },
   bonusAmount: { fontSize: 18, lineHeight: 28, fontWeight: '700', color: colors.gray[950], marginBottom: 2 },
   bonusDesc: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.gray[600] },
   bonusDate: { fontSize: 10, lineHeight: 14, color: colors.gray[400], fontWeight: '500', marginTop: 4 },
   deliveredPill: { backgroundColor: colors.green[100], paddingHorizontal: 12, paddingVertical: 4, borderRadius: 9999 },
-  deliveredText: { color: PRIMARY, fontSize: 10, lineHeight: 14, fontWeight: '700' },
+  deliveredText: { color: themePrimary, fontSize: 10, lineHeight: 14, fontWeight: '700' },
   nothingText: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.gray[400] },
   okBtn: { width: '100%', paddingVertical: 20, backgroundColor: colors.black, borderRadius: 16, alignItems: 'center', marginTop: 32 },
   okText: { color: colors.white, fontWeight: '700', fontSize: 16, lineHeight: 24 },
+};
 });

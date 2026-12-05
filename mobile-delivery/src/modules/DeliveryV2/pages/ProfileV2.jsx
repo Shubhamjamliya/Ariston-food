@@ -16,7 +16,7 @@ import {
 import { useNavigate } from "@/lib/router"
 import { AppImage, Dialog, Text, TextInput, useBottomNavSpace } from "@/native/ui"
 import { LinearGradient } from "expo-linear-gradient"
-import { alpha, colors, deliveryTheme, fonts, shadow } from "@/theme"
+import { alpha, colors, deliveryTheme, fonts, makeStyles, shadow, useTheme } from "@/theme"
 import useKeyboardOffset from "@/modules/Taxi/shared/hooks/useKeyboardOffset"
 import { deliveryAPI, authAPI } from "@food/api"
 import { showUserFacingApiError } from "@/shared/utils/apiError"
@@ -37,6 +37,11 @@ const BLUE = deliveryTheme.primary
  * time the tab becomes the one on screen (old data stays visible while it reloads).
  */
 export const ProfileV2 = () => {
+  const styles = useStyles()
+  const { rider } = useTheme()
+  const rt = rider || deliveryTheme
+  const PRIMARY = rt.primary
+  const BLUE = rt.primary
   const tabScrollRef = useRef(null)
   useTabScrollTop(tabScrollRef)
   const navigate = useNavigate()
@@ -452,7 +457,10 @@ function DeleteInput({ value, onValue }) {
 
 export default ProfileV2;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => {
+  const rt = t.rider || deliveryTheme
+  const themeBlue = rt.primary
+  return {
   root: { flex: 1, backgroundColor: colors.gray[100] },
   loadingWrap: { flex: 1, minHeight: 400, backgroundColor: colors.gray[100], alignItems: "center", justifyContent: "center" },
   headerBlock: { backgroundColor: colors.white, padding: 16, width: "100%", ...shadow.sm },
@@ -495,18 +503,18 @@ const styles = StyleSheet.create({
   logoutCard: { maxWidth: 360, borderRadius: 28, backgroundColor: colors.white, ...shadow["2xl"] },
   logoutBody: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 22, alignItems: "center", overflow: "hidden" },
   logoutBand: { position: "absolute", top: 0, left: 0, right: 0, height: 130 },
-  logoutIconRing: { width: 76, height: 76, borderRadius: 38, padding: 6, marginBottom: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: alpha(BLUE, 0.22) },
+  logoutIconRing: { width: 76, height: 76, borderRadius: 38, padding: 6, marginBottom: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: alpha(themeBlue, 0.22) },
   logoutIconInner: { flex: 1, borderRadius: 32, alignItems: "center", justifyContent: "center" },
   logoutTitle: { fontSize: 22, lineHeight: 28, fontWeight: "800", color: colors.gray[900], textAlign: "center" },
   logoutText: { fontSize: 14, lineHeight: 21, color: colors.gray[500], marginTop: 6, marginBottom: 24, textAlign: "center" },
   logoutRow: { flexDirection: "row", alignItems: "center", gap: 12, alignSelf: "stretch" },
   logoutNoBtn: { flex: 1, height: 50, borderRadius: 16, borderWidth: 1.5, borderColor: colors.gray[200], backgroundColor: colors.gray[50], alignItems: "center", justifyContent: "center" },
   logoutNoText: { fontSize: 16, fontWeight: "700", color: colors.gray[700] },
-  logoutYesWrap: { flex: 1, height: 50, borderRadius: 16, ...shadow.lg, shadowColor: BLUE, shadowOpacity: 0.35 },
+  logoutYesWrap: { flex: 1, height: 50, borderRadius: 16, ...shadow.lg, shadowColor: themeBlue, shadowOpacity: 0.35 },
   logoutYesBtn: { flex: 1, borderRadius: 16, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" },
   logoutYesText: { fontSize: 16, fontWeight: "800", color: colors.white },
-  logoutAllBtn: { alignSelf: "stretch", height: 50, marginTop: 12, borderRadius: 16, borderWidth: 1.5, borderColor: BLUE, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
-  logoutAllText: { fontSize: 15, fontWeight: "700", color: BLUE },
+  logoutAllBtn: { alignSelf: "stretch", height: 50, marginTop: 12, borderRadius: 16, borderWidth: 1.5, borderColor: themeBlue, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
+  logoutAllText: { fontSize: 15, fontWeight: "700", color: themeBlue },
   logoutPressed: { transform: [{ scale: 0.96 }] },
   cancelText: { fontSize: 15, lineHeight: 22, fontWeight: "700", color: "#6B7280" },
   popupCard: { maxWidth: 384, borderRadius: 16, backgroundColor: colors.white, padding: 24, borderWidth: 1, borderColor: "#D1DCEB", ...shadow["2xl"] },
@@ -526,4 +534,5 @@ const styles = StyleSheet.create({
   cancelBtnText: { fontSize: 16, fontWeight: "700", color: colors.gray[700] },
   deleteBtn: { flex: 1, height: 48, borderRadius: 14, backgroundColor: colors.red[600], alignItems: "center", justifyContent: "center", elevation: 6, shadowColor: colors.red[600], shadowOpacity: 0.2, shadowRadius: 15, shadowOffset: { width: 0, height: 10 } },
   deleteBtnText: { fontSize: 16, fontWeight: "700", color: colors.white },
+}
 })

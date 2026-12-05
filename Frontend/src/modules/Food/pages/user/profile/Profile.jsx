@@ -58,6 +58,7 @@ import { Card, CardContent } from "@food/components/ui/card";
 import { Button } from "@food/components/ui/button";
 import { useProfile } from "@food/context/ProfileContext";
 import { useLocationSelector } from "@food/components/user/UserLayout";
+import { useUserAppTheme } from "@/shared/utils/appThemes";
 import {
   Avatar,
   AvatarFallback,
@@ -171,17 +172,25 @@ export default function Profile() {
   };
 
   // Settings states
+  const userAppTheme = useUserAppTheme();
   const [appearance, setAppearance] = useState(() => {
     const saved = String(localStorage.getItem("appTheme") || "").toLowerCase();
-    return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
+    return saved === "light" || saved === "dark" || saved === "system" ? saved : userAppTheme.defaultMode || "system";
   });
+
+  const effectiveAppearance = userAppTheme.allowModeSwitch ? appearance : userAppTheme.defaultMode;
 
   // Apply theme to document
   useEffect(() => {
-    syncDocumentTheme(location.pathname, appearance);
-  }, [appearance, location.pathname]);
+    syncDocumentTheme(location.pathname, effectiveAppearance);
+  }, [effectiveAppearance, location.pathname]);
 
   const selectAppearance = (next) => {
+    if (!userAppTheme.allowModeSwitch) {
+      toast.info("Appearance mode is managed by administrator");
+      setAppearanceOpen(false);
+      return;
+    }
     setAppearanceOpen(false);
     setTimeout(() => {
       setAppearance(next);

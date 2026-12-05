@@ -80,6 +80,7 @@ export default function UnifiedOTPFastLogin() {
   const keyboard = useKeyboardOffset()
   const s = useStyles()
   const t = useTheme()
+  const brandAccent = t.user?.accent || RED
   const submitting = useRef(false)
   const otpRefs = useRef([])
   const otpSlide = useRef(new Animated.Value(winW)).current
@@ -447,7 +448,7 @@ export default function UnifiedOTPFastLogin() {
     // a tap anywhere outside the number box (the banner, the sheet) closes the keyboard and takes the focus away
     <Pressable style={s.root} onPress={Keyboard.dismiss} accessible={false}>
       <StatusBar style="light" />
-      <LoginExitGuard enabled={step === 1} dirty={phoneNumber.length > 0} accent={RED} />
+      <LoginExitGuard enabled={step === 1} dirty={phoneNumber.length > 0} accent={brandAccent} />
       <LoginImageSlider slider={slider} height={sliderHeight} />
 
       {/* Bottom sheet */}
@@ -485,8 +486,8 @@ export default function UnifiedOTPFastLogin() {
                 maxLength={10}
                 placeholder="Enter Phone Number"
                 placeholderTextColor="#AFB4C0"
-                cursorColor={RED}
-                selectionColor={alpha(RED, 0.3)}
+                cursorColor={brandAccent}
+                selectionColor={alpha(brandAccent, 0.3)}
                 accessibilityLabel="Mobile number"
                 returnKeyType="done"
                 onSubmitEditing={handleSendOTP}
@@ -506,7 +507,7 @@ export default function UnifiedOTPFastLogin() {
                 clearSessionData()
                 navigate("/food/user")
               }}
-              style={({ pressed }) => [s.guest, pressed && { backgroundColor: alpha(RED, 0.08) }]}
+              style={({ pressed }) => [s.guest, pressed && { backgroundColor: alpha(brandAccent, 0.08) }]}
             >
               <Text style={s.guestText}>Continue as Guest</Text>
             </Pressable>
@@ -561,7 +562,7 @@ export default function UnifiedOTPFastLogin() {
                 accessibilityLabel={`Digit ${index + 1} of the OTP`}
                 editable={!(loading || blockTimer > 0)}
                 maxLength={index === 0 ? 4 : 2}
-                cursorColor={RED}
+                cursorColor={brandAccent}
                 selectTextOnFocus
                 style={[s.otpBox, (loading || blockTimer > 0) && { opacity: 0.6 }]}
               />
@@ -585,7 +586,7 @@ export default function UnifiedOTPFastLogin() {
                   <Text style={[s.resendText, { color: "#9197A6" }]}>Resend SMS in {resendTimer}s</Text>
                 ) : (
                   <Pressable onPress={handleResendOTP}>
-                    <Text style={[s.resendText, { color: RED }]}>Resend SMS</Text>
+                    <Text style={[s.resendText, { color: brandAccent }]}>Resend SMS</Text>
                   </Pressable>
                 )}
               </>
@@ -705,7 +706,10 @@ export default function UnifiedOTPFastLogin() {
   )
 }
 
-const useStyles = makeStyles(({ dark }) => ({
+const useStyles = makeStyles((t) => {
+  const { dark } = t
+  const brandAccent = t.user?.accent || RED
+  return ({
   root: { flex: 1, backgroundColor: dark ? "#0a0a0a" : colors.white, overflow: "hidden" },
   sheetWrap: { position: "absolute", left: 0, right: 0, zIndex: 10, maxHeight: "100%" },
   sheet: { flexGrow: 1, backgroundColor: dark ? "#0a0a0a" : colors.white, paddingHorizontal: 24, paddingTop: 16 },
@@ -736,10 +740,10 @@ const useStyles = makeStyles(({ dark }) => ({
     textAlignVertical: "center",
   },
   phoneError: { marginTop: 8, fontSize: 13, lineHeight: 18, fontWeight: "500", color: dark ? colors.red[500] : colors.red[600] },
-  primary: { height: 52, width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 8, backgroundColor: RED },
+  primary: { height: 52, width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 8, backgroundColor: brandAccent },
   primaryText: { fontSize: 20, lineHeight: 26, color: colors.white },
-  guest: { marginTop: 12, height: 52, width: "100%", alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1.5, borderColor: RED },
-  guestText: { fontSize: 18, lineHeight: 24, color: RED },
+  guest: { marginTop: 12, height: 52, width: "100%", alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1.5, borderColor: brandAccent },
+  guestText: { fontSize: 18, lineHeight: 24, color: brandAccent },
   legal: { textAlign: "center", fontSize: 14, lineHeight: 20, color: dark ? colors.gray[400] : "#414A5D" },
   legalLink: { borderBottomWidth: 1, borderStyle: "dotted", borderBottomColor: "#9CA3AF", paddingBottom: 1 },
   otpPage: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, backgroundColor: dark ? "#0a0a0a" : colors.white },
@@ -806,11 +810,11 @@ const useStyles = makeStyles(({ dark }) => ({
     elevation: 24,
   },
   restoreClose: { position: "absolute", top: 16, right: 16, padding: 8, borderRadius: 12, zIndex: 2 },
-  restoreIcon: { alignSelf: "center", width: 80, height: 80, borderRadius: 9999, alignItems: "center", justifyContent: "center", marginBottom: 24, backgroundColor: alpha("#DC2626", 0.1) },
+  restoreIcon: { alignSelf: "center", width: 80, height: 80, borderRadius: 9999, alignItems: "center", justifyContent: "center", marginBottom: 24, backgroundColor: alpha(brandAccent, 0.1) },
   restoreTitle: { textAlign: "center", fontSize: 24, lineHeight: 32, fontWeight: "700", color: dark ? colors.white : colors.gray[900], marginBottom: 12 },
   restoreText: { textAlign: "center", fontSize: 16, lineHeight: 26, color: dark ? colors.gray[400] : colors.gray[500], marginBottom: 32 },
-  restoreBtn: { height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#DC2626" },
+  restoreBtn: { height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: brandAccent },
   restoreBtnText: { fontSize: 16, fontWeight: "700", color: colors.white },
   newBtn: { height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: dark ? colors.gray[800] : colors.gray[200] },
   newBtnText: { fontSize: 16, fontWeight: "700", color: dark ? colors.gray[300] : colors.gray[700] },
-}))
+})})

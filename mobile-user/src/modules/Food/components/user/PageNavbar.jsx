@@ -1030,8 +1030,9 @@ export default function PageNavbar({
   const zIndexClass = zIndex === 50 ? "z-50" : "z-20"
 
   const t = useTheme()
+  const u = t.user || {}
   const navigate = useNavigate()
-  const textColorValue = (isReddish || isTransparent) ? "#1a1a1a" : (textColor === "white" ? "#ffffff" : "#DC2626")
+  const textColorValue = (isReddish || isTransparent) ? "#1a1a1a" : (textColor === "white" ? "#ffffff" : (u.accent || "#DC2626"))
   const iconColorValue = textColorValue
   const [logoAspect, setLogoAspect] = useState(1)
   const leftAligned = isReddish || isTransparent
@@ -1161,7 +1162,7 @@ export default function PageNavbar({
             >
               {isTransparent ? (
                 <LinearGradient
-                  colors={["#FF4D4D", "#DC2626", "#991B1B"]}
+                  colors={[u.accentLight || "#FF4D4D", u.accent || "#DC2626", u.primaryDark || "#991B1B"]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={{
@@ -1214,7 +1215,7 @@ export default function PageNavbar({
                     position: "absolute",
                     top: -4,
                     right: -4,
-                    backgroundColor: "#DC2626",
+                    backgroundColor: u.accent || "#DC2626",
                     height: 16,
                     minWidth: 16,
                     borderRadius: 9999,
@@ -1240,7 +1241,7 @@ export default function PageNavbar({
                   ]}
                 >
                   <AvatarImage src={userProfile?.profileImage?.url || userProfile?.profileImage || DEFAULT_AVATAR} />
-                  <AvatarFallback style={{ backgroundColor: "#DC2626" }}>
+                  <AvatarFallback style={{ backgroundColor: u.accent || "#DC2626" }}>
                     <AppImage src={DEFAULT_AVATAR} contentFit="cover" style={{ width: "100%", height: "100%" }} />
                   </AvatarFallback>
                 </Avatar>

@@ -211,7 +211,8 @@ export default function BottomNavigation() {
   };
 
   const itemWidth = barWidth > 0 ? (barWidth - 2 - 16) / navItems.length : 0;
-  const activeColor = '#DC2626';
+  const activeColor = t.user?.accent || '#DC2626';
+  const softPillBg = t.user?.softBg || '#FFF5F5';
   const idleColor = t.dark ? colors.gray[400] : colors.gray[600];
 
   return (
@@ -234,7 +235,7 @@ export default function BottomNavigation() {
               styles.pill,
               {
                 width: itemWidth - 8,
-                backgroundColor: t.dark ? alpha('#DC2626', 0.1) : '#FFF5F5',
+                backgroundColor: t.dark ? alpha(activeColor, 0.1) : softPillBg,
                 transform: [{ translateX: Animated.multiply(pill, itemWidth) }],
               },
             ]}

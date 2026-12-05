@@ -11,7 +11,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { hydrateStorage } from '@/lib/storage';
 import { RouteSync, navigateTo } from '@/lib/router';
 import { routeFromNotification } from '@/lib/push';
-import { ThemeProvider, deliveryTheme } from '@/theme';
+import { ThemeProvider, deliveryTheme, syncRiderThemeFromSettings } from '@/theme';
+import { loadBusinessSettings } from '@food/utils/businessSettings';
 import { FontScope, Toaster } from '@/native/ui';
 import { PaymentHost } from '@/native/PaymentHost';
 import { LocationDisclosureHost } from '@/native/LocationDisclosureHost';
@@ -43,6 +44,8 @@ export default function RootLayout() {
   useEffect(() => {
     hydrateStorage()
       .then(() => {
+        syncRiderThemeFromSettings();
+        loadBusinessSettings().catch(() => {});
         // the delivery store (zustand persist: isOnline, focused order) may have been created before the stored values
         // were loaded (route modules are evaluated early): read them again now
         const { useDeliveryStore } = require('@/modules/DeliveryV2/store/useDeliveryStore');

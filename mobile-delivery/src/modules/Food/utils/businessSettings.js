@@ -6,6 +6,7 @@
 import apiClient from "@food/api/axios";
 import { API_ENDPOINTS } from "@food/api/config";
 import { publicGetOnce } from "@food/api";
+import { syncRiderThemeFromSettings } from "@/theme";
 
 const SETTINGS_KEY = 'foodie_business_settings';
 
@@ -21,6 +22,7 @@ let cachedSettings = (() => {
 
 // Apply cached settings immediately on module load if they exist
 if (cachedSettings) {
+  syncRiderThemeFromSettings(cachedSettings);
   setTimeout(() => {
     updateFavicon(cachedSettings.favicon?.url);
     updateTitle(cachedSettings.companyName);
@@ -59,6 +61,7 @@ export const loadBusinessSettings = async () => {
         
         updateFavicon(settings.favicon?.url);
         updateTitle(settings.companyName);
+        syncRiderThemeFromSettings(settings);
         return settings;
       }
       return cachedSettings;
@@ -101,6 +104,7 @@ export const setCachedSettings = (settings) => {
     
     updateFavicon(settings.favicon?.url);
     updateTitle(settings.companyName);
+    syncRiderThemeFromSettings(settings);
   }
 };
 

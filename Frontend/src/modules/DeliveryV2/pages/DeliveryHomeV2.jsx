@@ -1124,8 +1124,8 @@ export default function DeliveryHomeV2({ tab = 'feed' }) {
                         onClick={() => setShowVerification(true)} 
                         className="w-full text-white rounded-2xl py-4 sm:py-5 px-4 font-bold text-xs sm:text-sm tracking-[0.14em] transform transition-all active:scale-95 flex items-center justify-center gap-2.5 sm:gap-3 border border-white/20"
                         style={{
-                          background: 'linear-gradient(33deg, #15498b 0%, #000000 100%)',
-                          boxShadow: '0 14px 34px rgba(21, 73, 139, 0.42)',
+                          background: 'linear-gradient(33deg, var(--dv-primary, #15498b) 0%, var(--dv-primary-strong, #000000) 100%)',
+                          boxShadow: '0 14px 34px var(--dv-shadow-soft, rgba(21, 73, 139, 0.42))',
                         }}
                       >
                         <CheckCircle2 className="w-6 h-6" /> VERIFY & COMPLETE

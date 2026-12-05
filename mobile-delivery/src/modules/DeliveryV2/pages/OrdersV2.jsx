@@ -15,7 +15,7 @@ import { useNavigate } from '@/lib/router';
 import { toast } from '@/lib/toast';
 import { Text, useBottomNavSpace } from '@/native/ui';
 import { StatusBar } from '@/native/ui/SectionStatusBar';
-import { alpha, colors, deliveryTheme, fonts } from '@/theme';
+import { alpha, colors, deliveryTheme, fonts, makeStyles, useTheme } from '@/theme';
 import { deliveryAPI } from '@food/api';
 import { useDeliveryStore, resolveOrderKey, dedupeOrdersByIdentity } from '@/modules/DeliveryV2/store/useDeliveryStore';
 import { useOrderManager } from '@/modules/DeliveryV2/hooks/useOrderManager';
@@ -26,6 +26,8 @@ import AcceptedOrderCard from '@/modules/DeliveryV2/components/orders/AcceptedOr
 import { useDeliveryTabActive } from '../deliveryTabPages';
 
 export default function OrdersV2() {
+  const styles = useStyles();
+  const { rider: rt } = useTheme();
   const navigate = useNavigate();
   const tabActive = useDeliveryTabActive();
   const insets = useSafeAreaInsets();
@@ -209,7 +211,7 @@ export default function OrdersV2() {
     <View style={styles.page}>
       {tabActive ? <StatusBar style="light" /> : null}
       <LinearGradient
-        colors={[deliveryTheme.headerFrom, deliveryTheme.headerTo]}
+        colors={[rt?.headerFrom || deliveryTheme.headerFrom, rt?.headerTo || deliveryTheme.headerTo]}
         start={{ x: 0.33, y: 0 }}
         end={{ x: 0.67, y: 1 }}
         style={[styles.header, { paddingTop: insets.top + 24 }]}
@@ -294,7 +296,9 @@ export default function OrdersV2() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => {
+  const rt = t.rider || deliveryTheme;
+  return {
   page: { flex: 1, backgroundColor: colors.slate[50] },
   flex: { flex: 1 },
   header: { paddingHorizontal: 16, paddingBottom: 16 },
@@ -307,13 +311,13 @@ const styles = StyleSheet.create({
     backgroundColor: alpha(colors.white, 0.1),
     padding: 4,
     borderWidth: 1,
-    borderColor: deliveryTheme.border,
+    borderColor: rt.border,
   },
   tabBtn: { flex: 1, borderRadius: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   tabBtnActive: { backgroundColor: colors.white, elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
   tabText: { fontSize: 11, lineHeight: 16, fontFamily: fonts.sora, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1.1 },
   badge: { marginLeft: 6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  badgeActive: { backgroundColor: '#15498b' },
+  badgeActive: { backgroundColor: rt.primary },
   // !bg-orange-500 (important, outside the theme's recolour) + ring-white/25
   badgeIdle: { backgroundColor: colors.orange[500], borderWidth: 1, borderColor: alpha(colors.white, 0.25), elevation: 1 },
   badgeText: { color: colors.white, fontSize: 10, lineHeight: 12, fontFamily: fonts.sora, fontWeight: '900' },
@@ -323,7 +327,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: deliveryTheme.border,
+    borderColor: rt.border,
     backgroundColor: colors.white,
     padding: 17.6,
     alignItems: 'center',
@@ -334,4 +338,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
   },
   emptyText: { textAlign: 'center', fontSize: 14, lineHeight: 20, color: colors.gray[500] },
+};
 });

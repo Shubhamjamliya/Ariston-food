@@ -16,7 +16,8 @@ import { captureDeliveryReferralFromUrl } from './utils/deliveryReferral';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocationNow, useNavigate } from '@/lib/router';
 import { ensureAndroidChannel } from '@/lib/push';
-import { deliveryTheme } from '@/theme';
+import { deliveryTheme, useTheme } from '@/theme';
+import { loadBusinessSettings } from '@food/utils/businessSettings';
 import { FontScope } from '@/native/ui';
 import { authAPI } from '@food/api';
 import { isModuleAuthenticated } from '@food/utils/auth';
@@ -48,8 +49,11 @@ export default function DeliveryApp({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocationNow();
   const signedIn = useDeliverySignedIn(pathname);
+  const { rider } = useTheme();
+  const rt = rider || deliveryTheme;
 
   useEffect(() => {
+    loadBusinessSettings().catch(() => {});
     // the "default" channel (every backend push uses it) must be high importance before the first push arrives
     ensureAndroidChannel().catch(() => {});
   }, []);
@@ -115,8 +119,8 @@ export default function DeliveryApp({ children }) {
 
   return (
     <FontScope family="Nunito Sans">
-      <View style={styles.root}>
-        <LinearGradient colors={[deliveryTheme.pageFrom, deliveryTheme.pageTo]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <View style={[styles.root, { backgroundColor: rt.pageTo }]}>
+        <LinearGradient colors={[rt.pageFrom, rt.pageTo]} style={StyleSheet.absoluteFill} pointerEvents="none" />
         {signedIn ? <DeliveryRealtimeShell /> : null}
         {children}
         <DeliveryTabKeepAlive signedIn={signedIn} />

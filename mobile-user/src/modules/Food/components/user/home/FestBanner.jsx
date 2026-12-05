@@ -7,6 +7,8 @@ import Svg, { Path } from 'react-native-svg';
 import { Utensils, Soup } from 'lucide-react-native';
 import { AppImage, Text } from '@/native/ui';
 import { alpha, colors, makeStyles, radius, shadow, sp } from '@/theme';
+import { DEFAULT_BRAND_LOGO } from '@/shared/constants/brandLogo';
+import { getCachedSettings, getCompanyName } from '@food/utils/businessSettings';
 
 // Images for different modes - Extended pool for rotation
 const images = {
@@ -30,7 +32,7 @@ const preloadedFestPools = new Set();
 function preloadFestPool(pool, poolKey) {
   if (!pool?.length || preloadedFestPools.has(poolKey)) return;
   preloadedFestPools.add(poolKey);
-  ExpoImage.prefetch(pool, 'memory-disk').catch(() => {});
+  ExpoImage.prefetch(pool, 'memory-disk').catch(() => { });
 }
 
 const spring = Easing.out(Easing.back(1.3));
@@ -105,18 +107,36 @@ function FestVideo({ uri }) {
 
 function TitlePop({ children }) {
   const v = useRef(new RNAnimated.Value(0)).current;
+  const float = useRef(new RNAnimated.Value(0)).current;
   useEffect(() => {
-    RNAnimated.spring(v, { toValue: 1, damping: 10, stiffness: 100, useNativeDriver: true }).start();
-  }, [v]);
+    RNAnimated.spring(v, { toValue: 1, damping: 12, stiffness: 110, useNativeDriver: true }).start();
+    const loop = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(float, { toValue: 1, duration: 2200, easing: RNEasing.inOut(RNEasing.ease), useNativeDriver: true }),
+        RNAnimated.timing(float, { toValue: 0, duration: 2200, easing: RNEasing.inOut(RNEasing.ease), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [v, float]);
   return (
     <RNAnimated.View
       style={{
-        marginTop: sp(4),
+        marginTop: sp(2),
         opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
-        transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }],
+        transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }],
       }}
     >
-      {children}
+      <RNAnimated.View
+        style={{
+          transform: [
+            { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) },
+            { scale: float.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] }) },
+          ],
+        }}
+      >
+        {children}
+      </RNAnimated.View>
     </RNAnimated.View>
   );
 }
@@ -161,8 +181,16 @@ export default function FestBanner({ isVegMode, videoUrl = "", hideFoodImages = 
       {hasVideo && <FestVideo uri={videoUrl} />}
 
       <View style={s.content}>
-        <TitlePop key={isVegMode ? 'veg-title' : 'nonveg-title'}>
-          <Text style={s.title}>{isVegMode ? 'VEGGIE DELIGHT' : 'FLAVOUR FEST'}</Text>
+        <TitlePop key="brand-banner-logo">
+          <View style={s.logoWrap}>
+            <AppImage
+              src={getCachedSettings()?.logo?.url || DEFAULT_BRAND_LOGO}
+              fallback={DEFAULT_BRAND_LOGO}
+              contentFit="contain"
+              style={s.logoImg}
+              accessibilityLabel={getCompanyName()}
+            />
+          </View>
         </TitlePop>
 
         <View style={s.pill}>
@@ -238,6 +266,22 @@ const useStyles = makeStyles(() => ({
     textShadowColor: '#5a0000',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 2,
+  },
+  logoWrap: {
+    marginTop: sp(0.5),
+    backgroundColor: '#B0BEB0',
+    borderRadius: radius['2xl'],
+    paddingHorizontal: sp(6),
+    paddingVertical: sp(2),
+    borderWidth: 1,
+    borderColor: alpha(colors.white, 0.4),
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.xl,
+  },
+  logoImg: {
+    width: 215,
+    height: 80,
   },
   pill: {
     flexDirection: 'row',

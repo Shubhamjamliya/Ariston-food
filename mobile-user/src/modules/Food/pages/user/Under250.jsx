@@ -1170,6 +1170,8 @@ export default function Under250({ isTabActive = true }) {
   const shouldShowGrayscale = isOutOfService
   // ---------------------------------------------------------------- native layout helpers
   const t = useTheme()
+  const accentColor = t.user?.accent || "#DC2626"
+  const primaryDark = t.user?.primaryDark || "#991B1B"
   const s = useStyles()
   const insets = useSafeAreaInsets()
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
@@ -1330,7 +1332,7 @@ export default function Under250({ isTabActive = true }) {
                 style={({ pressed }) => [
                   s.addBtn,
                   isOffline ? s.addBtnOffline : s.addBtnOn,
-                  pressed && !isOffline && { transform: [{ scale: 0.95 }], backgroundColor: "#991B1B" },
+                  pressed && !isOffline && { transform: [{ scale: 0.95 }], backgroundColor: primaryDark },
                 ]}
               >
                 <Text style={[s.addBtnText, isOffline && { color: colors.gray[400] }]}>Add</Text>
@@ -1454,7 +1456,7 @@ export default function Under250({ isTabActive = true }) {
             <View style={s.categoryCircleWrap}>
               {!activeCategory && <View style={s.categoryRing} />}
               {!activeCategory ? (
-                <LinearGradient colors={["#DC2626", "#991B1B"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.categoryCircle}>
+                <LinearGradient colors={[accentColor, primaryDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.categoryCircle}>
                   <Utensils size={24} color={colors.white} />
                 </LinearGradient>
               ) : (
@@ -1463,7 +1465,7 @@ export default function Under250({ isTabActive = true }) {
                 </View>
               )}
             </View>
-            <Text style={[s.categoryLabelBold, { color: !activeCategory ? "#DC2626" : t.dark ? colors.gray[200] : colors.gray[800] }]}>All</Text>
+            <Text style={[s.categoryLabelBold, { color: !activeCategory ? accentColor : t.dark ? colors.gray[200] : colors.gray[800] }]}>All</Text>
           </Pressable>
           {loadingCategories ? (
             [1, 2, 3, 4, 5, 6].map((i) => (
@@ -1494,7 +1496,7 @@ export default function Under250({ isTabActive = true }) {
                       />
                     </View>
                   </View>
-                  <Text style={[s.categoryLabel, isActive && { color: "#DC2626" }]}>
+                  <Text style={[s.categoryLabel, isActive && { color: accentColor }]}>
                     {category.name.length > 7 ? `${category.name.slice(0, 7)}...` : category.name}
                   </Text>
                 </Pressable>
@@ -1518,7 +1520,7 @@ export default function Under250({ isTabActive = true }) {
               s.filterBtn,
               { gap: sp(1.5) },
               under30MinsFilter ? s.filterBtnActive : s.filterBtnIdle,
-              pressed && (under30MinsFilter ? { backgroundColor: "#991B1B" } : s.filterBtnIdlePressed),
+              pressed && (under30MinsFilter ? { backgroundColor: primaryDark } : s.filterBtnIdlePressed),
             ]}
           >
             <Timer size={12} color={under30MinsFilter ? colors.white : t.dark ? colors.gray[300] : colors.gray[600]} />
@@ -1598,7 +1600,7 @@ export default function Under250({ isTabActive = true }) {
         ListFooterComponent={listFooter}
         contentContainerStyle={{ paddingBottom: 128 + insets.bottom }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={["#DC2626"]} progressViewOffset={insets.top + 64} />
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[accentColor]} progressViewOffset={insets.top + 64} />
         }
         onScroll={(e) => handleListScroll(e.nativeEvent.contentOffset.y)}
         scrollEventThrottle={32}
@@ -1673,7 +1675,7 @@ export default function Under250({ isTabActive = true }) {
                 }}
                 style={[s.sortOption, selected ? s.sortOptionOn : s.sortOptionOff]}
               >
-                <Text style={[s.sortOptionText, { color: selected ? (t.dark ? "#FEE2E2" : "#DC2626") : t.dark ? colors.gray[300] : colors.gray[700] }]}>
+                <Text style={[s.sortOptionText, { color: selected ? (t.dark ? "#FEE2E2" : accentColor) : t.dark ? colors.gray[300] : colors.gray[700] }]}>
                   {option.label}
                 </Text>
                 {selected && (
@@ -1691,7 +1693,7 @@ export default function Under250({ isTabActive = true }) {
           <Pressable onPress={() => setShowSortPopup(false)} style={({ pressed }) => [s.sortFooterBtn, s.sortCloseBtn, pressed && { backgroundColor: t.dark ? colors.gray[600] : colors.gray[900] }]}>
             <Text style={s.sortCloseBtnText}>Close</Text>
           </Pressable>
-          <Pressable onPress={handleApply} style={({ pressed }) => [s.sortFooterBtn, s.sortApplyBtn, pressed && { backgroundColor: "#991B1B" }]}>
+          <Pressable onPress={handleApply} style={({ pressed }) => [s.sortFooterBtn, s.sortApplyBtn, pressed && { backgroundColor: primaryDark }]}>
             <Text style={s.sortApplyText}>Apply</Text>
           </Pressable>
         </View>
@@ -1819,7 +1821,7 @@ export default function Under250({ isTabActive = true }) {
                   style={({ pressed }) => [
                     s.detailAddBtn,
                     detailOffline ? s.detailAddBtnOff : s.detailAddBtnOn,
-                    pressed && !detailOffline && { backgroundColor: "#991B1B" },
+                    pressed && !detailOffline && { backgroundColor: primaryDark },
                   ]}
                 >
                   <Text style={[s.detailAddText, detailOffline && { color: t.dark ? colors.gray[600] : colors.gray[500] }]}>
@@ -1889,7 +1891,11 @@ export default function Under250({ isTabActive = true }) {
   )
 }
 
-const useStyles = makeStyles((t) => ({
+const useStyles = makeStyles((t) => {
+  const headerPrimary = t.user?.primary || "#D91F3A"
+  const accentColor = t.user?.accent || "#DC2626"
+  const softBg = t.user?.softBg || "#fdfafc"
+  return ({
   root: { flex: 1, position: "relative", backgroundColor: t.dark ? "#0a0a0a" : colors.white },
   grayscale: { filter: "grayscale(1)", opacity: 0.75 },
   fill: { width: "100%", height: "100%" },
@@ -1904,7 +1910,7 @@ const useStyles = makeStyles((t) => ({
     paddingBottom: sp(2),
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
-    backgroundColor: "#D91F3A",
+    backgroundColor: headerPrimary,
     ...shadow.lg,
   },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", zIndex: 10 },
@@ -1924,7 +1930,7 @@ const useStyles = makeStyles((t) => ({
   categoriesRow: { gap: sp(3), paddingHorizontal: sp(2), paddingVertical: sp(2) },
   categoryItem: { alignItems: "center", gap: sp(2), width: 62 },
   categoryCircleWrap: { width: 56, height: 56, position: "relative" },
-  categoryRing: { position: "absolute", top: -4, left: -4, width: 64, height: 64, borderRadius: radius.full, borderWidth: 2, borderColor: "#DC2626" },
+  categoryRing: { position: "absolute", top: -4, left: -4, width: 64, height: 64, borderRadius: radius.full, borderWidth: 2, borderColor: accentColor },
   categoryCircle: { width: 56, height: 56, borderRadius: radius.full, overflow: "hidden", alignItems: "center", justifyContent: "center", ...shadow.md },
   categoryCircleIdle: { backgroundColor: t.dark ? "#1a1a1a" : colors.white, borderWidth: 1, borderColor: t.dark ? colors.gray[800] : colors.gray[200] },
   categoryLabelBold: { ...fontSize.xs, fontWeight: "700", textAlign: "center", paddingBottom: sp(1) },
@@ -1933,7 +1939,7 @@ const useStyles = makeStyles((t) => ({
   filterBtn: { height: 32, paddingHorizontal: sp(3), borderRadius: radius.md, flexDirection: "row", alignItems: "center", gap: sp(2), flexShrink: 0, borderWidth: 1 },
   filterBtnIdle: { backgroundColor: t.dark ? "#1a1a1a" : colors.white, borderColor: t.dark ? colors.gray[800] : colors.gray[200], ...shadow.xs },
   filterBtnIdlePressed: { backgroundColor: t.dark ? colors.gray[800] : colors.gray[50] },
-  filterBtnActive: { backgroundColor: "#DC2626", borderColor: "#DC2626" },
+  filterBtnActive: { backgroundColor: accentColor, borderColor: accentColor },
   filterText: { ...fontSize.sm, fontWeight: "500" },
   filterTextXs: { ...fontSize.xs, fontWeight: "500" },
   skeletonWrap: { paddingHorizontal: sp(3), paddingTop: sp(4), gap: sp(8) },
@@ -1984,11 +1990,11 @@ const useStyles = makeStyles((t) => ({
   itemPriceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   itemPrice: { ...fontSize.base, fontWeight: "700", color: t.dark ? colors.white : colors.gray[900] },
   bestPrice: { ...fontSize.xs, color: t.dark ? colors.gray[400] : colors.gray[500] },
-  qtyPill: { flexDirection: "row", alignItems: "center", gap: sp(1.5), backgroundColor: "#DC2626", borderRadius: radius.lg, padding: sp(1), ...shadow.md },
+  qtyPill: { flexDirection: "row", alignItems: "center", gap: sp(1.5), backgroundColor: accentColor, borderRadius: radius.lg, padding: sp(1), ...shadow.md },
   qtyBtn: { width: 24, height: 24, alignItems: "center", justifyContent: "center", borderRadius: radius.sm },
   qtyText: { paddingHorizontal: sp(1), ...fontSize.xs, fontWeight: "700", minWidth: 20, textAlign: "center", color: colors.white },
   addBtn: { height: 28, paddingHorizontal: sp(3), borderRadius: radius.md, alignItems: "center", justifyContent: "center", ...shadow.md },
-  addBtnOn: { backgroundColor: "#DC2626" },
+  addBtnOn: { backgroundColor: accentColor },
   addBtnOffline: { backgroundColor: t.dark ? colors.gray[800] : colors.gray[100], borderColor: t.dark ? colors.gray[700] : colors.gray[300], opacity: 0.5 },
   addBtnText: { ...fontSize.xs, fontWeight: "700", color: colors.white },
   fullMenuBtn: {
@@ -2020,19 +2026,19 @@ const useStyles = makeStyles((t) => ({
   sortDialog: { width: "100%", maxWidth: 384, backgroundColor: t.dark ? "#1a1a1a" : colors.white, borderRadius: radius["2xl"], ...shadow["2xl"] },
   sortHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: sp(5), paddingVertical: sp(4), borderBottomWidth: 1, borderBottomColor: t.dark ? colors.gray[800] : colors.gray[200] },
   sortTitle: { ...fontSize.lg, fontWeight: "700", color: t.dark ? colors.white : colors.gray[900] },
-  clearAll: { color: t.dark ? "#FEE2E2" : "#DC2626", fontWeight: "500", ...fontSize.sm },
+  clearAll: { color: t.dark ? "#FEE2E2" : accentColor, fontWeight: "500", ...fontSize.sm },
   sortClose: { padding: sp(1.5), borderRadius: radius.full, backgroundColor: t.dark ? colors.gray[800] : colors.gray[100] },
   sortBody: { paddingHorizontal: sp(5), paddingVertical: sp(4), gap: sp(3) },
   sortOption: { paddingHorizontal: sp(4), paddingVertical: sp(3.5), borderRadius: radius.xl, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sortOptionOn: { borderColor: "#DC2626", backgroundColor: t.dark ? alpha("#DC2626", 0.2) : "#fdfafc" },
+  sortOptionOn: { borderColor: accentColor, backgroundColor: t.dark ? alpha(accentColor, 0.2) : softBg },
   sortOptionOff: { borderColor: t.dark ? colors.gray[800] : colors.gray[200] },
   sortOptionText: { ...fontSize.sm, fontWeight: "500" },
-  checkCircle: { width: 20, height: 20, borderRadius: radius.full, backgroundColor: "#DC2626", alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  checkCircle: { width: 20, height: 20, borderRadius: radius.full, backgroundColor: accentColor, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   sortFooter: { flexDirection: "row", alignItems: "center", gap: sp(3), paddingHorizontal: sp(5), paddingBottom: sp(5) },
   sortFooterBtn: { flex: 1, paddingVertical: sp(3), borderRadius: radius.xl, alignItems: "center" },
   sortCloseBtn: { backgroundColor: t.dark ? colors.gray[700] : colors.gray[800] },
   sortCloseBtnText: { fontWeight: "700", color: colors.white, ...fontSize.sm },
-  sortApplyBtn: { backgroundColor: "#DC2626" },
+  sortApplyBtn: { backgroundColor: accentColor },
   sortApplyText: { fontWeight: "600", color: colors.white, ...fontSize.sm },
   detailSheet: { overflow: "visible", backgroundColor: t.dark ? "#1a1a1a" : colors.white, ...shadow["2xl"] },
   detailCloseWrap: { position: "absolute", top: -44, left: 0, right: 0, alignItems: "center", zIndex: 12 },
@@ -2051,7 +2057,7 @@ const useStyles = makeStyles((t) => ({
   detailDesc: { ...fontSize.sm, lineHeight: 22, color: t.dark ? colors.gray[400] : colors.gray[600], marginBottom: sp(4) },
   reorderRow: { flexDirection: "row", alignItems: "center", gap: sp(2), marginBottom: sp(4) },
   reorderTrack: { flex: 1, height: 2, backgroundColor: colors.gray[200], borderRadius: radius.full, overflow: "hidden" },
-  reorderFill: { height: "100%", width: "50%", backgroundColor: "#DC2626" },
+  reorderFill: { height: "100%", width: "50%", backgroundColor: accentColor },
   reorderText: { ...fontSize.xs, fontWeight: "500", color: t.dark ? colors.gray[400] : colors.gray[600] },
   notEligible: { ...fontSize.xs, fontWeight: "500", color: t.dark ? colors.gray[400] : colors.gray[500], marginBottom: sp(4) },
   detailBar: { borderTopWidth: 1, borderTopColor: t.dark ? colors.gray[800] : colors.gray[200], paddingHorizontal: sp(4), paddingVertical: sp(4), backgroundColor: t.dark ? "#1a1a1a" : colors.white },
@@ -2060,7 +2066,7 @@ const useStyles = makeStyles((t) => ({
   detailQty: { flexDirection: "row", alignItems: "center", gap: sp(3), borderWidth: 2, borderColor: t.dark ? colors.gray[700] : colors.gray[300], borderRadius: radius.lg, paddingHorizontal: sp(3), height: 44 },
   detailQtyText: { ...fontSize.lg, fontWeight: "600", minWidth: 32, textAlign: "center" },
   detailAddBtn: { flex: 1, height: 44, borderRadius: radius.lg, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: sp(2) },
-  detailAddBtnOn: { backgroundColor: "#DC2626" },
+  detailAddBtnOn: { backgroundColor: accentColor },
   detailAddBtnOff: { backgroundColor: t.dark ? colors.gray[700] : colors.gray[300], opacity: 0.5 },
   detailAddText: { ...fontSize.sm, fontWeight: "600", color: colors.white },
   detailAddPrice: { ...fontSize.base, fontWeight: "700", color: colors.white },
@@ -2074,4 +2080,4 @@ const useStyles = makeStyles((t) => ({
   shareGrid: { flexDirection: "row", flexWrap: "wrap", gap: sp(3), paddingBottom: sp(4) },
   shareOption: { borderRadius: radius["2xl"], borderWidth: 1, borderColor: t.dark ? colors.gray[700] : colors.gray[200], paddingHorizontal: sp(4), paddingVertical: sp(3) },
   shareOptionText: { ...fontSize.sm, fontWeight: "500", color: t.dark ? colors.gray[200] : colors.gray[800], textAlign: "center" },
-}))
+})})

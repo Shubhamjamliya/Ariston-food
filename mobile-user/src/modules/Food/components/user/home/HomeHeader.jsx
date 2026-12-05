@@ -3,7 +3,7 @@ import { Animated as RNAnimated, Easing as RNEasing, Pressable, View } from 'rea
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { Image as ExpoImage } from 'expo-image';
 import Svg, { Path } from 'react-native-svg';
-import { MapPin, ChevronDown, Search, Mic, Wallet, Utensils, Soup, Bell, Sparkles } from 'lucide-react-native';
+import { MapPin, ChevronDown, Search, Mic, Wallet, Utensils, Soup, Bell } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, useLocation, useNavigate } from '@/lib/router';
 import { useProfile } from "@food/context/ProfileContext";
@@ -13,7 +13,9 @@ import { useVoiceSearch } from "@food/hooks/useVoiceSearch";
 import { isModuleAuthenticated } from "@food/utils/auth";
 import { openLocationPromptIfNeeded } from "@food/components/user/LocationPrompt";
 import { AppImage, Text } from '@/native/ui';
-import { alpha, colors, makeStyles, radius, shadow, sp } from '@/theme';
+import { alpha, colors, makeStyles, radius, shadow, sp, useTheme } from '@/theme';
+import { DEFAULT_BRAND_LOGO } from '@/shared/constants/brandLogo';
+import { getCachedSettings, getCompanyName } from '@food/utils/businessSettings';
 
 // Images for banner - exactly as in FestBanner.jsx
 const bannerImages = {
@@ -40,7 +42,7 @@ const preloadedBannerPools = new Set();
 function preloadBannerPool(pool, poolKey) {
   if (!pool?.length || preloadedBannerPools.has(poolKey)) return;
   preloadedBannerPools.add(poolKey);
-  ExpoImage.prefetch(pool, 'memory-disk').catch(() => {});
+  ExpoImage.prefetch(pool, 'memory-disk').catch(() => { });
 }
 
 // framer-motion enter / exit of the three rotating food images (spring ~0.8 s)
@@ -246,6 +248,7 @@ function FoodHomeHeader({
   showBanner,
 }) {
   const s = useStyles();
+  const t = useTheme();
   const navigate = useNavigate();
   const routerLocation = useLocation();
   const { userProfile } = useProfile();
@@ -454,7 +457,7 @@ function FoodHomeHeader({
         {/* Search + Veg toggle */}
         <View style={s.searchRow}>
           <Pressable onPress={handleSearchFocus} style={({ pressed }) => [s.search, pressed && { transform: [{ scale: 0.98 }] }]}>
-            <Search size={20} color="#DC2626" strokeWidth={3} style={{ marginRight: sp(2) }} />
+            <Search size={20} color={t.user?.accent || "#DC2626"} strokeWidth={3} style={{ marginRight: sp(2) }} />
 
             <View style={s.placeholderBox}>
               <RotatingPlaceholder placeholders={placeholders} active={isTabActive} s={s} />
@@ -547,9 +550,21 @@ function DefaultHero({ vegMode, active }) {
   const s = useStyles();
   const rise = useRef(new RNAnimated.Value(0)).current;
   const drift = useLoop(7000);
+  const logoFloat = useRef(new RNAnimated.Value(0)).current;
   const fade = useRef(new RNAnimated.Value(1)).current;
   const [line, setLine] = useState(0);
   const lines = vegMode ? HERO_TAGLINES.veg : HERO_TAGLINES.nonVeg;
+
+  useEffect(() => {
+    const loop = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(logoFloat, { toValue: 1, duration: 2200, easing: RNEasing.inOut(RNEasing.ease), useNativeDriver: true }),
+        RNAnimated.timing(logoFloat, { toValue: 0, duration: 2200, easing: RNEasing.inOut(RNEasing.ease), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [logoFloat]);
 
   useEffect(() => {
     rise.setValue(0);
@@ -584,10 +599,25 @@ function DefaultHero({ vegMode, active }) {
           transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
         }}
       >
-        <View style={s.heroChip}>
-          <Sparkles size={13} color="#FFD54A" strokeWidth={2.5} />
-          <Text style={s.heroChipText}>{vegMode ? 'PURE VEG' : "TODAY'S CRAVINGS"}</Text>
-        </View>
+        <RNAnimated.View
+          style={[
+            s.heroLogoWrap,
+            {
+              transform: [
+                { translateY: logoFloat.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) },
+                { scale: logoFloat.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] }) },
+              ],
+            },
+          ]}
+        >
+          <AppImage
+            src={getCachedSettings()?.logo?.url || DEFAULT_BRAND_LOGO}
+            fallback={DEFAULT_BRAND_LOGO}
+            contentFit="contain"
+            style={s.heroLogoImg}
+            accessibilityLabel={getCompanyName()}
+          />
+        </RNAnimated.View>
         <Text style={s.heroTitle}>{vegMode ? 'Pure veg,' : 'Cravings?'}</Text>
         <Text style={[s.heroTitle, s.heroTitleAccent]}>{vegMode ? 'purely delicious.' : 'Sorted in minutes.'}</Text>
         <RNAnimated.View style={{ opacity: fade, marginTop: sp(3) }}>
@@ -723,19 +753,22 @@ const useStyles = makeStyles(() => ({
   heroShade: { position: 'absolute', left: -sp(4), right: -sp(4), top: 0, bottom: -sp(5) },
   glowA: { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: alpha(colors.white, 0.07), top: -40, right: -70 },
   glowB: { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: alpha(colors.white, 0.05), bottom: -30, left: -50 },
-  heroChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: sp(3),
-    paddingVertical: 5,
-    borderRadius: 9999,
-    backgroundColor: alpha(colors.black, 0.18),
+  heroLogoWrap: {
+    backgroundColor: '#B0BEB0',
+    borderRadius: radius['2xl'],
+    paddingHorizontal: sp(5),
+    paddingVertical: sp(1.5),
     borderWidth: 1,
-    borderColor: alpha(colors.white, 0.18),
-    marginBottom: sp(3),
+    borderColor: alpha(colors.white, 0.4),
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: sp(1.5),
+    ...shadow.xl,
   },
-  heroChipText: { fontSize: 10, lineHeight: 13, fontWeight: '800', letterSpacing: 1.6, color: '#FFE08A' },
+  heroLogoImg: {
+    width: 185,
+    height: 68,
+  },
   heroTitle: { fontSize: 30, lineHeight: 36, fontWeight: '900', color: colors.white, textAlign: 'center', letterSpacing: -0.5 },
   heroTitleAccent: { color: '#FFE08A' },
   heroLine: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: alpha(colors.white, 0.88), textAlign: 'center' },

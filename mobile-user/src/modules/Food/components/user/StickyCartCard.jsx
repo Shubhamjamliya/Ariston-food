@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient"
 import { X, ChevronRight } from "lucide-react-native"
 import { Link } from "@/lib/router"
 import { AppImage, Text } from "@/native/ui"
-import { alpha, colors } from "@/theme"
+import { alpha, colors, useTheme } from "@/theme"
 import { useCart } from "@food/context/CartContext"
 import dishFallbackImage from "@food/assets/placeholders/dish_fallback.webp"
 import { emitStickyCartVisibility, isBottomNavVisible, subscribeBottomNavVisibility } from "@food/utils/bottomNavEvents"
@@ -176,6 +176,8 @@ export default function StickyCartCard({ active = true, scrollPath = "/food/user
     inputRange: [0, 0.45, 1],
     outputRange: [0, 0, 1],
   })
+  const t = useTheme()
+  const u = t.user || {}
   const leadItem = thumbnailItems[0] || null
 
   return (
@@ -187,7 +189,7 @@ export default function StickyCartCard({ active = true, scrollPath = "/food/user
       ]}
     >
       <Animated.View style={[styles.card, { width: cardWidth, height: cardHeight }]}>
-        <LinearGradient colors={["#991b1b", "#DC2626", "#991b1b"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[u.primaryDark || "#991b1b", u.accent || "#DC2626", u.primaryDark || "#991b1b"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
         {/* Soft top sheen */}
         <LinearGradient pointerEvents="none" colors={[alpha("#ffffff", 0.15), "transparent"]} style={styles.sheen} />
 

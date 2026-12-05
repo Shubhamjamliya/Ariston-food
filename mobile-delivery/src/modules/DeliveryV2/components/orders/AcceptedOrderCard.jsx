@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ChevronRight, Package } from 'lucide-react-native';
 import { Text } from '@/native/ui';
-import { alpha, colors, deliveryTheme, fonts } from '@/theme';
+import { alpha, colors, deliveryTheme, fonts, makeStyles, useTheme } from '@/theme';
 import {
   resolveOrderKey,
   mapDeliveryPhaseToTripStatus,
@@ -27,6 +27,9 @@ const phaseLabel = (order, session) => {
 };
 
 export default function AcceptedOrderCard({ order, focused = false, onSelect }) {
+  const styles = useStyles();
+  const { rider } = useTheme();
+  const rt = rider || deliveryTheme;
   const orderId = resolveOrderKey(order);
   const session = useDeliveryStore((state) =>
     orderId ? state.orderSessions[orderId] : null,
@@ -56,13 +59,15 @@ export default function AcceptedOrderCard({ order, focused = false, onSelect }) 
             <Text style={styles.earning}>{`Earning ₹${earning.toFixed(2)}`}</Text>
           </View>
         </View>
-        <ChevronRight size={20} color={focused ? deliveryTheme.primary : colors.gray[300]} />
+        <ChevronRight size={20} color={focused ? rt.primary : colors.gray[300]} />
       </View>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => {
+  const rt = t.rider || deliveryTheme;
+  return {
   card: {
     width: '100%',
     borderRadius: 16,
@@ -75,16 +80,17 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 10 },
   },
-  cardFocused: { borderColor: alpha(deliveryTheme.primary, 0.35), backgroundColor: '#e7effa' },
-  cardIdle: { borderColor: deliveryTheme.border, backgroundColor: colors.white },
+  cardFocused: { borderColor: alpha(rt.primary, 0.35), backgroundColor: rt.primarySoft },
+  cardIdle: { borderColor: rt.border, backgroundColor: colors.white },
   pressed: { transform: [{ scale: 0.98 }] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   left: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 },
-  icon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: deliveryTheme.primary },
+  icon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: rt.primary },
   texts: { flex: 1, minWidth: 0 },
   kicker: { fontSize: 10, lineHeight: 14, fontFamily: fonts.sora, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1, color: colors.gray[500] },
   name: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.gray[950] },
-  phase: { fontSize: 11, lineHeight: 16, fontWeight: '600', color: deliveryTheme.primary, marginTop: 2 },
+  phase: { fontSize: 11, lineHeight: 16, fontWeight: '600', color: rt.primary, marginTop: 2 },
   // text-emerald-600 -> delivery primary
-  earning: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: deliveryTheme.primary, marginTop: 2 },
+  earning: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: rt.primary, marginTop: 2 },
+};
 });

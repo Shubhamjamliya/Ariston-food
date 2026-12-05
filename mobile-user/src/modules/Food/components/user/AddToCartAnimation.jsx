@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient"
 import Svg, { Path } from "react-native-svg"
 import { useLocation, useNavigate } from "@/lib/router"
 import { AppImage, Text } from "@/native/ui"
-import { alpha, colors } from "@/theme"
+import { alpha, colors, useTheme } from "@/theme"
 import { useCart } from "@food/context/CartContext"
 import { useProfile } from "@food/context/ProfileContext"
 import { flyToCart, sourceToViewportPoint, isShownOnScreen, FLY_ARRIVE_MS } from "@food/utils/flyToCart"
@@ -141,9 +141,9 @@ export default function AddToCartAnimation({
         ref={linkRef}
         collapsable={false}
         onPress={() => navigate(cartLinkTo, { state: { from: location.pathname } })}
-        style={[styles.pill, pillStyle]}
+        style={[styles.pill, { borderColor: alpha(t.user?.accent || "#DC2626", 0.3), shadowColor: t.user?.accent || "#DC2626" }, pillStyle]}
       >
-        <LinearGradient colors={["#991b1b", "#DC2626", "#991b1b"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[StyleSheet.absoluteFill, { borderRadius: 9999 }]} />
+        <LinearGradient colors={[t.user?.primaryDark || "#991b1b", t.user?.accent || "#DC2626", t.user?.primaryDark || "#991b1b"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[StyleSheet.absoluteFill, { borderRadius: 9999 }]} />
         <View style={styles.thumbs}>
           {thumbnailItems.map((item, idx) => {
             const isFlying = Boolean(flyingId) && (String(item?.id) === flyingId || String(item?.itemId || "") === thumbBaseId(flyingId))

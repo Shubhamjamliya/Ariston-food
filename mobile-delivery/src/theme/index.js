@@ -5,7 +5,7 @@
 // Usage in a screen:
 //   const useStyles = makeStyles((t) => ({ card: { backgroundColor: t.dark ? colors.zinc[900] : colors.white, padding: sp(4) } }));
 //   const s = useStyles();  // re-created only when light/dark changes
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 // ------------------------------------------------------------------ colors (Tailwind default palette)
@@ -82,25 +82,95 @@ export const driverTheme = {
   chromeTo: '#4F8DF5',
 };
 
-// Food delivery partner app (web: modules/DeliveryV2/deliveryTheme.css, `.delivery-v2-theme`, light only). The CSS
-// recolours many Tailwind classes inside the delivery screens: see mobile-delivery/CONVERSION_GUIDE.md section 7.
-export const deliveryTheme = {
-  primary: '#15498B', // --dv-primary
-  primaryStrong: '#000000', // --dv-primary-strong
-  primarySoft: '#E7EFFA', // --dv-primary-soft
-  accent: '#000000',
-  surface: '#FFFFFF',
-  bg: '#EEF3FB', // --dv-bg
-  pageFrom: '#F7FAFF', // page background linear-gradient(180deg, #f7faff, #edf2fb)
+export const APP_THEME_CONFIG_EVENT = 'ariston:rider-theme-config';
+
+const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const SETTINGS_STORAGE_KEY = 'foodie_business_settings';
+
+export const DEFAULT_RIDER_THEME = Object.freeze({
+  presetId: 'ariston_navy',
+  primary: '#15498B',
+  primaryStrong: '#000000',
+  primarySoft: '#E7EFFA',
+  bg: '#EEF3FB',
+  pageFrom: '#F7FAFF',
   pageTo: '#EDF2FB',
-  text: '#0F1724',
-  muted: '#4F5F77',
-  border: '#D1DCEB',
-  primaryBorder: '#C3D0E1', // color-mix(primary 28%, #fff)
-  inputBorder: '#E8DEE7',
-  headerFrom: '#15498B', // bg-[#121212] -> linear-gradient(160deg, #15498b 0%, #000000 100%)
-  headerTo: '#000000',
+});
+
+const normalizeHex = (value, fallback) => {
+  const raw = String(value || '').trim();
+  if (!HEX_COLOR_REGEX.test(raw)) return fallback;
+  if (raw.length === 4) {
+    const [, r, g, b] = raw;
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return raw.toUpperCase();
 };
+
+const mixHex = (hexA, hexB, weightB = 0.5) => {
+  const cleanA = normalizeHex(hexA, '#000000').slice(1);
+  const cleanB = normalizeHex(hexB, '#FFFFFF').slice(1);
+  const a = parseInt(cleanA, 16);
+  const b = parseInt(cleanB, 16);
+  const ar = (a >> 16) & 255;
+  const ag = (a >> 8) & 255;
+  const ab = a & 255;
+  const br = (b >> 16) & 255;
+  const bg = (b >> 8) & 255;
+  const bb = b & 255;
+  const w = Math.max(0, Math.min(1, weightB));
+  const ch = (x, y) => Math.max(0, Math.min(255, Math.round(x * (1 - w) + y * w))).toString(16).padStart(2, '0');
+  return `#${ch(ar, br)}${ch(ag, bg)}${ch(ab, bb)}`.toUpperCase();
+};
+
+export function normalizeRiderTheme(raw = {}) {
+  const primary = normalizeHex(raw?.primary, DEFAULT_RIDER_THEME.primary);
+  const primaryStrong = normalizeHex(raw?.primaryStrong, DEFAULT_RIDER_THEME.primaryStrong);
+  const primarySoft = normalizeHex(raw?.primarySoft, DEFAULT_RIDER_THEME.primarySoft);
+  const bg = normalizeHex(raw?.bg, DEFAULT_RIDER_THEME.bg);
+  const pageFrom = normalizeHex(raw?.pageFrom, DEFAULT_RIDER_THEME.pageFrom);
+  const pageTo = normalizeHex(raw?.pageTo, DEFAULT_RIDER_THEME.pageTo);
+
+  return {
+    presetId: String(raw?.presetId || DEFAULT_RIDER_THEME.presetId).trim() || DEFAULT_RIDER_THEME.presetId,
+    primary,
+    primaryStrong,
+    primarySoft,
+    accent: primaryStrong,
+    surface: '#FFFFFF',
+    bg,
+    pageFrom,
+    pageTo,
+    text: '#0F1724',
+    muted: '#4F5F77',
+    border: mixHex(primary, '#FFFFFF', 0.8),
+    primaryBorder: mixHex(primary, '#FFFFFF', 0.72),
+    inputBorder: '#E8DEE7',
+    headerFrom: primary,
+    headerTo: primaryStrong,
+  };
+}
+
+// Food delivery partner app (web: modules/DeliveryV2/deliveryTheme.css, `.delivery-v2-theme`, light only).
+export const deliveryTheme = normalizeRiderTheme(DEFAULT_RIDER_THEME);
+
+export function readRiderAppTheme() {
+  try {
+    const raw = globalThis.localStorage?.getItem(SETTINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.appThemes?.rider) return normalizeRiderTheme(parsed.appThemes.rider);
+    }
+  } catch {}
+  return normalizeRiderTheme(DEFAULT_RIDER_THEME);
+}
+
+export function syncRiderThemeFromSettings(settings) {
+  const next = normalizeRiderTheme(settings?.appThemes?.rider || readRiderAppTheme());
+  Object.assign(deliveryTheme, next);
+  globalThis.dispatchEvent?.(new CustomEvent(APP_THEME_CONFIG_EVENT, { detail: { rider: next } }));
+  return next;
+}
 
 // ------------------------------------------------------------------ scales (Tailwind)
 /** Tailwind spacing: sp(4) === 16 (p-4, gap-4, mt-4 ...). Accepts halves: sp(2.5) === 10. */
@@ -152,11 +222,14 @@ export const DEFAULT_FONT = fonts.poppins; // body font of global.css (Taxi scre
 // ------------------------------------------------------------------ light / dark
 export const USER_THEME_KEY = 'userTheme';
 export const THEME_CHANGE_EVENT = 'ariston:theme-change';
-const buildTheme = (scheme) => {
+const buildTheme = (scheme, rider = readRiderAppTheme()) => {
   const dark = scheme === 'dark';
   return {
     scheme,
     dark,
+    rider,
+    deliveryTheme: rider,
+    themeRevision: `${rider.primary}|${rider.primaryStrong}|${rider.primarySoft}|${rider.bg}|${rider.pageFrom}|${rider.pageTo}`,
     // the user app's page background (light: white, dark: the web's #0b0b0b) and the usual text colors
     bg: dark ? brand.bootBgDark : colors.white,
     card: dark ? '#141414' : colors.white,
@@ -172,23 +245,47 @@ const LIGHT = buildTheme('light');
 
 /**
  * The driver / owner / bus portal is light only on the web (TaxiApp MainLayout: "driver-app-root light", kept outside
- * the customer's user-app-theme), so the Captain app always uses the light theme, whatever a shared "userTheme" says.
+ * the customer's user-app-theme), so the Captain app always uses the light theme with dynamic Admin Rider brand colors.
  */
 export function ThemeProvider({ children }) {
-  return <ThemeContext.Provider value={LIGHT}>{children}</ThemeContext.Provider>;
+  const [rider, setRider] = useState(() => {
+    const current = readRiderAppTheme();
+    Object.assign(deliveryTheme, current);
+    return current;
+  });
+
+  useEffect(() => {
+    const sync = (detail) => {
+      const next = normalizeRiderTheme(detail?.rider || readRiderAppTheme());
+      Object.assign(deliveryTheme, next);
+      setRider(next);
+    };
+    const onConfigChange = (e) => sync(e?.detail);
+    sync();
+    globalThis.addEventListener?.(APP_THEME_CONFIG_EVENT, onConfigChange);
+    return () => {
+      globalThis.removeEventListener?.(APP_THEME_CONFIG_EVENT, onConfigChange);
+    };
+  }, []);
+
+  const value = useMemo(() => buildTheme('light', rider), [rider]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 export function ForceLight({ children }) {
-  return <ThemeContext.Provider value={LIGHT}>{children}</ThemeContext.Provider>;
+  const live = useContext(ThemeContext);
+  const value = useMemo(() => buildTheme('light', live?.rider || readRiderAppTheme()), [live?.rider]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export const useTheme = () => useContext(ThemeContext);
 
-/** makeStyles((t) => ({...})) -> hook returning StyleSheet styles for the current light/dark theme. */
+/** makeStyles((t) => ({...})) -> hook returning StyleSheet styles for the current theme revision. */
 export function makeStyles(factory) {
   const cache = new Map();
   return function useStyles() {
     const t = useTheme();
-    if (!cache.has(t.scheme)) cache.set(t.scheme, StyleSheet.create(factory(t)));
-    return cache.get(t.scheme);
+    const key = `${t.scheme}|${t.themeRevision}`;
+    if (!cache.has(key)) cache.set(key, StyleSheet.create(factory(t)));
+    return cache.get(key);
   };
 }

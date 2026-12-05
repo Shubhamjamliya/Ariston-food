@@ -9,6 +9,7 @@ import VoiceSearchOverlay from "@food/components/user/VoiceSearchOverlay";
 import { useVoiceSearch } from "@food/hooks/useVoiceSearch";
 import { isModuleAuthenticated } from "@food/utils/auth";
 import { openLocationPromptIfNeeded } from "@food/components/user/LocationPrompt";
+import BrandBannerLogo from "@food/components/user/home/BrandBannerLogo";
 
 // Images for banner - exactly as in FestBanner.jsx
 const bannerImages = {
@@ -251,9 +252,9 @@ export default function HomeHeader({
                 className="h-9 w-9 relative flex items-center justify-center rounded-full border-[1.5px] border-white shadow-none cursor-pointer active:scale-95 transition-all overflow-hidden transform-gpu translate-z-0"
               >
                 <Avatar className="h-full w-full bg-[#FFF5E6]">
-                  <AvatarImage 
-                    src={userProfile?.profileImage || "/images/profile-avatar.webp"} 
-                    alt="Profile" 
+                  <AvatarImage
+                    src={userProfile?.profileImage || "/images/profile-avatar.webp"}
+                    alt="Profile"
                     className="object-cover"
                   />
                   <AvatarFallback className="bg-[#FFF5E6] text-[20px] font-black text-[#DC2626] leading-none tracking-tighter antialiased">
@@ -302,7 +303,7 @@ export default function HomeHeader({
             </div>
           </div>
 
-          <VoiceSearchOverlay 
+          <VoiceSearchOverlay
             isOpen={isVoiceOverlayOpen}
             onClose={() => {
               voiceSearch.stopListening();
@@ -339,59 +340,46 @@ export default function HomeHeader({
 
         {/* Integrated FestBanner Content */}
         {showBanner && (
-          <div className="relative w-full h-[270px] sm:h-[300px] flex flex-col items-center justify-center text-center space-y-3.5 mb-1 pt-6">
+          <div className="relative w-full h-[270px] sm:h-[300px] flex flex-col items-center justify-center text-center space-y-3 mb-1 pt-3">
             {!hideFoodImages && (
               <>
-            <motion.div
-              key={vegMode ? 'veg-title' : 'nonveg-title'}
-              className="mt-3.5"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", damping: 10, stiffness: 100 }}
-            >
-              <h2
-                className="text-4xl sm:text-5xl font-black text-[#fff200] italic uppercase leading-none drop-shadow-md"
-                style={{ WebkitTextStroke: '1px #5a0000' }}
-              >
-                {vegMode ? 'VEGGIE DELIGHT' : 'FLAVOUR FEST'}
-              </h2>
-            </motion.div>
+            <BrandBannerLogo />
 
-            <div
-              className="relative flex items-center gap-3 px-6 py-1.5 bg-white/10 backdrop-blur-md rounded-full border border-white/20 shadow-xl group"
-            >
-              <div className="relative">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex gap-0.5">
-                  <div className="w-0.5 h-2 bg-[#fff200] rotate-[-20deg] rounded-full" />
-                  <div className="w-0.5 h-2.5 bg-[#fff200] rounded-full" />
-                  <div className="w-0.5 h-2 bg-[#fff200] rotate-[20deg] rounded-full" />
+                <div
+                  className="relative flex items-center gap-3 px-6 py-1.5 bg-white/10 backdrop-blur-md rounded-full border border-white/20 shadow-xl group"
+                >
+                  <div className="relative">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex gap-0.5">
+                      <div className="w-0.5 h-2 bg-[#fff200] rotate-[-20deg] rounded-full" />
+                      <div className="w-0.5 h-2.5 bg-[#fff200] rounded-full" />
+                      <div className="w-0.5 h-2 bg-[#fff200] rotate-[20deg] rounded-full" />
+                    </div>
+                    <Utensils className="h-6 w-6 text-[#fff200]" />
+                  </div>
+
+                  <div className="relative px-2">
+                    <svg className="absolute -top-1.5 left-0 w-full h-1.5" viewBox="0 0 100 10" preserveAspectRatio="none">
+                      <path d="M0 5 Q 25 0, 50 5 T 100 5" fill="none" stroke="#fff200" strokeWidth="2" opacity="0.6" />
+                    </svg>
+                    <span className="text-base sm:text-lg font-bold italic text-white leading-none whitespace-nowrap drop-shadow-md">
+                      {vegMode ? 'Pure Veg Magic!' : 'Good Food, Great Mood!'}
+                    </span>
+                    <svg className="absolute -bottom-1.5 left-0 w-full h-1.5" viewBox="0 0 100 10" preserveAspectRatio="none">
+                      <path d="M0 5 Q 25 10, 50 5 T 100 5" fill="none" stroke="#fff200" strokeWidth="2" opacity="0.6" />
+                    </svg>
+                  </div>
+
+                  <div className="relative">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex gap-0.5">
+                      <div className="w-0.5 h-2 bg-[#fff200] rotate-[-20deg] rounded-full" />
+                      <div className="w-0.5 h-2.5 bg-[#fff200] rounded-full" />
+                      <div className="w-0.5 h-2 bg-white rotate-[20deg] rounded-full" />
+                    </div>
+                    <Soup className="h-7 w-7 text-[#fff200]" />
+                  </div>
                 </div>
-                <Utensils className="h-6 w-6 text-[#fff200]" />
-              </div>
 
-              <div className="relative px-2">
-                <svg className="absolute -top-1.5 left-0 w-full h-1.5" viewBox="0 0 100 10" preserveAspectRatio="none">
-                  <path d="M0 5 Q 25 0, 50 5 T 100 5" fill="none" stroke="#fff200" strokeWidth="2" opacity="0.6" />
-                </svg>
-                <span className="text-base sm:text-lg font-bold italic text-white leading-none whitespace-nowrap drop-shadow-md">
-                  {vegMode ? 'Pure Veg Magic!' : 'Good Food, Great Mood!'}
-                </span>
-                <svg className="absolute -bottom-1.5 left-0 w-full h-1.5" viewBox="0 0 100 10" preserveAspectRatio="none">
-                  <path d="M0 5 Q 25 10, 50 5 T 100 5" fill="none" stroke="#fff200" strokeWidth="2" opacity="0.6" />
-                </svg>
-              </div>
-
-              <div className="relative">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex gap-0.5">
-                  <div className="w-0.5 h-2 bg-[#fff200] rotate-[-20deg] rounded-full" />
-                  <div className="w-0.5 h-2.5 bg-[#fff200] rounded-full" />
-                  <div className="w-0.5 h-2 bg-white rotate-[20deg] rounded-full" />
-                </div>
-                <Soup className="h-7 w-7 text-[#fff200]" />
-              </div>
-            </div>
-
-            <div className="flex items-end justify-center gap-5 sm:gap-8 pt-4 relative w-full mb-1">
+            <div className="flex items-end justify-center gap-5 sm:gap-8 pt-2.5 relative w-full mb-1">
                 {/* Keep entire pool mounted once so rotate never re-downloads */}
                 <div
                   aria-hidden
@@ -402,90 +390,90 @@ export default function HomeHeader({
                   ))}
                 </div>
 
-                <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 w-56 h-12 blur-[45px] rounded-full transition-colors duration-700 ${vegMode ? 'bg-emerald-500/40' : 'bg-yellow-400/40'}`} />
+                  <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 w-56 h-12 blur-[45px] rounded-full transition-colors duration-700 ${vegMode ? 'bg-emerald-500/40' : 'bg-yellow-400/40'}`} />
 
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.div
-                    key={`img-left-${vegMode}-${imgIndex}`}
-                    className="w-16 h-16 sm:w-20 sm:h-20 z-10"
-                    initial={{ x: -100, opacity: 0, rotate: -45, scale: 0.5 }}
-                    animate={{
-                      x: 0,
-                      opacity: 1,
-                      rotate: -15,
-                      scale: 1,
-                      y: [0, -12, 0]
-                    }}
-                    exit={{ x: -100, opacity: 0, rotate: -45, scale: 0.5 }}
-                    transition={{
-                      y: { duration: 3.5, repeat: Infinity, ease: "easeInOut" },
-                      default: { duration: 0.8, type: "spring", damping: 15 }
-                    }}
-                  >
-                    <img
-                      src={displayImages[0]}
-                      alt="food"
-                      decoding="async"
-                      loading="eager"
-                      className="w-full h-full object-cover rounded-2xl border-[3px] border-white shadow-2xl rotate-12"
-                    />
-                  </motion.div>
-
-                  <motion.div
-                    key={`img-center-${vegMode}-${imgIndex}`}
-                    className="w-24 h-24 sm:w-32 sm:h-32 z-30 -mb-2"
-                    initial={{ y: 100, opacity: 0, scale: 0.5 }}
-                    animate={{
-                      y: 0,
-                      opacity: 1,
-                      scale: 1,
-                      rotate: [0, 5, -5, 0]
-                    }}
-                    exit={{ y: 50, opacity: 0, scale: 0.5 }}
-                    transition={{
-                      rotate: { duration: 6, repeat: Infinity, ease: "easeInOut" },
-                      default: { duration: 0.8, type: "spring", damping: 12, stiffness: 100 }
-                    }}
-                  >
-                    <div className="relative h-full w-full">
-                      <div className={`absolute -inset-2.5 blur-3xl rounded-full animate-pulse transition-colors duration-700 ${vegMode ? 'bg-white/40' : 'bg-yellow-400/40'}`} />
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.div
+                      key={`img-left-${vegMode}-${imgIndex}`}
+                      className="w-16 h-16 sm:w-20 sm:h-20 z-10"
+                      initial={{ x: -100, opacity: 0, rotate: -45, scale: 0.5 }}
+                      animate={{
+                        x: 0,
+                        opacity: 1,
+                        rotate: -15,
+                        scale: 1,
+                        y: [0, -12, 0]
+                      }}
+                      exit={{ x: -100, opacity: 0, rotate: -45, scale: 0.5 }}
+                      transition={{
+                        y: { duration: 3.5, repeat: Infinity, ease: "easeInOut" },
+                        default: { duration: 0.8, type: "spring", damping: 15 }
+                      }}
+                    >
                       <img
-                        src={displayImages[1]}
+                        src={displayImages[0]}
                         alt="food"
                         decoding="async"
                         loading="eager"
-                        className="relative w-full h-full object-cover rounded-[2.5rem] border-[4px] border-white shadow-[0_22px_55px_rgba(0,0,0,0.4)]"
+                        className="w-full h-full object-cover rounded-2xl border-[3px] border-white shadow-2xl rotate-12"
                       />
-                    </div>
-                  </motion.div>
+                    </motion.div>
 
-                  <motion.div
-                    key={`img-right-${vegMode}-${imgIndex}`}
-                    className="w-16 h-16 sm:w-20 sm:h-20 z-10"
-                    initial={{ x: 100, opacity: 0, rotate: 45, scale: 0.5 }}
-                    animate={{
-                      x: 0,
-                      opacity: 1,
-                      rotate: 15,
-                      scale: 1,
-                      y: [0, -12, 0]
-                    }}
-                    exit={{ x: 100, opacity: 0, rotate: 45, scale: 0.5 }}
-                    transition={{
-                      y: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: 0.4 },
-                      default: { duration: 0.8, type: "spring", damping: 15 }
-                    }}
-                  >
-                    <img
-                      src={displayImages[2]}
-                      alt="food"
-                      decoding="async"
-                      loading="eager"
-                      className="w-full h-full object-cover rounded-2xl border-[3px] border-white shadow-2xl -rotate-12 bg-white"
-                    />
-                  </motion.div>
-                </AnimatePresence>
-              </div>
+                    <motion.div
+                      key={`img-center-${vegMode}-${imgIndex}`}
+                      className="w-24 h-24 sm:w-32 sm:h-32 z-30 -mb-2"
+                      initial={{ y: 100, opacity: 0, scale: 0.5 }}
+                      animate={{
+                        y: 0,
+                        opacity: 1,
+                        scale: 1,
+                        rotate: [0, 5, -5, 0]
+                      }}
+                      exit={{ y: 50, opacity: 0, scale: 0.5 }}
+                      transition={{
+                        rotate: { duration: 6, repeat: Infinity, ease: "easeInOut" },
+                        default: { duration: 0.8, type: "spring", damping: 12, stiffness: 100 }
+                      }}
+                    >
+                      <div className="relative h-full w-full">
+                        <div className={`absolute -inset-2.5 blur-3xl rounded-full animate-pulse transition-colors duration-700 ${vegMode ? 'bg-white/40' : 'bg-yellow-400/40'}`} />
+                        <img
+                          src={displayImages[1]}
+                          alt="food"
+                          decoding="async"
+                          loading="eager"
+                          className="relative w-full h-full object-cover rounded-[2.5rem] border-[4px] border-white shadow-[0_22px_55px_rgba(0,0,0,0.4)]"
+                        />
+                      </div>
+                    </motion.div>
+
+                    <motion.div
+                      key={`img-right-${vegMode}-${imgIndex}`}
+                      className="w-16 h-16 sm:w-20 sm:h-20 z-10"
+                      initial={{ x: 100, opacity: 0, rotate: 45, scale: 0.5 }}
+                      animate={{
+                        x: 0,
+                        opacity: 1,
+                        rotate: 15,
+                        scale: 1,
+                        y: [0, -12, 0]
+                      }}
+                      exit={{ x: 100, opacity: 0, rotate: 45, scale: 0.5 }}
+                      transition={{
+                        y: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: 0.4 },
+                        default: { duration: 0.8, type: "spring", damping: 15 }
+                      }}
+                    >
+                      <img
+                        src={displayImages[2]}
+                        alt="food"
+                        decoding="async"
+                        loading="eager"
+                        className="w-full h-full object-cover rounded-2xl border-[3px] border-white shadow-2xl -rotate-12 bg-white"
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
               </>
             )}
           </div>

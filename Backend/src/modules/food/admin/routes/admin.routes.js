@@ -215,6 +215,8 @@ router.patch('/business-settings', upload.fields([
     { name: 'favicon', maxCount: 1 }
 ]), businessSettingsController.updateBusinessSettings);
 router.patch('/business-settings/platform-mode', businessSettingsController.updatePlatformModeController);
+router.get('/business-settings/themes', businessSettingsController.getAppThemesController);
+router.patch('/business-settings/themes', businessSettingsController.updateAppThemesController);
 
 // ----- Login Page Images (user / restaurant / delivery) -----
 router.get('/login-pages/:appType/images', listLoginPageImagesController);

@@ -43,6 +43,19 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #e2e8f0;
   --sidebar-ring: #B80B3D;
+
+  /* Dynamic Admin-Controlled App Theme Defaults */
+  --user-primary: #D91F3A;
+  --user-primary-dark: #991B1B;
+  --user-accent: #DC2626;
+  --user-accent-light: #FF4D4D;
+  --user-soft-bg: #FFF5F5;
+  --user-accent-10: rgba(220, 38, 38, 0.1);
+  --user-accent-15: rgba(220, 38, 38, 0.15);
+  --user-accent-20: rgba(220, 38, 38, 0.2);
+  --user-accent-30: rgba(220, 38, 38, 0.3);
+  --user-accent-50: rgba(220, 38, 38, 0.5);
+  --user-accent-95: rgba(220, 38, 38, 0.95);
 }
 
 @theme inline {
@@ -269,4 +282,186 @@
   border: none !important;
   box-shadow: none !important;
   min-height: 0 !important;
+}
+
+/* ==========================================================================
+   Dynamic User App Theme (Controlled from Admin -> Theme Settings)
+   Scoped to .user-app-theme so Admin, Restaurant, and Rider portals stay isolated.
+   ========================================================================== */
+.user-app-theme {
+  --primary: var(--user-accent, #DC2626);
+  --ring: var(--user-accent, #DC2626);
+  --accent-foreground: var(--user-accent, #DC2626);
+  --color-primary-orange: var(--user-accent, #DC2626);
+}
+
+.user-app-theme .home-red-banner-bg {
+  background-color: var(--user-primary, #D91F3A) !important;
+}
+
+.user-app-theme .bg-\[\#D91F3A\] {
+  background-color: var(--user-primary, #D91F3A) !important;
+}
+
+.dark .user-app-theme .dark\:bg-\[\#0a0a0a\].bg-\[\#D91F3A\] {
+  background-color: #0a0a0a !important;
+}
+
+.user-app-theme .bg-\[\#DC2626\],
+.user-app-theme .bg-\[\#E23744\],
+.user-app-theme .bg-\[\#CB202D\],
+.user-app-theme .bg-\[\#ef4f5f\],
+.dark .user-app-theme .dark\:bg-\[\#DC2626\] {
+  background-color: var(--user-accent, #DC2626) !important;
+}
+
+.user-app-theme .bg-\[\#991B1B\],
+.user-app-theme .hover\:bg-\[\#991B1B\]:hover,
+.user-app-theme .active\:bg-\[\#CB202D\]:active {
+  background-color: var(--user-primary-dark, #991B1B) !important;
+}
+
+.user-app-theme .bg-\[\#FFF5F5\],
+.user-app-theme .bg-\[\#fdfafc\],
+.user-app-theme .hover\:bg-\[\#FFF5F5\]:hover,
+.user-app-theme .hover\:bg-\[\#fdfafc\]:hover {
+  background-color: var(--user-soft-bg, #FFF5F5) !important;
+}
+
+.user-app-theme .bg-\[\#DC2626\]\/5,
+.user-app-theme .bg-\[\#CB202D\]\/5,
+.user-app-theme .hover\:bg-\[\#DC2626\]\/5:hover,
+.dark .user-app-theme .dark\:bg-\[\#DC2626\]\/5 {
+  background-color: var(--user-accent-10) !important;
+}
+
+.user-app-theme .bg-\[\#DC2626\]\/10,
+.user-app-theme .bg-\[\#E23744\]\/10,
+.user-app-theme .hover\:bg-\[\#DC2626\]\/10:hover,
+.dark .user-app-theme .dark\:bg-\[\#DC2626\]\/10,
+.dark .user-app-theme .dark\:bg-\[\#DC2626\]\/15 {
+  background-color: var(--user-accent-15) !important;
+}
+
+.user-app-theme .bg-\[\#DC2626\]\/20,
+.user-app-theme .hover\:bg-\[\#DC2626\]\/20:hover,
+.dark .user-app-theme .dark\:bg-\[\#DC2626\]\/20 {
+  background-color: var(--user-accent-20) !important;
+}
+
+.user-app-theme .bg-\[\#DC2626\]\/95 {
+  background-color: var(--user-accent-95) !important;
+}
+
+.user-app-theme .text-\[\#DC2626\],
+.user-app-theme .text-\[\#E23744\],
+.user-app-theme .text-\[\#CB202D\],
+.user-app-theme .text-\[\#ef4f5f\],
+.user-app-theme .hover\:text-\[\#DC2626\]:hover,
+.user-app-theme .group:hover .group-hover\:text-\[\#DC2626\],
+.dark .user-app-theme .dark\:text-\[\#DC2626\],
+.dark .user-app-theme .dark\:text-\[\#DC2626\]\/80,
+.dark .user-app-theme .dark\:prose-a\:text-\[\#DC2626\] a {
+  color: var(--user-accent, #DC2626) !important;
+}
+
+.user-app-theme .text-\[\#991B1B\],
+.user-app-theme .hover\:text-\[\#991B1B\]:hover {
+  color: var(--user-primary-dark, #991B1B) !important;
+}
+
+.user-app-theme .fill-\[\#DC2626\],
+.dark .user-app-theme .dark\:fill-\[\#DC2626\] {
+  fill: var(--user-accent, #DC2626) !important;
+}
+
+.user-app-theme .border-\[\#DC2626\],
+.user-app-theme .border-\[\#E23744\],
+.user-app-theme .hover\:border-\[\#DC2626\]:hover,
+.dark .user-app-theme .dark\:border-\[\#DC2626\] {
+  border-color: var(--user-accent, #DC2626) !important;
+}
+
+.user-app-theme .border-\[\#991B1B\] {
+  border-color: var(--user-primary-dark, #991B1B) !important;
+}
+
+.user-app-theme .border-\[\#DC2626\]\/10,
+.user-app-theme .border-\[\#DC2626\]\/20,
+.user-app-theme .border-\[\#CB202D\]\/20,
+.user-app-theme .hover\:border-\[\#DC2626\]\/15:hover,
+.user-app-theme .hover\:border-\[\#DC2626\]\/20:hover,
+.dark .user-app-theme .dark\:border-\[\#DC2626\]\/20 {
+  border-color: var(--user-accent-20) !important;
+}
+
+.user-app-theme .border-\[\#DC2626\]\/25,
+.user-app-theme .border-\[\#DC2626\]\/30,
+.user-app-theme .border-\[\#DC2626\]\/40,
+.user-app-theme .border-\[\#DC2626\]\/50,
+.user-app-theme .hover\:border-\[\#DC2626\]\/30:hover,
+.user-app-theme .hover\:border-\[\#DC2626\]\/40:hover,
+.user-app-theme .hover\:border-\[\#DC2626\]\/50:hover,
+.dark .user-app-theme .dark\:border-\[\#DC2626\]\/30,
+.dark .user-app-theme .dark\:border-\[\#DC2626\]\/40,
+.dark .user-app-theme .dark\:border-\[\#DC2626\]\/50 {
+  border-color: var(--user-accent-30) !important;
+}
+
+.user-app-theme .ring-\[\#DC2626\],
+.user-app-theme .ring-\[\#B80B3D\],
+.user-app-theme .focus-within\:ring-\[\#DC2626\]:focus-within {
+  --tw-ring-color: var(--user-accent, #DC2626) !important;
+}
+
+.user-app-theme .ring-\[\#DC2626\]\/20,
+.user-app-theme .hover\:ring-\[\#DC2626\]\/20:hover,
+.user-app-theme .group:hover .group-hover\:ring-\[\#DC2626\]\/20 {
+  --tw-ring-color: var(--user-accent-20) !important;
+}
+
+.user-app-theme .from-\[\#DC2626\],
+.user-app-theme .from-\[\#B80B3D\] {
+  --tw-gradient-from: var(--user-accent, #DC2626) !important;
+}
+
+.user-app-theme .from-\[\#FF4D4D\] {
+  --tw-gradient-from: var(--user-accent-light, #FF4D4D) !important;
+}
+
+.user-app-theme .from-\[\#991b1b\],
+.user-app-theme .hover\:from-\[\#991B1B\]:hover {
+  --tw-gradient-from: var(--user-primary-dark, #991B1B) !important;
+}
+
+.user-app-theme .via-\[\#DC2626\],
+.user-app-theme .hover\:via-\[\#DC2626\]:hover {
+  --tw-gradient-via: var(--user-accent, #DC2626) !important;
+}
+
+.user-app-theme .to-\[\#991B1B\],
+.user-app-theme .to-\[\#991b1b\],
+.user-app-theme .hover\:to-\[\#991b1b\]:hover,
+.user-app-theme .to-\[\#B80B3D\],
+.user-app-theme .to-\[\#CB202D\] {
+  --tw-gradient-to: var(--user-primary-dark, #991B1B) !important;
+}
+
+.user-app-theme .to-\[\#DC2626\] {
+  --tw-gradient-to: var(--user-accent, #DC2626) !important;
+}
+
+.user-app-theme .from-\[\#DC2626\]\/10,
+.user-app-theme .from-\[\#DC2626\]\/5,
+.user-app-theme .to-\[\#DC2626\]\/10 {
+  --tw-gradient-from: var(--user-accent-10) !important;
+  --tw-gradient-to: var(--user-accent-10) !important;
+}
+
+.user-app-theme .shadow-\[\#DC2626\]\/20,
+.user-app-theme .shadow-\[\#DC2626\]\/25,
+.user-app-theme .shadow-\[\#DC2626\]\/30,
+.user-app-theme .shadow-\[\#B80B3D\]\/20,
+.user-app-theme .hover\:shadow-\[\#DC2626\]\/20:hover {
+  --tw-shadow-color: var(--user-accent-30) !important;
 }

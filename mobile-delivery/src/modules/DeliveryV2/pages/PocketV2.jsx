@@ -14,7 +14,7 @@ import { showUserFacingApiError } from '@/shared/utils/apiError';
 import { initRazorpayPayment } from "@food/utils/razorpay";
 import { getCompanyNameAsync } from "@food/utils/businessSettings";
 import { Sheet, Skeleton, Text, TextInput, useBottomNavSpace } from '@/native/ui';
-import { alpha, colors, fonts, shadow } from '@/theme';
+import { alpha, colors, deliveryTheme, fonts, makeStyles, shadow, useTheme } from '@/theme';
 import { useDeliveryTabActive } from '../deliveryTabPages';
 
 const PRIMARY = '#15498B'; // bg-[#ff8100], text-[#ff8100], text-blue-600, bg-green-500 ... (deliveryTheme.css)
@@ -60,6 +60,7 @@ function ProgressRing({ progress, color }) {
 
 // animate-pulse
 function PulseDot() {
+  const styles = useStyles();
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -82,6 +83,12 @@ function PulseDot() {
  * the tab becomes the one on screen (old data stays visible while it reloads).
  */
 export const PocketV2 = () => {
+  const styles = useStyles();
+  const { rider } = useTheme();
+  const rt = rider || deliveryTheme;
+  const PRIMARY = rt.primary;
+  const PRIMARY_SOFT = rt.primarySoft;
+  const PRIMARY_BORDER = rt.primaryBorder;
   const tabScrollRef = useRef(null);
   useTabScrollTop(tabScrollRef);
   const navigate = useNavigate();
@@ -709,25 +716,32 @@ export const PocketV2 = () => {
 
 export default PocketV2;
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: SOFT_BG },
-  bankBanner: { backgroundColor: SOFT_BG, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: alpha(colors.yellow[500], 0.2) },
+const useStyles = makeStyles((t) => {
+  const rt = t.rider || deliveryTheme;
+  const themePrimary = rt.primary;
+  const themeSoft = rt.primarySoft;
+  const themeBorder = rt.primaryBorder;
+  const softBg = rt.bg;
+  const cardBorder = rt.border;
+  return {
+  root: { flex: 1, backgroundColor: softBg },
+  bankBanner: { backgroundColor: softBg, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: alpha(colors.yellow[500], 0.2) },
   bankIcon: { width: 48, height: 48, backgroundColor: colors.black, borderRadius: 10, alignItems: 'center', justifyContent: 'center', ...shadow.lg },
   bankTitle: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.black, marginBottom: 2 },
   bankText: { fontSize: 12, lineHeight: 16, color: alpha(colors.black, 0.8), fontWeight: '500' },
-  bankBtn: { backgroundColor: SOFT_BG, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, ...shadow.sm },
+  bankBtn: { backgroundColor: softBg, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, ...shadow.sm },
   bankBtnText: { color: colors.black, fontWeight: '700', fontSize: 12, lineHeight: 16 },
   inner: { paddingHorizontal: 16, paddingVertical: 24, backgroundColor: colors.gray[100] },
   earningsCard: { backgroundColor: colors.white, borderRadius: 14, padding: 17.6, borderWidth: 1, borderColor: colors.gray[100], alignItems: 'center', marginBottom: 20, ...shadow.sm },
   earningsLabel: { color: colors.gray[500], fontSize: 11, lineHeight: 16, fontWeight: '700', letterSpacing: 1.1, marginBottom: 8, textAlign: 'center' },
   earningsValueBox: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   earningsValue: { fontFamily: fonts.sora, fontSize: 36, lineHeight: 40, fontWeight: '900', color: colors.black, letterSpacing: -1.8 },
-  offerCard: { backgroundColor: colors.white, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: CARD_BORDER, marginBottom: 24, ...RX },
+  offerCard: { backgroundColor: colors.white, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: cardBorder, marginBottom: 24, ...RX },
   offerHead: { backgroundColor: colors.black, padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   offerTitle: { fontFamily: fonts.sora, fontSize: 18, lineHeight: 18, fontWeight: '900', color: colors.white, marginBottom: 4 },
   offerValid: { fontSize: 10, lineHeight: 14, fontWeight: '700', color: colors.gray[400], letterSpacing: 1 },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: PRIMARY },
-  liveText: { fontSize: 10, lineHeight: 14, fontWeight: '700', color: PRIMARY },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: themePrimary },
+  liveText: { fontSize: 10, lineHeight: 14, fontWeight: '700', color: themePrimary },
   targetBox: { backgroundColor: alpha(colors.white, 0.1), paddingHorizontal: 16, paddingVertical: 8, borderRadius: 14, alignItems: 'center', borderWidth: 1, borderColor: alpha(colors.white, 0.05) },
   targetAmount: { fontFamily: fonts.sora, fontSize: 18, lineHeight: 18, fontWeight: '900', color: colors.white, marginBottom: 2 },
   targetOrders: { fontSize: 9, lineHeight: 12, fontWeight: '700', color: colors.gray[400] },
@@ -738,7 +752,7 @@ const styles = StyleSheet.create({
   ringSub: { fontSize: 9, lineHeight: 12, fontWeight: '700', color: colors.gray[400], marginTop: 2 },
   ringEarned: { fontFamily: fonts.sora, fontSize: 16, lineHeight: 16, fontWeight: '900', color: colors.black },
   ringLabel: { fontSize: 10, lineHeight: 14, fontWeight: '700', color: colors.gray[500], letterSpacing: 1, marginTop: 16 },
-  actionsCard: { backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: CARD_BORDER, overflow: 'hidden', marginBottom: 24, ...RX },
+  actionsCard: { backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: cardBorder, overflow: 'hidden', marginBottom: 24, ...RX },
   actionRow: { width: '100%', padding: 20, borderBottomWidth: 1, borderBottomColor: colors.gray[50], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   actionLeft: { flexDirection: 'row', alignItems: 'center', gap: 16, flexShrink: 1 },
   actionIcon: { width: 48, height: 48, backgroundColor: colors.gray[50], borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.gray[100] },
@@ -747,10 +761,10 @@ const styles = StyleSheet.create({
   actionRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   actionValueBox: { minWidth: 72, alignItems: 'flex-end' },
   actionValue: { fontFamily: fonts.sora, fontSize: 16, lineHeight: 24, fontWeight: '900', color: colors.black },
-  depositBtn: { width: '100%', paddingVertical: 16, backgroundColor: PRIMARY, borderRadius: 14, alignItems: 'center', ...shadow.lg },
+  depositBtn: { width: '100%', paddingVertical: 16, backgroundColor: themePrimary, borderRadius: 14, alignItems: 'center', ...shadow.lg },
   depositBtnText: { color: colors.white, fontWeight: '700', fontSize: 14, lineHeight: 20 },
   grid: { flexDirection: 'row', gap: 16 },
-  tile: { flex: 1, backgroundColor: colors.white, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: CARD_BORDER, ...RX },
+  tile: { flex: 1, backgroundColor: colors.white, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: cardBorder, ...RX },
   tileBetween: { justifyContent: 'space-between' },
   tileIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 16, borderWidth: 1 },
   tileKicker: { fontSize: 10, lineHeight: 14, fontWeight: '700', color: colors.gray[400], letterSpacing: 1, marginBottom: 6 },
@@ -764,16 +778,16 @@ const styles = StyleSheet.create({
   pendingBox: { marginBottom: 24, borderRadius: 16, borderWidth: 1, borderColor: colors.amber[200], backgroundColor: colors.amber[50], paddingHorizontal: 16, paddingVertical: 16 },
   pendingText: { fontSize: 14, lineHeight: 22.75, fontWeight: '700', color: colors.amber[900], textAlign: 'center' },
   pendingSub: { fontSize: 12, lineHeight: 16, fontWeight: '600', color: colors.amber[700], marginTop: 4, letterSpacing: 0.3, textAlign: 'center' },
-  sheetIcon: { width: 80, height: 80, backgroundColor: PRIMARY_SOFT, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 16, borderWidth: 1, borderColor: PRIMARY_BORDER },
+  sheetIcon: { width: 80, height: 80, backgroundColor: themeSoft, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 16, borderWidth: 1, borderColor: themeBorder },
   sheetTitle: { fontFamily: fonts.sora, fontSize: 24, lineHeight: 32, fontWeight: '900', color: colors.black, marginBottom: 4 },
   sheetSub: { fontSize: 14, lineHeight: 20, color: colors.gray[400], fontWeight: '700', letterSpacing: 1.4 },
-  depositBox: { backgroundColor: colors.gray[50], borderRadius: 16, padding: 17.6, marginBottom: 24, borderWidth: 1, borderColor: CARD_BORDER },
+  depositBox: { backgroundColor: colors.gray[50], borderRadius: 16, padding: 17.6, marginBottom: 24, borderWidth: 1, borderColor: cardBorder },
   cashRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   cashLabel: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: colors.gray[400] },
   cashValue: { fontFamily: fonts.sora, fontSize: 16, lineHeight: 24, fontWeight: '900', color: colors.black },
   modeRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   modeBtn: { flex: 1, paddingVertical: 12, borderRadius: 14, borderWidth: 1, alignItems: 'center' },
-  modeBtnActive: { backgroundColor: PRIMARY, borderColor: PRIMARY, ...shadow.lg },
+  modeBtnActive: { backgroundColor: themePrimary, borderColor: themePrimary, ...shadow.lg },
   modeBtnIdle: { backgroundColor: colors.white, borderColor: colors.gray[200] },
   modeText: { fontFamily: fonts.sora, fontSize: 12, lineHeight: 16, fontWeight: '900', letterSpacing: 0.3 },
   inputIcon: { position: 'absolute', left: 16, zIndex: 1 },
@@ -796,4 +810,5 @@ const styles = StyleSheet.create({
   submitBtn: { width: '100%', paddingVertical: 20, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
   submitText: { fontFamily: fonts.sora, fontSize: 14, lineHeight: 20, fontWeight: '900' },
   laterText: { color: colors.gray[400], fontWeight: '700', fontSize: 12, lineHeight: 16, letterSpacing: 1.2 },
+};
 });

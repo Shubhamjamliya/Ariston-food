@@ -6,24 +6,26 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { Text } from '@/native/ui';
-import { colors, deliveryTheme, fonts } from '@/theme';
+import { colors, deliveryTheme, fonts, useTheme } from '@/theme';
 
 const HANDLE = 56; // w-14
 const PAD = 6; // p-1.5
 const HEIGHT = 68;
 
-const FILL_BY_CLASS = {
-  'bg-green-600': deliveryTheme.primary,
-  'bg-green-500': deliveryTheme.primary,
-  'bg-orange-500': deliveryTheme.primary,
-  'bg-orange-600': deliveryTheme.primary,
-  'bg-blue-600': deliveryTheme.primary,
-  'bg-blue-500': deliveryTheme.primary,
-  'bg-black': colors.black,
-  'bg-gray-900': colors.gray[900],
-  'bg-gray-950': colors.gray[950],
+const fillColorFor = (color, rt) => {
+  const map = {
+    'bg-green-600': rt.primary,
+    'bg-green-500': rt.primary,
+    'bg-orange-500': rt.primary,
+    'bg-orange-600': rt.primary,
+    'bg-blue-600': rt.primary,
+    'bg-blue-500': rt.primary,
+    'bg-black': colors.black,
+    'bg-gray-900': colors.gray[900],
+    'bg-gray-950': colors.gray[950],
+  };
+  return map[String(color || '').trim()] || (String(color || '').startsWith('#') ? color : rt.primary);
 };
-const fillColorFor = (color) => FILL_BY_CLASS[String(color || '').trim()] || (String(color || '').startsWith('#') ? color : deliveryTheme.primary);
 
 export const ActionSlider = ({
   label = 'Slide to Confirm',
@@ -32,6 +34,8 @@ export const ActionSlider = ({
   color = 'bg-green-600',
   successLabel = 'Confirmed ✓',
 }) => {
+  const { rider } = useTheme();
+  const rt = rider || deliveryTheme;
   const [progress, setProgress] = useState(0);
   const [isSuccess, setIsSuccess] = useState(false);
   const [width, setWidth] = useState(0);
@@ -138,7 +142,7 @@ export const ActionSlider = ({
       {/* Dynamic Progress Fill */}
       <Animated.View
         pointerEvents="none"
-        style={[styles.fill, { backgroundColor: fillColorFor(color), width: fillWidth, opacity: disabled ? 0 : 1 }]}
+        style={[styles.fill, { backgroundColor: fillColorFor(color, rt), width: fillWidth, opacity: disabled ? 0 : 1 }]}
       />
 
       {/* Context Label Text - fades out as progress increases during drag */}
@@ -171,7 +175,7 @@ export const ActionSlider = ({
         <View style={isSuccess ? styles.iconSuccess : null}>
           <ChevronRight
             size={32}
-            color={disabled ? colors.gray[400] : isSuccess ? deliveryTheme.primary : colors.gray[950]}
+            color={disabled ? colors.gray[400] : isSuccess ? rt.primary : colors.gray[950]}
           />
         </View>
       </Animated.View>

@@ -1146,6 +1146,14 @@ export const adminAPI = {
       { platformMode },
       { contextModule: "admin" }
     ),
+  getAppThemes: () =>
+    apiClient.get(`${API_ENDPOINTS.ADMIN.BUSINESS_SETTINGS}/themes`, {
+      contextModule: "admin",
+    }),
+  updateAppThemes: (data) =>
+    apiClient.patch(`${API_ENDPOINTS.ADMIN.BUSINESS_SETTINGS}/themes`, data, {
+      contextModule: "admin",
+    }),
 };
 
 let restaurantOrdersCache = null;

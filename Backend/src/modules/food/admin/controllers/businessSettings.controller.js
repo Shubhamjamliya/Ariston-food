@@ -3,6 +3,7 @@ import { sendResponse } from '../../../../utils/response.js';
 import { storeImageBuffer } from '../../../../services/storage.service.js';
 import { releaseStoredAssets } from '../../../../services/assetCleanup.service.js';
 import { getPlatformMode, isSingleVendor, getDefaultRestaurantId, setPlatformMode } from '../../../../config/platformMode.js';
+import { normalizeAppThemes, validateAppThemePatch } from '../utils/appThemes.js';
 
 export async function getBusinessSettings(req, res, next) {
     try {
@@ -19,6 +20,7 @@ export async function getBusinessSettings(req, res, next) {
             ...settings,
             platformMode: getPlatformMode(),
             defaultRestaurantId: isSingleVendor() ? getDefaultRestaurantId() : null,
+            appThemes: normalizeAppThemes(settings.appThemes),
         };
         return sendResponse(res, 200, 'Business settings fetched successfully', data);
     } catch (error) {
@@ -133,6 +135,7 @@ export async function updateBusinessSettings(req, res, next) {
             ...settings.toObject(),
             platformMode: getPlatformMode(),
             defaultRestaurantId: isSingleVendor() ? getDefaultRestaurantId() : null,
+            appThemes: normalizeAppThemes(settings.appThemes),
         };
         return sendResponse(res, 200, 'Business settings updated successfully', responseData);
     } catch (error) {
@@ -168,6 +171,84 @@ export async function updatePlatformModeController(req, res, next) {
         return sendResponse(res, 200, `Platform mode switched to ${platformMode}`, {
             platformMode,
             defaultRestaurantId: isSingleVendor() ? getDefaultRestaurantId() : null
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+/**
+ * Get User & Rider app themes
+ * GET /api/v1/food/admin/business-settings/themes
+ */
+export async function getAppThemesController(req, res, next) {
+    try {
+        let settings = await FoodBusinessSettings.findOne().select('appThemes').lean();
+        if (!settings) {
+            const created = await FoodBusinessSettings.create({
+                companyName: 'Ariston Cafe',
+                email: 'admin@appzeto.com'
+            });
+            settings = created.toObject();
+        }
+        return sendResponse(res, 200, 'App themes fetched successfully', {
+            appThemes: normalizeAppThemes(settings.appThemes)
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+/**
+ * Update User and/or Rider app themes
+ * PATCH /api/v1/food/admin/business-settings/themes
+ */
+export async function updateAppThemesController(req, res, next) {
+    try {
+        const body = req.body ?? {};
+        const payload = body.appThemes && typeof body.appThemes === 'object' ? body.appThemes : body;
+
+        if (!payload?.user && !payload?.rider) {
+            return res.status(400).json({
+                success: false,
+                message: 'Provide at least one theme configuration (user or rider)'
+            });
+        }
+
+        const validationError = validateAppThemePatch(payload);
+        if (validationError) {
+            return res.status(400).json({
+                success: false,
+                message: validationError
+            });
+        }
+
+        let settings = await FoodBusinessSettings.findOne();
+        if (!settings) {
+            settings = new FoodBusinessSettings({
+                companyName: 'Ariston Cafe',
+                email: 'admin@appzeto.com'
+            });
+        }
+
+        const existing = normalizeAppThemes(settings.appThemes);
+        const merged = normalizeAppThemes({
+            user: payload.user ? { ...existing.user, ...payload.user } : existing.user,
+            rider: payload.rider ? { ...existing.rider, ...payload.rider } : existing.rider,
+        });
+
+        settings.appThemes = merged;
+        settings.markModified('appThemes');
+        await settings.save();
+
+        return sendResponse(res, 200, 'App themes updated successfully', {
+            appThemes: normalizeAppThemes(settings.appThemes),
+            settings: {
+                ...settings.toObject(),
+                platformMode: getPlatformMode(),
+                defaultRestaurantId: isSingleVendor() ? getDefaultRestaurantId() : null,
+                appThemes: normalizeAppThemes(settings.appThemes),
+            }
         });
     } catch (error) {
         next(error);

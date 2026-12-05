@@ -7,13 +7,19 @@
   --dv-accent: #000000;
   --dv-surface: #ffffff;
   --dv-bg: #eef3fb;
+  --dv-page-from: #f7faff;
+  --dv-page-to: #edf2fb;
   --dv-text: #0f1724;
   --dv-muted: #4f5f77;
   --dv-border: #d1dceb;
+  --dv-orb-1: #d5e3f7;
+  --dv-orb-2: #e7edf8;
+  --dv-ring-soft: rgb(21 73 139 / 0.15);
+  --dv-shadow-soft: rgb(21 73 139 / 0.32);
   background:
-    radial-gradient(900px 420px at 92% -5%, #d5e3f7 0%, transparent 52%),
-    radial-gradient(760px 360px at -8% 0%, #e7edf8 0%, transparent 58%),
-    linear-gradient(180deg, #f7faff 0%, #edf2fb 100%);
+    radial-gradient(900px 420px at 92% -5%, var(--dv-orb-1) 0%, transparent 52%),
+    radial-gradient(760px 360px at -8% 0%, var(--dv-orb-2) 0%, transparent 58%),
+    linear-gradient(180deg, var(--dv-page-from) 0%, var(--dv-page-to) 100%);
   min-height: 100vh;
   color: var(--dv-text);
   font-family: "Nunito Sans", "Outfit", "Poppins", sans-serif;
@@ -61,7 +67,41 @@
 }
 
 .delivery-v2-theme [class*="bg-[#121212]"] {
-  background: linear-gradient(160deg, #15498b 0%, #000000 100%) !important;
+  background: linear-gradient(160deg, var(--dv-primary) 0%, var(--dv-primary-strong) 100%) !important;
+}
+
+/* Override hardcoded #15498b / #e7effa Tailwind classes inside DeliveryV2 screens */
+.delivery-v2-theme .bg-\[\#15498b\],
+.delivery-v2-theme .bg-\[\#15498B\],
+.delivery-v2-theme .\!bg-\[\#15498b\] {
+  background-color: var(--dv-primary) !important;
+}
+
+.delivery-v2-theme .hover\:bg-\[\#0f3568\]:hover {
+  background-color: var(--dv-primary-strong) !important;
+}
+
+.delivery-v2-theme .bg-\[\#e7effa\] {
+  background-color: var(--dv-primary-soft) !important;
+}
+
+.delivery-v2-theme .text-\[\#15498b\],
+.delivery-v2-theme .text-\[\#15498B\],
+.delivery-v2-theme .\!text-\[\#15498b\] {
+  color: var(--dv-primary) !important;
+}
+
+.delivery-v2-theme .border-\[\#15498b\] {
+  border-color: var(--dv-primary) !important;
+}
+
+.delivery-v2-theme .border-\[\#15498b\]\/35 {
+  border-color: color-mix(in srgb, var(--dv-primary) 35%, #ffffff) !important;
+}
+
+.delivery-v2-theme .shadow-\[\#15498b\]\/10,
+.delivery-v2-theme .shadow-\[\#15498b\]\/30 {
+  --tw-shadow-color: color-mix(in srgb, var(--dv-primary) 30%, transparent) !important;
 }
 
 .delivery-v2-theme [class*="text-[#ff8100]"],
@@ -166,7 +206,7 @@
 .delivery-v2-theme .from-amber-500,
 .delivery-v2-theme .to-amber-500 {
   --tw-gradient-from: var(--dv-primary) var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: color-mix(in srgb, var(--dv-primary-strong) 82%, #15498b) var(--tw-gradient-to-position) !important;
+  --tw-gradient-to: color-mix(in srgb, var(--dv-primary-strong) 82%, var(--dv-primary)) var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 
@@ -182,7 +222,7 @@
 
 .delivery-v2-theme .delivery-online-toggle.is-online {
   background-color: var(--dv-primary) !important;
-  --tw-shadow-color: rgb(21 73 139 / 0.32) !important;
+  --tw-shadow-color: var(--dv-shadow-soft) !important;
 }
 
 .delivery-v2-theme .delivery-online-toggle.is-offline {
@@ -207,7 +247,7 @@
 .delivery-v2-theme textarea:focus,
 .delivery-v2-theme select:focus {
   border-color: color-mix(in srgb, var(--dv-primary) 55%, #fff) !important;
-  box-shadow: 0 0 0 4px rgb(21 73 139 / 0.15) !important;
+  box-shadow: 0 0 0 4px var(--dv-ring-soft) !important;
 }
 
 /* Invalid input (e.g. wrong handover code) must still turn red under the theme */

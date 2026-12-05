@@ -1,4 +1,5 @@
 import { useSearchParams, Link, useNavigate, useLocation as useRouterLocation } from "react-router-dom";
+import { getCachedAppThemes } from "@/shared/utils/appThemes";
 import React, {
   useRef,
   useEffect,
@@ -1497,7 +1498,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
         } else {
           try {
             const meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', '#D91F3A');
+            if (meta) meta.setAttribute('content', getCachedAppThemes().user.primary);
           } catch (e) { }
         }
         setCachedExploreIcons({ items: mappedItems, heading });
@@ -3041,7 +3042,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
             }
           }
           .home-red-banner-bg {
-            background-color: #D91F3A;
+            background-color: var(--user-primary, #D91F3A);
           }
         `}</style>
         </div>
@@ -3075,7 +3076,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                     }
                     try {
                       const meta = document.querySelector('meta[name="theme-color"]');
-                      if (meta) meta.setAttribute('content', '#D91F3A');
+                      if (meta) meta.setAttribute('content', getCachedAppThemes().user.primary);
                     } catch (e) { }
                   }}
                 />
