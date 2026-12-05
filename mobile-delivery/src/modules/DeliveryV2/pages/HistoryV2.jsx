@@ -72,7 +72,7 @@ export const HistoryV2 = () => {
   const savedPrefs = useMemo(() => loadHistoryPrefs(), []);
   const [activeTab, setActiveTab] = useState(() => {
     const tab = String(savedPrefs?.activeTab || 'daily').toLowerCase();
-    return ['daily', 'weekly', 'monthly'].includes(tab) ? tab : 'daily';
+    return ['daily', 'weekly', 'monthly', 'all'].includes(tab) ? tab : 'daily';
   });
   const [selectedDate, setSelectedDate] = useState(() => {
     return parseLocalDateKey(savedPrefs?.selectedDate) || new Date();
@@ -132,9 +132,9 @@ export const HistoryV2 = () => {
     try {
       const params = {
         period: activeTab,
-        date: dateStr,
+        date: activeTab === 'all' ? undefined : dateStr,
         status: selectedTripType !== "ALL TRIPS" ? selectedTripType : undefined,
-        limit: 1000
+        limit: activeTab === 'all' ? 2000 : 1000
       };
 
       const response = await deliveryAPI.getTripHistory(params);
@@ -184,6 +184,9 @@ export const HistoryV2 = () => {
   }, [showBonusModal]);
 
   const formatDateDisplay = (date) => {
+    if (activeTab === 'all') {
+      return `All Time (${trips.length} ${trips.length === 1 ? 'order' : 'orders'})`;
+    }
     if (activeTab === 'monthly') {
       const label = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       const now = new Date();
@@ -271,6 +274,20 @@ export const HistoryV2 = () => {
     return `${qty}x ${name}${items.length > 1 ? ` +${items.length - 1} more` : ''}`;
   };
 
+  const formatTripTimestamp = (trip) => {
+    if (activeTab !== 'daily') {
+      const raw = trip.date || trip.createdAt;
+      if (raw) {
+        const d = new Date(raw);
+        if (!Number.isNaN(d.getTime())) {
+          const dateLabel = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' });
+          return trip.time ? `${dateLabel}, ${trip.time}` : dateLabel;
+        }
+      }
+    }
+    return trip.time || '--:--';
+  };
+
   const renderTrip = ({ item: trip }) => {
     const isCompleted = (trip.status || '').toLowerCase() === 'completed';
     const isCancelled = (trip.status || '').toLowerCase() === 'cancelled';
@@ -308,7 +325,7 @@ export const HistoryV2 = () => {
         <View style={styles.tripGrid}>
           <View style={{ flex: 1 }}>
             <Text style={styles.gridLabel}>Time</Text>
-            <Text style={styles.gridValue}>{trip.time || '--:--'}</Text>
+            <Text style={styles.gridValue}>{formatTripTimestamp(trip)}</Text>
           </View>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text style={styles.gridLabel}>COD</Text>
@@ -373,29 +390,40 @@ export const HistoryV2 = () => {
 
         {/* 2. Selection Tabs (Matched to Image) */}
         <View style={styles.tabs}>
-          {['daily', 'weekly', 'monthly'].map((tab) => (
+          {[
+            { id: 'daily', label: 'Daily' },
+            { id: 'weekly', label: 'Weekly' },
+            { id: 'monthly', label: 'Monthly' },
+            { id: 'all', label: 'All Time' },
+          ].map((tab) => (
             <Pressable
-              key={tab}
-              onPress={() => { if (tab !== activeTab) { setActiveTab(tab); setSelectedDate(new Date()); setShowDatePicker(false); } }}
+              key={tab.id}
+              onPress={() => { if (tab.id !== activeTab) { setActiveTab(tab.id); setSelectedDate(new Date()); setShowDatePicker(false); } }}
               style={styles.tabBtn}
             >
-              <Text style={[styles.tabText, { color: activeTab === tab ? PRIMARY : colors.gray[400] }]}>
-                {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              <Text style={[styles.tabText, { color: activeTab === tab.id ? PRIMARY : colors.gray[400] }]}>
+                {tab.label}
               </Text>
-              {activeTab === tab ? <View style={styles.tabIndicator} /> : null}
+              {activeTab === tab.id ? <View style={styles.tabIndicator} /> : null}
             </Pressable>
           ))}
         </View>
 
         {/* 3. Filter Controls (Matched to Image) */}
         <View style={styles.filters}>
-          <Pressable
-            onPress={() => { setShowDatePicker(!showDatePicker); setShowTripTypePicker(false); }}
-            style={[styles.filterBtn, { flex: 1 }]}
-          >
-            <Text style={styles.filterText} numberOfLines={1}>{formatDateDisplay(selectedDate)}</Text>
-            <ChevronDown size={16} color={colors.gray[400]} style={showDatePicker ? { transform: [{ rotate: '180deg' }] } : null} />
-          </Pressable>
+          {activeTab === 'all' ? (
+            <View style={[styles.filterBtn, { flex: 1 }]}>
+              <Text style={styles.filterText} numberOfLines={1}>{formatDateDisplay(selectedDate)}</Text>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => { setShowDatePicker(!showDatePicker); setShowTripTypePicker(false); }}
+              style={[styles.filterBtn, { flex: 1 }]}
+            >
+              <Text style={styles.filterText} numberOfLines={1}>{formatDateDisplay(selectedDate)}</Text>
+              <ChevronDown size={16} color={colors.gray[400]} style={showDatePicker ? { transform: [{ rotate: '180deg' }] } : null} />
+            </Pressable>
+          )}
           <Pressable
             onPress={() => { setShowTripTypePicker(!showTripTypePicker); setShowDatePicker(false); }}
             style={[styles.filterBtn, { width: 140 }]}
@@ -547,9 +575,9 @@ const useStyles = makeStyles((t) => {
   giftBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: themeSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: themeBorder },
   giftBadge: { position: 'absolute', top: -4, right: -4, width: 20, height: 20, backgroundColor: themePrimary, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white, ...shadow.sm },
   giftBadgeText: { color: colors.white, fontSize: 10, lineHeight: 12, fontWeight: '700' },
-  tabs: { backgroundColor: colors.white, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 32, borderBottomWidth: 1, borderBottomColor: colors.gray[100] },
+  tabs: { backgroundColor: colors.white, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.gray[100] },
   tabBtn: { paddingVertical: 16 },
-  tabText: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
+  tabText: { fontSize: 15, lineHeight: 22, fontWeight: '500' },
   tabIndicator: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 2, backgroundColor: themePrimary },
   filters: { backgroundColor: colors.white, paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', gap: 12 },
   filterBtn: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#f8f9fa', borderWidth: 1, borderColor: colors.gray[100], borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },

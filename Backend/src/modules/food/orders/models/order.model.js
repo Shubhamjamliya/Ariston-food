@@ -250,6 +250,8 @@ const orderSchema = new mongoose.Schema(
             default: 'delivery',
             index: true
         },
+        kotNumber: { type: Number, default: null },
+        tableNumber: { type: String, default: '', trim: true },
         userId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'FoodUser',
@@ -418,3 +420,13 @@ const settingsSchema = new mongoose.Schema(
 );
 
 export const FoodSettings = mongoose.model('FoodSettings', settingsSchema);
+
+const kotCounterSchema = new mongoose.Schema(
+    {
+        key: { type: String, required: true, unique: true, trim: true },
+        seq: { type: Number, default: 0 },
+    },
+    { collection: 'food_kot_counters', timestamps: true }
+);
+
+export const FoodKotCounter = mongoose.model('FoodKotCounter', kotCounterSchema);

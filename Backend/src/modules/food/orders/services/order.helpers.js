@@ -7,6 +7,24 @@ import {
 } from "../../../../core/notifications/firebase.service.js";
 import { getIO, rooms } from '../../../../config/socket.js';
 import { addOrderJob } from '../../../../queues/producers/order.producer.js';
+import { FoodKotCounter } from '../models/order.model.js';
+
+/** Atomically allocate a per-restaurant, per-day (IST) sequential KOT number (1, 2, ...). */
+export async function allocateDailyKotNumber(restaurantId) {
+  try {
+    const restId = String(restaurantId || 'default').trim();
+    const istDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const key = `${restId}_${istDate}`;
+    const doc = await FoodKotCounter.findOneAndUpdate(
+      { key },
+      { $inc: { seq: 1 } },
+      { new: true, upsert: true }
+    ).lean();
+    return Number(doc?.seq) || 1;
+  } catch {
+    return (Date.now() % 900) + 100;
+  }
+}
 
 export function enqueueOrderEvent(action, payload = {}) {
   try {

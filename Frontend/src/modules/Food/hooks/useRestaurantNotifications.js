@@ -9,6 +9,7 @@ import {
   shouldSkipDuplicateOsNotification,
 } from '@food/utils/firebaseMessaging';
 import { normalizeRestaurantOrderView } from '@food/utils/restaurantOrderPricing';
+import { autoPrintOrderOnArrival } from '@food/utils/thermalBillPrinter';
 
 const alertSound = '/restaurant_alert.mp3';
 const debugLog = (...args) => {};
@@ -553,6 +554,9 @@ export const useRestaurantNotifications = () => {
 
     updateGlobalState({ newOrder: normalizedOrder });
 
+    // Headlessly print thermal KOT/bill (or auto-save 80mm PDF in dev) per billPrintConfig.js
+    void autoPrintOrderOnArrival(normalizedOrder).catch(() => {});
+
     if (!isOrderMuted(normalizedOrder)) {
       // startGlobalAlertLoop already plays the sound immediately (and then loops),
       // so we must NOT play here as well — that caused the double sound.
@@ -681,6 +685,9 @@ export const useRestaurantNotifications = () => {
         orderId: orderData?.orderId || orderData?.order_id || orderData?._id,
       });
       updateGlobalState({ newOrder: normalizedOrder });
+
+    // Headlessly print thermal KOT/bill (or auto-save 80mm PDF in dev) per billPrintConfig.js
+    void autoPrintOrderOnArrival(normalizedOrder).catch(() => {});
       handleIncomingOrderAlert(normalizedOrder, 'socket');
     });
 

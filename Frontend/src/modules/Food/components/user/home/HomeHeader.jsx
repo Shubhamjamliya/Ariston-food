@@ -343,7 +343,7 @@ export default function HomeHeader({
           <div className="relative w-full h-[270px] sm:h-[300px] flex flex-col items-center justify-center text-center space-y-3 mb-1 pt-3">
             {!hideFoodImages && (
               <>
-            <BrandBannerLogo />
+                <BrandBannerLogo />
 
                 <div
                   className="relative flex items-center gap-3 px-6 py-1.5 bg-white/10 backdrop-blur-md rounded-full border border-white/20 shadow-xl group"
@@ -379,16 +379,16 @@ export default function HomeHeader({
                   </div>
                 </div>
 
-            <div className="flex items-end justify-center gap-5 sm:gap-8 pt-2.5 relative w-full mb-1">
-                {/* Keep entire pool mounted once so rotate never re-downloads */}
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute w-px h-px overflow-hidden opacity-0"
-                >
-                  {currentPool.map((src) => (
-                    <img key={src} src={src} alt="" decoding="async" />
-                  ))}
-                </div>
+                <div className="flex items-end justify-center gap-5 sm:gap-8 pt-2.5 relative w-full mb-1">
+                  {/* Keep entire pool mounted once so rotate never re-downloads */}
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute w-px h-px overflow-hidden opacity-0"
+                  >
+                    {currentPool.map((src) => (
+                      <img key={src} src={src} alt="" decoding="async" />
+                    ))}
+                  </div>
 
                   <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 w-56 h-12 blur-[45px] rounded-full transition-colors duration-700 ${vegMode ? 'bg-emerald-500/40' : 'bg-yellow-400/40'}`} />
 

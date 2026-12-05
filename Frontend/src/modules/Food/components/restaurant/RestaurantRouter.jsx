@@ -5,6 +5,7 @@ import AuthRedirect from "@food/components/AuthRedirect"
 import Loader from "@food/components/Loader"
 import { OnboardingSkeleton } from "@food/components/ui/loading-skeletons"
 import useDesktopLayout from "@food/pages/restaurant/desktop/useDesktopLayout"
+import PrinterConfigModal from "@food/components/restaurant/PrinterConfigModal"
 import "./restaurantTheme.css"
 import { toast } from "sonner"
 
@@ -76,7 +77,12 @@ const DesktopShareFeedback = lazy(() => import("@food/pages/restaurant/desktop/D
 const DesktopZoneSetup = lazy(() => import("@food/pages/restaurant/desktop/DesktopZoneSetup"))
 
 function DesktopLayoutSwitch() {
-  return useDesktopLayout() ? <DesktopShell /> : <Outlet />
+  return (
+    <>
+      {useDesktopLayout() ? <DesktopShell /> : <Outlet />}
+      <PrinterConfigModal />
+    </>
+  )
 }
 
 function Responsive({ desktop, mobile }) {

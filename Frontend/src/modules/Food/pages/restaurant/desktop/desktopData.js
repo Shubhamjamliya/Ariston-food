@@ -19,6 +19,8 @@ export function normalizeOrder(o) {
     key: String(o._id || o.orderId || o.id),
     mongoId: String(o._id || o.id || ""),
     orderId: o.orderId || o.order_id || String(o._id || "").slice(-6),
+    kotNumber: o.kotNumber ?? null,
+    tableNumber: o.tableNumber || o.tableNo || "",
     status: o.status || "confirmed",
     type: type === "takeaway" ? "Takeaway" : type === "dining" ? "Dining" : "Delivery",
     customer: o.userId?.name || o.customerName || o.user?.name || "Customer",

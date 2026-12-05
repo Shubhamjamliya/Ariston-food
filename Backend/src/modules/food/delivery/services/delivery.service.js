@@ -745,6 +745,9 @@ const formatTripTimeIST = (value) => {
 
 const computeRange = (period, date) => {
   const p = String(period || 'daily').toLowerCase();
+  if (p === 'all' || p === 'all_time' || p === 'all-time' || p === 'lifetime') {
+    return { start: null, end: null, isAllTime: true };
+  }
   const anchor = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
   if (p === 'weekly' || p === 'week') return getWeekRange(anchor);
   if (p === 'monthly' || p === 'month') return getMonthRange(anchor);
@@ -821,9 +824,9 @@ export const getDeliveryPartnerTripHistory = async (deliveryPartnerId, query = {
     const period = query.period || 'daily';
     const date = query.date ? new Date(query.date) : new Date();
     const statusFilter = normalizeStatusFilter(query.status);
-    const limit = Math.min(Math.max(parseInt(query.limit, 10) || 50, 1), 1000);
+    const limit = Math.min(Math.max(parseInt(query.limit, 10) || 50, 1), 2000);
 
-    const { start, end } = computeRange(period, date);
+    const { start, end, isAllTime } = computeRange(period, date);
 
     const partnerId = new mongoose.Types.ObjectId(deliveryPartnerId);
     const match = { 'dispatch.deliveryPartnerId': partnerId };
@@ -834,20 +837,20 @@ export const getDeliveryPartnerTripHistory = async (deliveryPartnerId, query = {
         // for that day. Using deliveredAt here dropped orders placed yesterday but
         // delivered next day (or missing deliveredAt), which made COD/earnings smaller.
         match.orderStatus = 'delivered';
-        match.createdAt = { $gte: start, $lte: end };
+        if (!isAllTime && start && end) match.createdAt = { $gte: start, $lte: end };
     } else if (sf === 'cancelled') {
         match.orderStatus = { $regex: '^cancelled', $options: 'i' };
-        match.createdAt = { $gte: start, $lte: end };
+        if (!isAllTime && start && end) match.createdAt = { $gte: start, $lte: end };
     } else if (sf === 'pending') {
-        match.createdAt = { $gte: start, $lte: end };
+        if (!isAllTime && start && end) match.createdAt = { $gte: start, $lte: end };
         // Pending = not delivered and not cancelled
         match.$and = [
             { orderStatus: { $ne: 'delivered' } },
             { orderStatus: { $not: { $regex: '^cancelled', $options: 'i' } } },
         ];
     } else {
-        // ALL TRIPS: show anything created in range
-        match.createdAt = { $gte: start, $lte: end };
+        // ALL TRIPS: show anything created in range (or entire history for all-time)
+        if (!isAllTime && start && end) match.createdAt = { $gte: start, $lte: end };
     }
 
     const orders = await FoodOrder.find(match)
@@ -865,7 +868,7 @@ export const getDeliveryPartnerTripHistory = async (deliveryPartnerId, query = {
     return {
         period,
         date: (date || new Date()).toISOString(),
-        range: { start: start.toISOString(), end: end.toISOString() },
+        range: start && end ? { start: start.toISOString(), end: end.toISOString() } : null,
         trips
     };
 };
