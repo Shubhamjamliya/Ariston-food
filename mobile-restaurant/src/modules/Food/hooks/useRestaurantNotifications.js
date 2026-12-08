@@ -24,7 +24,8 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import io from 'socket.io-client';
 import { toast } from '@/lib/toast';
 import { API_BASE_URL } from '@food/api/config';
-import { restaurantAPI } from '@food/api';
+import { diningAPI, restaurantAPI } from '@food/api';
+import { autoPrintDiningBookingOnArrival, autoPrintOrderOnArrival } from '@food/utils/thermalBillPrinter';
 import { dispatchNotificationInboxRefresh } from '@food/hooks/useNotificationInbox';
 import { normalizeRestaurantOrderView } from '@food/utils/restaurantOrderPricing';
 import { getAppRoutePath } from '@/shared/utils/nativeShell';
@@ -398,6 +399,9 @@ export const useRestaurantNotifications = () => {
 
     updateGlobalState({ newOrder: normalizedOrder });
 
+    // Print the KOT/bill (or save the PDF) as the printer setup says
+    void autoPrintOrderOnArrival(normalizedOrder).catch(() => {});
+
     if (!isOrderMuted(normalizedOrder)) {
       // startGlobalAlertLoop already plays the sound immediately (and then loops),
       // so we must NOT play here as well — that caused the double sound.
@@ -523,12 +527,32 @@ export const useRestaurantNotifications = () => {
         orderId: orderData?.orderId || orderData?.order_id || orderData?._id,
       });
       updateGlobalState({ newOrder: normalizedOrder });
+      void autoPrintOrderOnArrival(normalizedOrder).catch(() => {});
       handleIncomingOrderAlert(normalizedOrder, 'socket');
     });
 
     globalSocket.on('new_dining_booking', (bookingData) => {
       updateGlobalState({ newReservation: bookingData });
+      window.dispatchEvent(new CustomEvent('diningBoardUpdated', { detail: bookingData }));
       startDiningAlertLoop(bookingData);
+      if (bookingData?.payment?.status === 'paid' && bookingData?._id) {
+        void autoPrintDiningBookingOnArrival(bookingData)
+          .then((res) => {
+            if (res && !res.skipped) {
+              return diningAPI.updateBookingBillStatus(bookingData._id, 'printed').catch(() => {});
+            }
+            return undefined;
+          })
+          .catch((err) => {
+            void diningAPI.updateBookingBillStatus(bookingData._id, 'failed', err?.message || 'Print failed').catch(() => {});
+          });
+      }
+    });
+
+    ['dining_board_updated', 'diningBookingStatusUpdate'].forEach((name) => {
+      globalSocket.on(name, (payload) => {
+        window.dispatchEvent(new CustomEvent('diningBoardUpdated', { detail: payload }));
+      });
     });
 
     globalSocket.on('play_notification_sound', (data) => {

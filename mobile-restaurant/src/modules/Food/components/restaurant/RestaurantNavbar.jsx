@@ -12,12 +12,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, MapPin, Search, Utensils, X } from 'lucide-react-native';
+import { Bell, MapPin, Printer, Search, Utensils, X } from 'lucide-react-native';
 import { useLocation, useNavigate } from '@/lib/router';
 import { Text, TextInput } from '@/native/ui';
 import { alpha, colors, restaurantTheme, sp } from '@/theme';
 import { panelWords as sw } from '@food/utils/adminPartnerLabels';
 import { restaurantAPI } from '@food/api';
+import { openPrinterConfigModal } from '@food/utils/thermalBillPrinter';
 import { formatRestaurantDisplayAddress } from '@food/utils/restaurantLocation';
 import { getCachedSettings, loadBusinessSettings } from '@food/utils/businessSettings';
 import useNotificationInbox from '@food/hooks/useNotificationInbox';
@@ -411,6 +412,15 @@ export default function RestaurantNavbar({
                   <Text style={[styles.statusText, { color: isOnline ? colors.white : alpha(colors.white, 0.7) }]}>{status}</Text>
                 </Pressable>
               ) : null}
+
+              {/* Printer Config */}
+              <Pressable
+                onPress={openPrinterConfigModal}
+                accessibilityLabel="Printer Config"
+                style={({ pressed }) => [styles.bellBtn, pressed && { backgroundColor: alpha(colors.white, 0.1) }]}
+              >
+                <Printer size={20} color={colors.white} />
+              </Pressable>
 
               {/* Notifications Icon */}
               {showNotifications ? (

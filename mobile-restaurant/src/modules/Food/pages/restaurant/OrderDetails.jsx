@@ -1,23 +1,23 @@
 // Web: pages/restaurant/OrderDetails.jsx — /food/restaurant/orders/:id: summary card (status, date, Resend to delivery
 // partners, ID + copy, order type, restaurant + address, reason, note for restaurant), customer, items, bill, timeline,
-// and the "Print" receipt (jsPDF). Same API (GET order by readable id, then the Mongo id from location.state), same
+// and the "Save bill PDF" / "Print bill" thermal bill. Same API (GET order by readable id, then the Mongo id from location.state), same
 // transforms, texts and states (skeleton + "Fetching order details...", "Order Not Found").
 // Native:
-// - jsPDF + autoTable receipt -> the same document (title, sections, item table, bill rows, timeline, footer) as HTML
-//   rendered to Order_Receipt_<id>.pdf with printHtml (share / save sheet).
+// - The bill is printed / saved by utils/thermalBillPrinter.js (expo-print), as on the web.
 // - window.location.reload() ("Try Again", after Resend) -> the order is fetched again.
 // - lenis smooth scrolling -> native scroll. The web's own bottom toast is kept (same look, same texts).
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
-import { ArrowLeft, CheckCircle, Copy, Loader2, MapPin, Printer, User, Volume2, XCircle } from 'lucide-react-native';
+import { ArrowLeft, CheckCircle, Copy, Download, Loader2, MapPin, Printer, User, Volume2, XCircle } from 'lucide-react-native';
 import { useLocation, useNavigate, useParams } from '@/lib/router';
-import { printHtml } from '@/lib/media';
 import { AppImage, Screen, Skeleton, Text } from '@/native/ui';
 import { colors, restaurantTheme, shadow, sp } from '@/theme';
 import useRestaurantBackNavigation from '@food/hooks/useRestaurantBackNavigation';
 import { restaurantAPI } from '@food/api';
+import { BILL_PRINT_CONFIG } from '@food/constants/billPrintConfig';
+import { printThermalOrder } from '@food/utils/thermalBillPrinter';
 import ResendNotificationButton from '@food/components/restaurant/ResendNotificationButton';
 import { getRestaurantItemLineTotal, resolveRestaurantItemUnitPrice } from '@food/utils/restaurantOrderPricing';
 import dishFallbackImage from '@food/assets/dish_fallback.webp';
@@ -48,102 +48,6 @@ const firstText = (...values) => {
 
 const formatMoney = (value) => `₹${Number(value || 0).toFixed(2)}`;
 const formatDiscount = (value) => `-₹${Math.abs(Number(value || 0)).toFixed(2)}`;
-
-const esc = (v) =>
-  String(v ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-
-// web: the jsPDF receipt (helvetica, A4, 15 mm margins). Tag names are written as <${'div'}> so the converter's
-// HTML-element scan (scripts/check-converted.cjs) does not read this print template as web JSX.
-function buildReceiptHtml(orderData) {
-  const statusColor =
-    orderData.status === 'REJECTED' || orderData.status === 'CANCELLED'
-      ? 'rgb(220,38,38)'
-      : orderData.status === 'DELIVERED'
-        ? 'rgb(22,163,74)'
-        : '#000';
-  const billRows = [
-    ['Item Subtotal:', formatMoney(orderData.billing.itemSubtotal)],
-    ['Taxes:', formatMoney(orderData.billing.taxes)],
-  ];
-  if (Number(orderData.billing.packagingFee) > 0) billRows.push(['Packaging Fee:', formatMoney(orderData.billing.packagingFee)]);
-  if (Number(orderData.billing.deliveryFee) > 0) billRows.push(['Delivery Fee:', formatMoney(orderData.billing.deliveryFee)]);
-  if (Number(orderData.billing.platformFee) > 0) billRows.push(['Platform Fee:', formatMoney(orderData.billing.platformFee)]);
-  if (Number(orderData.billing.discount) > 0) billRows.push(['Discount:', formatDiscount(orderData.billing.discount)]);
-  if (Number(orderData.billing.couponDiscount) > 0) billRows.push(['Coupon Discount:', formatDiscount(orderData.billing.couponDiscount)]);
-  if (Number(orderData.billing.referralDiscount) > 0) billRows.push(['Referral Discount:', formatDiscount(orderData.billing.referralDiscount)]);
-
-  const dotColor = (s) => (s === 'completed' ? 'rgb(22,163,74)' : s === 'rejected' ? 'rgb(220,38,38)' : 'rgb(156,163,175)');
-
-  return `<!doctype html><html><head><meta charset="utf-8"/>
-<style>
-  @page { size: A4; margin: 15mm; }
-  body { font-family: Helvetica, Arial, sans-serif; color: #000; font-size: 10pt; margin: 0; }
-  .c { text-align: center; }
-  h1 { font-size: 18pt; margin: 0 0 4px; }
-  h2 { font-size: 16pt; margin: 18px 0 10px; }
-  h3 { font-size: 12pt; margin: 0 0 8px; }
-  hr { border: 0; border-top: 0.5mm solid #000; margin: 10px 0; }
-  hr.dash { border-top: 0.3mm dashed #000; }
-  .row { display: flex; margin: 4px 0; font-size: 11pt; }
-  .row b { width: 35mm; display: inline-block; }
-  .crow { display: flex; margin: 3px 0; }
-  .crow b { width: 35mm; display: inline-block; }
-  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-  th { background: rgb(55,65,81); color: #fff; font-size: 10pt; text-align: left; padding: 5px; border: 1px solid #ccc; }
-  td { font-size: 9pt; padding: 5px; border: 1px solid #ccc; }
-  .bill { display: flex; justify-content: space-between; margin: 3px 0; }
-  .total { font-weight: bold; font-size: 11pt; }
-  .reason { color: rgb(220,38,38); }
-  .ev { display: flex; align-items: flex-start; margin: 6px 0; }
-  .dot { width: 4mm; height: 4mm; border-radius: 50%; margin: 2px 8px 0 0; flex-shrink: 0; }
-  .ev b { font-size: 10pt; display: block; }
-  .ev small { font-size: 8pt; color: rgb(100,100,100); }
-  .foot { margin-top: 30px; text-align: center; font-size: 8pt; font-style: italic; color: rgb(100,100,100); }
-</style></head><body>
-  <${'div'} class="c"><${'h1'}>${esc(orderData.restaurant)}</${'h1'}><${'div'}>${esc(orderData.address)}</${'div'}><${'h2'}>ORDER RECEIPT</${'h2'}></${'div'}>
-  <${'hr'}/>
-  <${'div'} class="row"><${'b'}>Order ID:</${'b'}><${'span'}>${esc(orderData.id)}</${'span'}></${'div'}>
-  <${'div'} class="row"><${'b'}>Date &amp; Time:</${'b'}><${'span'}>${esc(`${orderData.date}, ${orderData.time}`)}</${'span'}></${'div'}>
-  <${'div'} class="row"><${'b'}>Status:</${'b'}><${'span'} style="color:${statusColor}">${esc(orderData.status)}</${'span'}></${'div'}>
-  <${'hr'}/>
-  <${'h3'}>CUSTOMER DETAILS</${'h3'}>
-  <${'div'} class="crow"><${'b'}>Name:</${'b'}><${'span'}>${esc(orderData.customer.name)}</${'span'}></${'div'}>
-  <${'div'} class="crow"><${'b'}>Location:</${'b'}><${'span'}>${esc(orderData.customer.location || '-')}</${'span'}></${'div'}>
-  <${'div'} class="crow"><${'b'}>Distance:</${'b'}><${'span'}>${esc(orderData.customer.distance || '-')}</${'span'}></${'div'}>
-  <${'hr'}/>
-  <${'h3'}>ITEM DETAILS</${'h3'}>
-  <${'table'}><thead><${'tr'}><${'th'}>Qty</${'th'}><${'th'}>Item Name</${'th'}><${'th'}>Type</${'th'}><${'th'}>Price</${'th'}></${'tr'}></thead><tbody>
-  ${orderData.items
-    .map((item) => `<${'tr'}><${'td'}>${esc(`${item.quantity}x`)}</${'td'}><${'td'}>${esc(isBogoFreeLine(item) ? `${bogoDishName(item)} (Buy 1 Get 1 offer)` : item.name)}</${'td'}><${'td'}>${esc(item.type || '-')}</${'td'}><${'td'}>${esc(isBogoFreeLine(item) ? 'FREE' : formatMoney(item.price))}</${'td'}></${'tr'}>`)
-    .join('')}
-  </tbody></${'table'}>
-  <${'hr'}/>
-  <${'h3'}>BILL DETAILS</${'h3'}>
-  ${billRows.map(([l, v]) => `<${'div'} class="bill"><${'span'}>${esc(l)}</${'span'}><${'span'}>${esc(v)}</${'span'}></${'div'}>`).join('')}
-  <${'hr'} class="dash"/>
-  <${'div'} class="bill total"><${'span'}>Total Bill:</${'span'}><${'span'}>${esc(formatMoney(orderData.billing.total))}</${'span'}></${'div'}>
-  ${
-    Number(orderData.billing.paidAmount) > 0
-      ? `<${'div'} class="bill"><${'span'}>Amount Paid:</${'span'}><${'span'}>${esc(formatMoney(orderData.billing.paidAmount))}</${'span'}></${'div'}>`
-      : ''
-  }
-  <${'div'} style="font-size:9pt;margin-top:4px">Payment Status: ${esc(orderData.billing.paymentStatus)}</${'div'}>
-  ${orderData.reason ? `<${'hr'}/><${'div'} class="reason"><${'b'} style="font-size:11pt">REASON:</${'b'}><${'div'} style="font-size:9pt;margin-top:4px">${esc(orderData.reason)}</${'div'}></${'div'}>` : ''}
-  <${'hr'}/>
-  <${'h3'}>ORDER TIMELINE</${'h3'}>
-  ${orderData.timeline
-    .map(
-      (event) =>
-        `<${'div'} class="ev"><${'span'} class="dot" style="background:${dotColor(event.status)}"></${'span'}><${'div'}><${'b'}>${esc(event.event)}</${'b'}><${'small'}>${esc(event.timestamp || '-')}</${'small'}></${'div'}></${'div'}>`,
-    )
-    .join('')}
-  <${'div'} class="foot">Thank you for your business!<${'br'}/>Generated on: ${esc(new Date().toLocaleString())}</${'div'}>
-</body></html>`;
-}
 
 function Spin({ children }) {
   const v = useRef(new Animated.Value(0)).current;
@@ -345,6 +249,11 @@ export default function OrderDetails() {
             restaurant: restaurantName,
             address: resolvedRestaurantAddress,
             orderType: order.orderType || 'delivery',
+            kotNumber: order.kotNumber ?? null,
+            tableNumber: order.tableNumber || order.tableNo || '',
+            note: order.note || order.restaurantNote || '',
+            paymentMethod: paymentMethod || paymentStatus,
+            createdAt: order.createdAt,
             customer: {
               name: customerName,
               orderCount: order.userId?.orderCount || 1,
@@ -420,28 +329,37 @@ export default function OrderDetails() {
     hideToastAfter(2000);
   };
 
-  const handlePrintReceipt = async () => {
+  const handlePrintReceipt = async (modeOverride) => {
     try {
       setIsGeneratingPDF(true);
-      setToastMessage('Generating receipt...');
+      setToastMessage(modeOverride === 'save_pdf' ? 'Saving bill PDF...' : 'Printing thermal receipt...');
       setShowToast(true);
 
-      // Small delay to show the toast
-      await new Promise((resolve) => setTimeout(resolve, 300));
-
-      // Check if orderData exists
       if (!orderData) {
         throw new Error('Order data not found');
       }
 
-      await printHtml(buildReceiptHtml(orderData), { filename: `Order_Receipt_${orderData.id}.pdf` });
+      const result = await printThermalOrder(
+        {
+          ...orderData,
+          orderId: orderData.id,
+          restaurantName: orderData.restaurant,
+          customerName: orderData.customer?.name,
+          customerPhone: orderData.customer?.phone,
+          address: orderData.customer?.location,
+        },
+        {
+          style: BILL_PRINT_CONFIG.manualTicketStyle,
+          share: true,
+          ...(modeOverride ? { mode: modeOverride } : {}),
+        },
+      );
 
-      // Show success message
-      setToastMessage('Receipt downloaded successfully!');
+      setToastMessage(result?.channel === 'save_pdf' ? 'Bill PDF saved successfully!' : 'Sent to thermal printer!');
       setShowToast(true);
       hideToastAfter(2000);
     } catch (err) {
-      debugError('Error generating PDF:', err);
+      debugError('Error generating receipt:', err);
       setToastMessage(`Failed: ${err.message || 'Unknown error'}`);
       setShowToast(true);
       hideToastAfter(3000);
@@ -588,9 +506,17 @@ export default function OrderDetails() {
           </View>
           <View style={styles.rowGap2}>
             <Pressable
-              onPress={handlePrintReceipt}
+              onPress={() => handlePrintReceipt('save_pdf')}
               disabled={isGeneratingPDF}
-              accessibilityLabel="Print"
+              accessibilityLabel="Save bill PDF"
+              style={({ pressed }) => [styles.printBtn, pressed && { backgroundColor: colors.gray[100] }, isGeneratingPDF && { opacity: 0.5 }]}
+            >
+              <Download size={20} color={colors.gray[900]} />
+            </Pressable>
+            <Pressable
+              onPress={() => handlePrintReceipt()}
+              disabled={isGeneratingPDF}
+              accessibilityLabel="Print bill"
               style={({ pressed }) => [styles.printBtn, pressed && { backgroundColor: colors.gray[100] }, isGeneratingPDF && { opacity: 0.5 }]}
             >
               {isGeneratingPDF ? <ActivityIndicator size={20} color={colors.gray[900]} /> : <Printer size={20} color={colors.gray[900]} />}

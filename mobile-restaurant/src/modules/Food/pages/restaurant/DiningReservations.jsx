@@ -45,6 +45,7 @@ import { alpha, brand, colors, restaurantTheme, shadow, sp } from '@/theme';
 import useRestaurantBackNavigation from '@food/hooks/useRestaurantBackNavigation';
 import { diningAPI, restaurantAPI } from '@food/api';
 import Loader from '@food/components/Loader';
+import DiningReservationsBoard from '@food/components/dining/DiningReservationsBoard';
 import { DINING_CUISINES, DINING_FACILITIES } from '@food/constants/dining';
 
 const debugError = () => {};
@@ -815,6 +816,12 @@ export default function DiningReservations() {
                 </View>
               )}
             </View>
+          </View>
+        ) : null}
+
+        {activeSection === 'reservations' ? (
+          <View style={{ marginBottom: sp(6) }}>
+            <DiningReservationsBoard />
           </View>
         ) : null}
 

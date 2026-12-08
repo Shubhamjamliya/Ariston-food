@@ -2930,6 +2930,31 @@ function RestaurantDetailsContent() {
           </View>
         )}
 
+        {/* Table Booking & Dining Entry */}
+        {isSingleVendor || restaurant?.diningSettings?.isEnabled ? (
+          <LinearGradient
+            colors={t.dark ? [alpha(colors.amber[950], 0.2), "#1a1a1a", alpha(colors.amber[950], 0.1)] : [alpha(colors.amber[50], 0.9), colors.white, alpha(colors.amber[50], 0.6)]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, marginBottom: 12, borderRadius: 16, borderWidth: 1, borderColor: t.dark ? alpha(colors.amber[900], 0.5) : alpha(colors.amber[200], 0.8) }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1 }}>
+              <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: alpha(colors.amber[500], 0.1) }}>
+                <Utensils size={20} color={t.dark ? colors.amber[400] : colors.amber[600]} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: "700", lineHeight: 18, color: t.dark ? colors.white : colors.gray[900] }}>Dine-in & Table Booking</Text>
+                <Text numberOfLines={1} style={{ fontSize: 12, marginTop: 2, color: t.dark ? colors.gray[400] : colors.gray[500] }}>Reserve your table at Ariston Cafe</Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={() => navigate(`/food/user/dining/book/${slug || defaultRestaurantId}`)}
+              style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: pressed ? colors.amber[700] : colors.amber[600] })}
+            >
+              <Text style={{ fontSize: 12, fontWeight: "700", color: colors.white }}>Book Table</Text>
+            </Pressable>
+          </LinearGradient>
+        ) : null}
         {/* Ariston Cafe Diamond Membership Strip */}
         {isDiamondEnabled && (
           <Pressable

@@ -10,6 +10,7 @@ import { useNavigate } from "@/lib/router"
 import { AppImage, KeyboardAwareScrollView, Screen, Text, TextInput } from "@/native/ui"
 import { brand, colors, restaurantTheme, shadow } from "@/theme"
 import { restaurantAPI } from "@food/api"
+import { usePlatformMode } from "@food/hooks/usePlatformMode"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@food/components/ui/select"
 import { DEFAULT_BRAND_LOGO } from "@/shared/constants/brandLogo"
 
@@ -61,6 +62,7 @@ function FieldError({ text, style }) {
 
 export default function RestaurantSignup() {
   const navigate = useNavigate()
+  const { isSingleVendor } = usePlatformMode()
   const [formData, setFormData] = useState({
     phone: "",
     countryCode: "+91",
@@ -73,6 +75,12 @@ export default function RestaurantSignup() {
   const [isLoading, setIsLoading] = useState(false)
   const [apiError, setApiError] = useState("")
   const [focused, setFocused] = useState(null)
+
+  useEffect(() => {
+    if (isSingleVendor) {
+      navigate("/food/restaurant/login", { replace: true })
+    }
+  }, [isSingleVendor, navigate])
 
   const validatePhone = (phone) => {
     if (!phone.trim()) {
@@ -170,6 +178,10 @@ export default function RestaurantSignup() {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (isSingleVendor) {
+    return null
   }
 
   return (

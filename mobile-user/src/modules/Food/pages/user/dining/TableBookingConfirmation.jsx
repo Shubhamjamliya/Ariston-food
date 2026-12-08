@@ -1,6 +1,6 @@
 // Web: modules/Food/pages/user/dining/TableBookingConfirmation.jsx — review a table booking (date/time/guests,
 // special request, contact, terms) and confirm it (POST dining booking). Route state, or the session draft as a fallback.
-import React, { useEffect, useMemo, useState } from "react"
+import React, { Component, useEffect, useMemo, useState } from "react"
 import { Pressable, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { ArrowLeft, Calendar, Users, MapPin, ChevronRight, Edit2, Info, X } from "lucide-react-native"
@@ -34,7 +34,40 @@ const POLICY_TERMS = [
   "Partial refunds are not applicable for no-shows.",
 ]
 
+class ConfirmationErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { error: null }
+  }
+  static getDerivedStateFromError(error) {
+    return { error }
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 16, backgroundColor: colors.slate[50] }}>
+          <Text style={{ fontSize: 16, fontWeight: "700", color: colors.rose[600], textAlign: "center" }}>Unable to load booking confirmation</Text>
+          <Text style={{ fontSize: 12, color: colors.slate[600], textAlign: "center" }}>{this.state.error?.message || "Unexpected error"}</Text>
+          <Pressable onPress={this.props.onBack} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.slate[900] }}>
+            <Text style={{ fontSize: 14, fontWeight: "600", color: colors.white }}>Go Back</Text>
+          </Pressable>
+        </View>
+      )
+    }
+    return this.props.children
+  }
+}
+
 export default function TableBookingConfirmation() {
+  const goBack = useAppBackNavigation()
+  return (
+    <ConfirmationErrorBoundary onBack={goBack}>
+      <TableBookingConfirmationInner />
+    </ConfirmationErrorBoundary>
+  )
+}
+
+function TableBookingConfirmationInner() {
   const location = useLocation()
   const navigate = useNavigate()
   const goBack = useAppBackNavigation()
@@ -441,6 +474,9 @@ export default function TableBookingConfirmation() {
                       {`₹${cgst.toFixed(2)} + ₹${sgst.toFixed(2)}`}
                     </Text>
                   </View>
+                  <Text style={{ marginTop: 8, fontSize: 11, fontWeight: "700", letterSpacing: 0.55, color: t.dark ? colors.slate[400] : colors.slate[500] }}>
+                    PAYMENT OPTION
+                  </Text>
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
                     <Pressable
                       onPress={() => setPaymentMethod("razorpay")}
@@ -449,14 +485,14 @@ export default function TableBookingConfirmation() {
                         padding: 10,
                         borderRadius: 12,
                         borderWidth: 1,
-                        borderColor: paymentMethod === "razorpay" ? "#DC2626" : (t.dark ? alpha(colors.white, 0.1) : colors.slate[200]),
+                        borderColor: paymentMethod === "razorpay" ? brandAccent : (t.dark ? alpha(colors.white, 0.1) : colors.slate[200]),
                         backgroundColor: paymentMethod === "razorpay" ? (t.dark ? alpha(colors.red[900], 0.25) : colors.red[50]) : "transparent",
                       }}
                     >
-                      <Text style={{ fontSize: 12, fontWeight: "700", color: paymentMethod === "razorpay" ? "#DC2626" : (t.dark ? colors.white : colors.gray[800]) }}>
+                      <Text style={{ fontSize: 12, fontWeight: "700", color: paymentMethod === "razorpay" ? brandAccent : (t.dark ? colors.white : colors.gray[800]) }}>
                         Pay Online
                       </Text>
-                      <Text style={{ fontSize: 10, color: t.dark ? colors.slate[400] : colors.slate[500] }}>Razorpay</Text>
+                      <Text style={{ fontSize: 10, color: t.dark ? colors.slate[400] : colors.slate[500] }}>Razorpay (UPI / Card)</Text>
                     </Pressable>
                     <Pressable
                       onPress={() => setPaymentMethod("cash")}
@@ -465,14 +501,14 @@ export default function TableBookingConfirmation() {
                         padding: 10,
                         borderRadius: 12,
                         borderWidth: 1,
-                        borderColor: paymentMethod === "cash" ? "#DC2626" : (t.dark ? alpha(colors.white, 0.1) : colors.slate[200]),
+                        borderColor: paymentMethod === "cash" ? brandAccent : (t.dark ? alpha(colors.white, 0.1) : colors.slate[200]),
                         backgroundColor: paymentMethod === "cash" ? (t.dark ? alpha(colors.red[900], 0.25) : colors.red[50]) : "transparent",
                       }}
                     >
-                      <Text style={{ fontSize: 12, fontWeight: "700", color: paymentMethod === "cash" ? "#DC2626" : (t.dark ? colors.white : colors.gray[800]) }}>
+                      <Text style={{ fontSize: 12, fontWeight: "700", color: paymentMethod === "cash" ? brandAccent : (t.dark ? colors.white : colors.gray[800]) }}>
                         Pay at Restaurant
                       </Text>
-                      <Text style={{ fontSize: 10, color: t.dark ? colors.slate[400] : colors.slate[500] }}>Cash with bill</Text>
+                      <Text style={{ fontSize: 10, color: t.dark ? colors.slate[400] : colors.slate[500] }}>Cash with final bill</Text>
                     </Pressable>
                   </View>
                   <View style={{ borderTopWidth: 1, borderTopColor: t.dark ? alpha(colors.white, 0.1) : colors.slate[200], paddingTop: 8, marginTop: 4, gap: 3 }}>

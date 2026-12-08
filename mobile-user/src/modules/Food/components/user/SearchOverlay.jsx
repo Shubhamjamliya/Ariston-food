@@ -5,6 +5,7 @@ import { X, Search, Clock, Mic } from "lucide-react-native"
 import { useNavigate } from "@/lib/router"
 import { searchAPI } from "@/services/api"
 import { useVoiceSearch } from "@food/hooks/useVoiceSearch"
+import { usePlatformMode } from "@food/hooks/usePlatformMode"
 import { AppImage, Text, TextInput } from "@/native/ui"
 import { alpha, colors, fontSize, makeStyles, radius, shadow, sp, useTheme } from "@/theme"
 
@@ -63,6 +64,7 @@ function PulsingMic({ color }) {
 }
 
 export default function SearchOverlay({ isOpen, onClose, searchValue, onSearchChange, autoStartVoice = false }) {
+  const { isSingleVendor } = usePlatformMode()
   const navigate = useNavigate()
   const s = useStyles()
   const t = useTheme()
@@ -256,7 +258,7 @@ export default function SearchOverlay({ isOpen, onClose, searchValue, onSearchCh
                 ref={inputRef}
                 value={searchValue}
                 onChangeText={(text) => onSearchChange(text)}
-                placeholder="Search dishes or restaurants"
+                placeholder={isSingleVendor ? "Search menu & dishes" : "Search dishes or restaurants"}
                 placeholderTextColor={t.dark ? colors.gray[500] : colors.gray[400]}
                 returnKeyType="search"
                 onSubmitEditing={handleSearchSubmit}

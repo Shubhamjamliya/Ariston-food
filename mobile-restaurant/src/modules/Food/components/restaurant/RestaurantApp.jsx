@@ -21,6 +21,7 @@ import { initPushNotificationClient, registerWebPushForCurrentModule } from '@fo
 import RestaurantRealtimeShell from './RestaurantRealtimeShell';
 import RestaurantTabKeepAlive from './RestaurantTabKeepAlive';
 import BottomNavOrders from './BottomNavOrders';
+import PrinterConfigModal from './PrinterConfigModal';
 import { resolveRestaurantLayer, restaurantPanelAllowed } from './restaurantTabPages';
 
 // modules/Food/routes.jsx safety net: pages that may be open without a restaurant session
@@ -128,6 +129,7 @@ export default function RestaurantApp({ children }) {
       {children}
       <RestaurantTabKeepAlive allowed={allowed} />
       {allowed && onTabPath ? <BottomNavOrders /> : null}
+      {allowed ? <PrinterConfigModal /> : null}
     </View>
   );
 }

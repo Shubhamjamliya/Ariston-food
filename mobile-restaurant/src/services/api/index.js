@@ -2940,6 +2940,23 @@ export const diningAPI = {
     apiClient.post("/food/dining/bookings", payload, {
       contextModule: 'user'
     }),
+  updateBookingBillStatus: (bookingId, status, error = '') =>
+    apiClient.patch(`/food/dining/bookings/${String(bookingId)}/bill-status`, { status, error }, {
+      contextModule: 'restaurant'
+    }),
+  getBoard: (date) =>
+    apiClient.get('/food/dining/bookings/board', {
+      params: date ? { date } : {},
+      contextModule: 'restaurant'
+    }),
+  createStaffBooking: (payload = {}) =>
+    apiClient.post('/food/dining/bookings/staff', payload, {
+      contextModule: 'restaurant'
+    }),
+  moveBookingTable: (bookingId, tableId, allowCapacityOverride = false) =>
+    apiClient.patch(`/food/dining/bookings/${String(bookingId)}/move-table`, { tableId, allowCapacityOverride }, {
+      contextModule: 'restaurant'
+    }),
 };
 export const heroBannerAPI = createStubAPI();
 export const publicAPI = createStubAPI();
