@@ -340,7 +340,7 @@ export default function Orders() {
     (ratingModalHasDeliveryPartner && selectedDeliveryRating === null)
 
   // Handle reorder
-  const handleReorder = (order) => {
+  const handleReorder = async (order) => {
     const restaurantTarget = order.restaurantSlug || order.restaurantId
 
     if (!restaurantTarget || !order.items?.length) {
@@ -374,7 +374,14 @@ export default function Orders() {
       return
     }
 
-    replaceCart(reorderItems)
+    const res = await replaceCart(reorderItems)
+    if (res?.ok === false) {
+      toast.error(res.error || "Item(s) removed from the restaurant menu and cannot be reordered.")
+      return
+    }
+    if (res?.unavailableNames?.length) {
+      toast.info(`Removed unavailable items: ${res.unavailableNames.join(", ")}`)
+    }
     toast.success("Items added to cart")
     navigate(`/food/user/restaurants/${restaurantTarget}`)
   }

@@ -135,6 +135,8 @@ const AddonActivation = lazy(() => import("@food/pages/admin/system/AddonActivat
 const LandingPageManagement = lazy(() => import("@food/pages/admin/system/LandingPageManagement"));
 const LoginPagesManagement = lazy(() => import("@food/pages/admin/system/LoginPagesManagement"));
 const DiningManagement = lazy(() => import("@food/pages/admin/system/DiningManagement"));
+const DiningTablesSchedule = lazy(() => import("@food/pages/admin/system/DiningTablesSchedule"));
+const DiningReservationsBoardPage = lazy(() => import("@food/pages/admin/system/DiningReservationsBoardPage"));
 const DiningList = lazy(() => import("@food/pages/admin/system/DiningList"));
 const DiningRequests = lazy(() => import("@food/pages/admin/system/DiningRequests"));
 const CustomizationSettings = lazy(() => import("@food/pages/admin/system/CustomizationSettings"));
@@ -340,6 +342,8 @@ export default function AdminRouter() {
             <Route path="hero-banner-management" element={<LandingPageManagement />} />
             <Route path="login-pages" element={<LoginPagesManagement />} />
             <Route path="dining-management" element={<DiningManagement />} />
+            <Route path="dining-tables-schedule" element={<DiningTablesSchedule />} />
+            <Route path="dining-reservations" element={<DiningReservationsBoardPage />} />
             <Route path="dining-list" element={<DiningList />} />
             <Route path="dining-requests" element={<DiningRequests />} />
             <Route path="customization-settings" element={<CustomizationSettings />} />

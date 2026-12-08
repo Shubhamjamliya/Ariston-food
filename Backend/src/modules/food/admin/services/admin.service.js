@@ -3905,6 +3905,9 @@ export async function getFoods(query) {
     if (query.approvalStatus && ['pending', 'approved', 'rejected'].includes(String(query.approvalStatus))) {
         filter.approvalStatus = String(query.approvalStatus);
     }
+    if (query.isTopItem === 'true' || query.isTopItem === true) {
+        filter.isTopItem = true;
+    }
 
     const [list, total] = await Promise.all([
         FoodItem.find(filter)
@@ -3940,6 +3943,7 @@ export async function getFoods(query) {
         foodType: f.foodType || 'Non-Veg',
         isAvailable: f.isAvailable !== false,
         isRecommended: f.isRecommended === true,
+        isTopItem: f.isTopItem === true,
         preparationTime: f.preparationTime || '',
         approvalStatus: f.approvalStatus || 'approved',
         createdAt: f.createdAt,
@@ -4083,6 +4087,7 @@ export async function createFood(body) {
         foodType,
         isAvailable: body.isAvailable !== false,
         isRecommended: body.isRecommended === true,
+        isTopItem: body.isTopItem === true || body.isTopItem === 'true',
         preparationTime: typeof body.preparationTime === 'string' ? body.preparationTime.trim() : '',
         approvalStatus: 'approved'
     });
@@ -4123,6 +4128,7 @@ export async function updateFood(id, body) {
     if (body.foodType !== undefined) doc.foodType = targetFoodType;
     if (body.isAvailable !== undefined) doc.isAvailable = body.isAvailable !== false;
     if (body.isRecommended !== undefined) doc.isRecommended = body.isRecommended === true;
+    if (body.isTopItem !== undefined) doc.isTopItem = body.isTopItem === true || body.isTopItem === 'true';
     if (body.preparationTime !== undefined) doc.preparationTime = String(body.preparationTime || '').trim();
     if (body.categoryId !== undefined || body.categoryName !== undefined || body.category !== undefined || body.foodType !== undefined) {
         const nextCategoryName = body.categoryName !== undefined

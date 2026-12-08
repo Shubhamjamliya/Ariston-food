@@ -171,6 +171,18 @@ export default function MyBookings() {
     }
   }
 
+  const handleCancelBooking = async (booking) => {
+    try {
+      const res = await diningAPI.cancelBooking(booking._id)
+      if (res?.data?.success) {
+        toast.success("Booking cancelled and table released")
+        fetchBookings({ silent: true })
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Could not cancel booking")
+    }
+  }
+
   if (loading) return <Loader />
 
   const Chip = ({ icon: Icon, children }) => (
@@ -218,11 +230,27 @@ export default function MyBookings() {
             </Text>
           </View>
 
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginTop: 12, flexWrap: "wrap", rowGap: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12, flexWrap: "wrap", rowGap: 6 }}>
             <Chip icon={Calendar}>{new Date(booking.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</Chip>
             <Chip icon={Clock}>{booking.timeSlot}</Chip>
             <Chip icon={Users}>{`${booking.guests} Guests`}</Chip>
+            {(booking.tableName || booking.table?.name) ? (
+              <Chip icon={Utensils}>{`Table ${booking.tableName || booking.table?.name}`}</Chip>
+            ) : null}
           </View>
+
+          {["pending", "accepted", "confirmed"].includes(String(booking.status || "").toLowerCase()) && (
+            <Pressable
+              onPress={() => handleCancelBooking(booking)}
+              style={({ pressed }) => [
+                s.rateBtn,
+                { backgroundColor: t.dark ? "#1f2937" : "#f1f5f9", borderColor: t.dark ? "#374151" : "#e2e8f0" },
+                pressed && { opacity: 0.8 },
+              ]}
+            >
+              <Text style={[s.rateText, { color: t.dark ? colors.gray[200] : "#334155" }]}>CANCEL BOOKING</Text>
+            </Pressable>
+          )}
 
           {booking.status === "completed" && (
             <Pressable onPress={() => setSelectedBooking(booking)} style={({ pressed }) => [s.rateBtn, pressed && { backgroundColor: colors.red[100] }]}>

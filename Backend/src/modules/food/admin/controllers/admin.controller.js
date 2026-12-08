@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import * as adminService from '../services/admin.service.js';
+import { getPublicTopItems as getPublicTopItemsService } from '../services/topItem.service.js';
 import { logger } from '../../../../utils/logger.js';
 import { FoodRestaurant } from '../../restaurant/models/restaurant.model.js';
 import { invalidateCache, invalidateFoodBrowseCaches } from '../../../../middleware/cache.js';
@@ -429,6 +430,17 @@ export async function updateFood(req, res, next) {
             return res.status(404).json({ success: false, message: 'Food not found' });
         }
         res.status(200).json({ success: true, message: 'Food updated successfully', data: { food: updated } });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function getPublicTopItems(req, res, next) {
+    try {
+        const restaurantId = req.query?.restaurantId ? String(req.query.restaurantId) : '';
+        const zoneId = req.query?.zoneId ? String(req.query.zoneId) : '';
+        const topItems = await getPublicTopItemsService({ restaurantId, zoneId });
+        res.status(200).json({ success: true, message: 'Top items fetched successfully', data: { topItems } });
     } catch (error) {
         next(error);
     }

@@ -15,7 +15,7 @@ import { computePickupMetrics } from '@/modules/DeliveryV2/utils/pickupMetrics';
 import { PickupMetricsValue } from '@/modules/DeliveryV2/components/orders/NewOrderCard';
 
 const openUrl = (url) => {
-  Linking.openURL(url).catch(() => {});
+  Linking.openURL(url).catch(() => { });
 };
 
 /**
@@ -60,11 +60,11 @@ export const NewOrderModal = ({ order, onAccept, onReject, onMinimize, isMuted =
 
   const geoCoords =
     Array.isArray(deliveryAddress?.location?.coordinates) &&
-    deliveryAddress.location.coordinates.length >= 2
+      deliveryAddress.location.coordinates.length >= 2
       ? {
-          lng: deliveryAddress.location.coordinates[0],
-          lat: deliveryAddress.location.coordinates[1],
-        }
+        lng: deliveryAddress.location.coordinates[0],
+        lat: deliveryAddress.location.coordinates[1],
+      }
       : null;
 
   const customerLocation = order.customerLocation || order.deliveryLocation || geoCoords || null;

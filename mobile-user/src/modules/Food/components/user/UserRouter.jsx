@@ -16,6 +16,7 @@ import AuthRedirect from '@food/components/AuthRedirect';
 import PageLoader from '@/shared/components/PolicyPageLoader';
 import { AppShellSkeleton } from '@food/components/ui/loading-skeletons';
 import { hasFirstScreenShown } from '@/shared/utils/firstScreen';
+import { useDiamondEnabled } from '@food/hooks/useCustomizationSettings';
 
 // web: <Suspense fallback={<AppShellSkeleton />}> around the routes; policy / settings pages use the PageLoader spinner
 function RouteLoader() {
@@ -61,16 +62,27 @@ export function publicRoute(Page, { fallback = 'route' } = {}) {
   return PublicRoute;
 }
 
+function DiamondRouteGuard({ children }) {
+  const isDiamondEnabled = useDiamondEnabled();
+  if (isDiamondEnabled === false) {
+    return <Navigate to="/food/user" replace />;
+  }
+  return children;
+}
+
 /** A route inside the web's <ProtectedRoute requiredRole="user" loginPath="/user/auth/login"> group. */
-export function protectedRoute(Page, { fallback = 'route' } = {}) {
+export function protectedRoute(Page, { fallback = 'route', diamond = false } = {}) {
   const Fallback = FALLBACKS[fallback] || FALLBACKS.route;
   function UserProtectedRoute(props) {
+    const content = (
+      <Suspense fallback={<Fallback />}>
+        <Page {...props} />
+        <PaintProbe />
+      </Suspense>
+    );
     return (
       <ProtectedRoute requiredRole="user" loginPath="/user/auth/login">
-        <Suspense fallback={<Fallback />}>
-          <Page {...props} />
-          <PaintProbe />
-        </Suspense>
+        {diamond ? <DiamondRouteGuard>{content}</DiamondRouteGuard> : content}
       </ProtectedRoute>
     );
   }

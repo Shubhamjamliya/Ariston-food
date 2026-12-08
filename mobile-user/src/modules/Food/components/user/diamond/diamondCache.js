@@ -1,10 +1,17 @@
 import { userAPI } from "@food/api"
+import { isDiamondMembershipEnabledSync } from "@food/hooks/useCustomizationSettings"
 
 // Last Diamond data per user, so the profile strip and Diamond page draw instantly
 // (also after an app restart) while a fresh copy loads in the background.
 const KEY = "foodie_diamond_v1"
 let memory = null
 let inFlight = null
+
+const DISABLED_DIAMOND_DATA = {
+  featureEnabled: false,
+  plan: { enabled: false },
+  membership: { isMember: false },
+}
 
 const currentUserId = () => {
   try {
@@ -15,7 +22,19 @@ const currentUserId = () => {
   }
 }
 
+export function clearDiamondCache() {
+  memory = null
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    // ignore
+  }
+}
+
 export function getCachedDiamond() {
+  if (!isDiamondMembershipEnabledSync()) {
+    return DISABLED_DIAMOND_DATA
+  }
   const uid = currentUserId()
   if (memory && memory.uid === uid) return memory.data
   try {
@@ -42,13 +61,27 @@ export function setCachedDiamond(data) {
 
 /** One request at a time; resolves to fresh data (and updates the cache). */
 export function fetchDiamond() {
+  if (!isDiamondMembershipEnabledSync()) {
+    return Promise.resolve(DISABLED_DIAMOND_DATA)
+  }
   if (!inFlight) {
     inFlight = userAPI
       .getDiamond()
       .then((res) => {
         const data = res?.data?.data || null
+        if (data?.featureEnabled === false) {
+          clearDiamondCache()
+          return DISABLED_DIAMOND_DATA
+        }
         setCachedDiamond(data)
         return data
+      })
+      .catch((err) => {
+        if (err?.response?.status === 403 || err?.response?.status === 404) {
+          clearDiamondCache()
+          return DISABLED_DIAMOND_DATA
+        }
+        throw err
       })
       .finally(() => {
         inFlight = null

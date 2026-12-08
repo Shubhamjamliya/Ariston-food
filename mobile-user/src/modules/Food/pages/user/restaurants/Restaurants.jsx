@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { ArrowLeft, Clock, MapPin, Heart, Star } from "lucide-react-native";
-import { Link } from "@/lib/router";
+import { Link, useNavigate } from "@/lib/router";
 import { Screen, Text, AppImage } from "@/native/ui";
 import { alpha, brand, colors, fontSize, makeStyles, radius, shadow, sp, useTheme } from "@/theme";
 import AnimatedPage from "@food/components/user/AnimatedPage";
@@ -17,6 +17,7 @@ import { restaurantAPI } from "@food/api";
 import { API_BASE_URL } from "@food/api/config";
 import { useDelayedLoading } from "@food/hooks/useDelayedLoading";
 import { filterRestaurantsForVegMode } from "@food/utils/vegMode";
+import { usePlatformMode } from "@food/hooks/usePlatformMode";
 
 const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
@@ -45,7 +46,15 @@ const pickRestaurantImage = (restaurant) => {
 export default function Restaurants() {
   const t = useTheme();
   const s = useStyles();
+  const navigate = useNavigate();
+  const { isSingleVendor, defaultRestaurantId } = usePlatformMode();
   const { addFavorite, removeFavorite, isFavorite, orderType, vegMode, vegModeOption } = useProfile();
+
+  useEffect(() => {
+    if (isSingleVendor && defaultRestaurantId) {
+      navigate(`/food/user/restaurants/${defaultRestaurantId}`, { replace: true });
+    }
+  }, [isSingleVendor, defaultRestaurantId, navigate]);
   const { location: userLocation } = useLocation();
   const { zoneId } = useZone(userLocation);
   const [restaurants, setRestaurants] = useState([]);

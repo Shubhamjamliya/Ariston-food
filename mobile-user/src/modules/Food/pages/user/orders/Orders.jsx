@@ -299,7 +299,7 @@ export default function Orders() {
   const ratingModalHasDeliveryPartner = !!(ratingModal.order?.deliveryPartnerId || ratingModal.order?.deliveryPartnerName)
   const ratingSubmitDisabled = submittingRating || selectedRestaurantRating === null || (ratingModalHasDeliveryPartner && selectedDeliveryRating === null)
 
-  const handleReorder = (order) => {
+  const handleReorder = async (order) => {
     const restaurantTarget = order.restaurantSlug || order.restaurantId
     if (!restaurantTarget || !order.items?.length) {
       toast.info("Order items or restaurant information not available")
@@ -328,7 +328,14 @@ export default function Orders() {
       toast.error("No reorderable items found in this order")
       return
     }
-    replaceCart(reorderItems)
+    const res = await replaceCart(reorderItems)
+    if (res?.ok === false) {
+      toast.error(res.error || "Item(s) removed from the restaurant menu and cannot be reordered.")
+      return
+    }
+    if (res?.unavailableNames?.length) {
+      toast.info(`Removed unavailable items: ${res.unavailableNames.join(", ")}`)
+    }
     toast.success("Items added to cart")
     navigate(`/food/user/restaurants/${restaurantTarget}`)
   }

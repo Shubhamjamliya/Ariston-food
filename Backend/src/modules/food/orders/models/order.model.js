@@ -79,6 +79,19 @@ const pricingSchema = new mongoose.Schema(
             default: undefined
         },
         total: { type: Number, required: true, min: 0 },
+        diningAdvance: {
+            type: new mongoose.Schema(
+                {
+                    bookingId: { type: String, default: '' },
+                    totalAdvance: { type: Number, default: 0, min: 0 },
+                    baseDeducted: { type: Number, default: 0, min: 0 },
+                    gstDeducted: { type: Number, default: 0, min: 0 },
+                    appliedAmount: { type: Number, default: 0, min: 0 }
+                },
+                { _id: false }
+            ),
+            default: undefined
+        },
         currency: { type: String, default: 'INR' },
         couponCode: { type: String, default: null, trim: true, uppercase: true }
     },

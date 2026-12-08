@@ -1,6 +1,8 @@
 import os
 from PIL import Image, ImageDraw, ImageFont
 
+import utils.transport
+import utils.session
 FONT_DIR = r'd:\food-project\scripts\fonts'
 BLACK = os.path.join(FONT_DIR, 'Poppins-Black.ttf')
 EXTRA = os.path.join(FONT_DIR, 'Poppins-ExtraBold.ttf')

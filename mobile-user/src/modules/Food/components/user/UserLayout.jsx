@@ -352,10 +352,13 @@ function UserLayoutContent({ children }) {
   const isAuthPage = normalizedPath.includes('auth/');
   const isPolicyPage = normalizedPath.includes('terms') || normalizedPath.includes('privacy') || normalizedPath.includes('support');
 
+  const isTakeawayOrDining = normalizedPath.includes('takeaway') || normalizedPath.includes('dining');
+
   const shouldBlockOutOfZone = 
     hasValidCoordinates &&
     !isAuthPage && 
     !isPolicyPage &&
+    !isTakeawayOrDining &&
     !normalizedPath.includes('profile') &&
     !normalizedPath.includes('wallet') &&
     !normalizedPath.includes('help') &&

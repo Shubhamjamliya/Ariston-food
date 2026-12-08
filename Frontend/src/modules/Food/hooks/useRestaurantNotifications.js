@@ -9,7 +9,8 @@ import {
   shouldSkipDuplicateOsNotification,
 } from '@food/utils/firebaseMessaging';
 import { normalizeRestaurantOrderView } from '@food/utils/restaurantOrderPricing';
-import { autoPrintOrderOnArrival } from '@food/utils/thermalBillPrinter';
+import { autoPrintOrderOnArrival, autoPrintDiningBookingOnArrival } from '@food/utils/thermalBillPrinter';
+import { diningAPI } from '@food/api';
 
 const alertSound = '/restaurant_alert.mp3';
 const debugLog = (...args) => {};
@@ -693,9 +694,35 @@ export const useRestaurantNotifications = () => {
 
     globalSocket.on('new_dining_booking', (bookingData) => {
       updateGlobalState({ newReservation: bookingData });
+      try {
+        window.dispatchEvent(new CustomEvent('diningBoardUpdated', { detail: bookingData }));
+      } catch {}
       if (!globalIsMuted) {
         playGlobalNotificationSound(bookingData);
       }
+      if (bookingData?.payment?.status === 'paid' && bookingData?._id) {
+        void autoPrintDiningBookingOnArrival(bookingData)
+          .then((res) => {
+            if (res && !res.skipped) {
+              return diningAPI.updateBookingBillStatus(bookingData._id, 'printed').catch(() => {});
+            }
+          })
+          .catch((err) => {
+            void diningAPI.updateBookingBillStatus(bookingData._id, 'failed', err?.message || 'Print failed').catch(() => {});
+          });
+      }
+    });
+
+    globalSocket.on('dining_board_updated', (payload) => {
+      try {
+        window.dispatchEvent(new CustomEvent('diningBoardUpdated', { detail: payload }));
+      } catch {}
+    });
+
+    globalSocket.on('diningBookingStatusUpdate', (payload) => {
+      try {
+        window.dispatchEvent(new CustomEvent('diningBoardUpdated', { detail: payload }));
+      } catch {}
     });
 
     globalSocket.on('play_notification_sound', (data) => {
