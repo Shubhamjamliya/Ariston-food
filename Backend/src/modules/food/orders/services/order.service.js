@@ -669,7 +669,7 @@ export async function createOrder(userId, dto, options = {}) {
   }
 
   // SECURITY: ignore client pricing; use server-calculated amounts only.
-  const normalizedPricing = {
+  let normalizedPricing = {
     subtotal: Number(priced.pricing?.subtotal ?? 0),
     baseSubtotal: Number(priced.pricing?.baseSubtotal ?? priced.pricing?.subtotal ?? 0),
     markupTotal: Number(priced.pricing?.markupTotal ?? 0),
@@ -684,6 +684,18 @@ export async function createOrder(userId, dto, options = {}) {
     currency: String(priced.pricing?.currency || "INR"),
     couponCode: priced.pricing?.couponCode || null,
   };
+  let diningAdvanceBookingObjectId = null;
+  if (orderType === "dining" && dto.diningBookingId) {
+    const { applyDiningAdvanceToOrderPricing } = await import("../../dining/services/diningBooking.service.js");
+    const advRes = await applyDiningAdvanceToOrderPricing({
+      diningBookingId: dto.diningBookingId,
+      userId,
+      restaurantId,
+      pricing: normalizedPricing,
+    });
+    normalizedPricing = advRes.pricing;
+    diningAdvanceBookingObjectId = advRes.bookingObjectId;
+  }
   dto.items = verifiedItems;
   dto.restaurantId = String(restaurantId);
   dto.restaurantName = priced.restaurantName || dto.restaurantName || restaurant.restaurantName || "";
@@ -1006,6 +1018,16 @@ export async function createOrder(userId, dto, options = {}) {
   let razorpayPayload = null;
 
   await order.save();
+
+  if (diningAdvanceBookingObjectId) {
+    try {
+      const { FoodDiningBooking } = await import("../../dining/models/diningBooking.model.js");
+      await FoodDiningBooking.updateOne(
+        { _id: diningAdvanceBookingObjectId, advanceRedeemedOrderId: null },
+        { $set: { advanceRedeemedOrderId: order._id } }
+      );
+    } catch (_) {}
+  }
 
   try {
     await clearFoodCart(userId);

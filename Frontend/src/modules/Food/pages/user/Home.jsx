@@ -100,6 +100,7 @@ import { API_BASE_URL } from "@food/api/config";
 import OptimizedImage from "@food/components/OptimizedImage";
 import ComboOffersRow from "@food/components/user/home/ComboOffersRow";
 import QuickDeliveryTabsSection from "@food/components/user/home/QuickDeliveryTabsSection";
+import TopFoodItemsRow from "@food/components/user/home/TopFoodItemsRow";
 import RestaurantImageCarousel from "@food/components/user/RestaurantImageCarousel";
 import { getRestaurantAvailabilityStatus } from "@food/utils/restaurantAvailability";
 import { compareRestaurantsByAvailabilityAndDistance } from "@food/utils/restaurantBrowseSort";
@@ -3517,6 +3518,17 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                       restaurants={filteredRestaurants}
                     />
                   </div>
+                )}
+
+                {/* Admin-curated Top Food Items below Reorder */}
+                {effectiveOrderType !== "takeaway" && !isTakeawayPage && (
+                  <TopFoodItemsRow
+                    restaurant={singleVendorRestaurant || filteredRestaurants[0]}
+                    zoneId={zoneId}
+                    zoneLoading={zoneLoading}
+                    isOutOfService={isOutOfService}
+                    vegMode={vegMode}
+                  />
                 )}
 
               </motion.div>

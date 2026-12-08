@@ -118,6 +118,7 @@ export default function StickyCartCard({ active = true, scrollPath = "/food/user
   const bottomPx = !navVisible ? CARD_BOTTOM_WITHOUT_NAV_PX : CARD_BOTTOM_WITH_NAV_PX
   const bottom = useRef(new Animated.Value(bottomPx)).current
   const enter = useRef(new Animated.Value(0)).current
+  const prevShownRef = useRef(false)
   useEffect(() => {
     Animated.timing(bottom, { toValue: bottomPx, duration: 250, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: false }).start()
   }, [bottomPx, bottom])
@@ -133,12 +134,13 @@ export default function StickyCartCard({ active = true, scrollPath = "/food/user
   }, [shown, active])
   useEffect(() => () => emitStickyCartVisibility(false), [])
   useEffect(() => {
-    if (shown) {
+    if (shown && !prevShownRef.current) {
       enter.setValue(0)
       Animated.spring(enter, { toValue: 1, stiffness: 300, damping: 25, mass: 0.8, useNativeDriver: false }).start()
-    } else {
+    } else if (!shown) {
       expand()
     }
+    prevShownRef.current = shown
   }, [shown, enter, expand])
   useEffect(() => {
     Animated.timing(collapseAnim, {

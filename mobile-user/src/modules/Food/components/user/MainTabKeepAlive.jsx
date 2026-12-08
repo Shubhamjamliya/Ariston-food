@@ -80,7 +80,7 @@ function MainTabKeepAlive({ activeTab, holdTab = activeTab, isVisible = true }) 
   useEffect(() => {
     if (!isVisible || prewarmStartedRef.current) return undefined;
     prewarmStartedRef.current = true;
-    const queue = ['takeaway', 'dining', 'under250'];
+    const queue = [...(!isSingleVendor ? ['takeaway'] : []), 'dining', 'under250'];
     if (isModuleAuthenticated('user')) queue.push('profile');
     let cancelled = false;
     let timer = null;

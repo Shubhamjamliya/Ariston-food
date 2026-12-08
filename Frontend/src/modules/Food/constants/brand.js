@@ -4,3 +4,5 @@
 // brandIcon = square "F" icon for small spots like navbars, sidebars, avatars and favicons.
 export const brandLogo = "/logo.webp"
 export const brandIcon = "/logo-icon.webp"
+export const deliveryLogo = "/delivery-logo.webp"
+export const deliveryIcon = "/delivery-logo-icon.webp"

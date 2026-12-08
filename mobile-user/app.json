@@ -7,13 +7,13 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#B0BEB0",
+    "backgroundColor": "#850D22",
     "android": {
       "package": "com.user.aristoncafe",
       "versionCode": 1,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#B0BEB0",
+        "backgroundColor": "#850D22",
         "backgroundImage": "./assets/android-icon-background.png",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -119,7 +119,7 @@
           "imageWidth": 240,
           "resizeMode": "contain",
           "dark": {
-            "backgroundColor": "#B0BEB0",
+            "backgroundColor": "#850D22",
             "image": "./assets/splash-icon-light.png"
           }
         }

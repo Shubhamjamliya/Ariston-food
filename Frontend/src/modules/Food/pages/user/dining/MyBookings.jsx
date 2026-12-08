@@ -157,13 +157,23 @@ export default function MyBookings() {
             const response = await diningAPI.createReview(reviewData)
             if (response.data.success) {
                 toast.success("Review submitted! Thank you for your feedback.")
-                // Update booking list to mark it as reviewed if we had a reviewed flag
-                // For now just close the modal
                 setSelectedBooking(null)
             }
         } catch (error) {
             debugError("Error submitting review:", error)
             toast.error(error.response?.data?.message || "Failed to submit review")
+        }
+    }
+
+    const handleCancelBooking = async (booking) => {
+        try {
+            const res = await diningAPI.cancelBooking(booking._id)
+            if (res?.data?.success) {
+                toast.success("Booking cancelled and table released")
+                fetchBookings({ silent: true })
+            }
+        } catch (error) {
+            toast.error(error?.response?.data?.message || "Could not cancel booking")
         }
     }
 
@@ -208,7 +218,7 @@ export default function MyBookings() {
                                     </span>
                                 </p>
 
-                                <div className="flex items-center gap-4 mt-3">
+                                <div className="flex flex-wrap items-center gap-2 mt-3">
                                     <div className="flex items-center gap-1 text-[11px] font-bold text-gray-600 dark:text-gray-300 bg-slate-100 dark:bg-gray-800 px-2 py-0.5 rounded-lg">
                                         <Calendar className="w-3 h-3" />
                                         {new Date(booking.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
@@ -221,7 +231,21 @@ export default function MyBookings() {
                                         <Users className="w-3 h-3" />
                                         {booking.guests} Guests
                                     </div>
+                                    {(booking.tableName || booking.table?.name) && (
+                                        <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-lg">
+                                            Table {booking.tableName || booking.table?.name}
+                                        </div>
+                                    )}
                                 </div>
+
+                                {['pending', 'accepted', 'confirmed'].includes(String(booking.status || '').toLowerCase()) && (
+                                    <button
+                                        onClick={() => handleCancelBooking(booking)}
+                                        className="mt-3 w-full py-2 bg-slate-100 dark:bg-gray-800 text-slate-700 dark:text-gray-200 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-gray-700 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                                    >
+                                        CANCEL BOOKING
+                                    </button>
+                                )}
 
                                 {booking.status === 'completed' && (
                                     <button

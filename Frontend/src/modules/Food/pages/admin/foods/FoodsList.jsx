@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Search, Trash2, Loader2, Eye, Pencil, Plus, Save, ChevronDown } from "lucide-react"
+import { Search, Trash2, Loader2, Eye, Pencil, Plus, Save, ChevronDown, Star } from "lucide-react"
 import { adminAPI, uploadAPI } from "@food/api"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@food/components/ui/dialog"
@@ -24,6 +24,7 @@ const createFoodForm = () => ({
   image: "",
   foodType: "Non-Veg",
   isAvailable: true,
+  isTopItem: false,
   preparationTime: "",
 })
 
@@ -114,6 +115,8 @@ export default function FoodsList() {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(() => Number(localStorage.getItem('admin_foods_pageSize')) || 20)
   const [imageVersion, setImageVersion] = useState(Date.now())
+  const [topItemsOnly, setTopItemsOnly] = useState(false)
+  const [togglingTopItemId, setTogglingTopItemId] = useState("")
 
   const isFormDirty = useMemo(() => {
     if (foodFormMode === "edit") return true;
@@ -223,6 +226,7 @@ export default function FoodsList() {
         limit: pageSize,
         ...(searchQuery.trim() && { search: searchQuery.trim() }),
         ...(selectedRestaurant !== "all" && { restaurantId: selectedRestaurant }),
+        ...(topItemsOnly && { isTopItem: true }),
       }
 
       const foodsRes = await adminAPI.getFoods(params)
@@ -256,6 +260,7 @@ export default function FoodsList() {
               description: f.description || "",
               preparationTime: f.preparationTime || "",
               isAvailable: f.isAvailable !== false,
+              isTopItem: f.isTopItem === true,
               createdAt: f.createdAt,
               updatedAt: f.updatedAt,
             }))
@@ -270,7 +275,7 @@ export default function FoodsList() {
     } finally {
       setLoading(false)
     }
-  }, [currentPage, pageSize, searchQuery, selectedRestaurant])
+  }, [currentPage, pageSize, searchQuery, selectedRestaurant, topItemsOnly])
 
   useEffect(() => {
     const delay = searchQuery ? 250 : 0
@@ -398,6 +403,7 @@ export default function FoodsList() {
       image: String(food.image || ""),
       foodType: nextFoodType,
       isAvailable: food.isAvailable !== false,
+      isTopItem: food.isTopItem === true,
       preparationTime: String(food.preparationTime || ""),
     })
     setSelectedImageFile(null)
@@ -571,6 +577,7 @@ export default function FoodsList() {
         image: imageUrl,
         foodType: isSelectedRestaurantPureVeg || foodForm.foodType === "Veg" ? "Veg" : "Non-Veg",
         isAvailable: foodForm.isAvailable !== false,
+        isTopItem: foodForm.isTopItem === true,
         preparationTime: String(foodForm.preparationTime || "").trim(),
       }
 
@@ -591,6 +598,34 @@ export default function FoodsList() {
       toast.error(error?.response?.data?.message || "Failed to save food")
     } finally {
       setSubmittingFood(false)
+    }
+  }
+
+  const handleToggleTopItem = async (food) => {
+    const targetId = food?._id || food?.id
+    if (!targetId || togglingTopItemId === String(targetId)) return
+    const nextValue = !food.isTopItem
+    try {
+      setTogglingTopItemId(String(targetId))
+      await adminAPI.updateFood(targetId, { isTopItem: nextValue })
+      setFoods((prev) => {
+        const updated = prev.map((item) =>
+          String(item._id || item.id) === String(targetId)
+            ? { ...item, isTopItem: nextValue }
+            : item
+        )
+        return topItemsOnly ? updated.filter((item) => item.isTopItem) : updated
+      })
+      toast.success(
+        nextValue
+          ? `Added "${food.name}" to Top Items list`
+          : `Removed "${food.name}" from Top Items list`
+      )
+    } catch (error) {
+      debugError("Error toggling top item:", error)
+      toast.error(error?.response?.data?.message || "Failed to update Top Item status")
+    } finally {
+      setTogglingTopItemId("")
     }
   }
 
@@ -667,6 +702,22 @@ export default function FoodsList() {
               />
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentPage(1)
+                setTopItemsOnly((prev) => !prev)
+              }}
+              className={`px-3.5 py-2.5 rounded-lg border text-sm font-medium inline-flex items-center gap-2 transition-colors ${
+                topItemsOnly
+                  ? "bg-amber-50 border-amber-400 text-amber-800"
+                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+              }`}
+              title="Filter Top Items"
+            >
+              <Star className={`w-4 h-4 ${topItemsOnly ? "fill-amber-500 text-amber-500" : "text-slate-400"}`} />
+              <span>Top Items</span>
+            </button>
             <select
               value={selectedRestaurant}
               onChange={(e) => setSelectedRestaurant(e.target.value)}
@@ -705,6 +756,9 @@ export default function FoodsList() {
                   Category
                 </th>
                 <th className="px-6 py-4 text-center text-[10px] font-bold text-slate-700 uppercase tracking-wider">
+                  Top Item
+                </th>
+                <th className="px-6 py-4 text-center text-[10px] font-bold text-slate-700 uppercase tracking-wider">
                   Action
                 </th>
               </tr>
@@ -712,7 +766,7 @@ export default function FoodsList() {
             <tbody className="bg-white divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-20 text-center">
+                  <td colSpan={7} className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center justify-center">
                       <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
                       <p className="text-sm text-slate-500">Loading foods...</p>
@@ -721,7 +775,7 @@ export default function FoodsList() {
                 </tr>
               ) : foods.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-20 text-center">
+                  <td colSpan={7} className="px-6 py-20 text-center">
                     <div className="flex flex-col items-center justify-center">
                       <p className="text-lg font-semibold text-slate-700 mb-1">No Data Found</p>
                       <p className="text-sm text-slate-500">No food items match your search or restaurant filter</p>
@@ -758,6 +812,26 @@ export default function FoodsList() {
                       <div className="flex flex-col">
                         <span className="text-sm font-medium text-slate-800">{food.categoryName || "-"}</span>
                       </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleTopItem(food)}
+                        disabled={togglingTopItemId === String(food._id || food.id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-50 ${
+                          food.isTopItem
+                            ? "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
+                            : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                        }`}
+                        title={food.isTopItem ? "Remove from Top Items" : "Add to Top Items"}
+                      >
+                        {togglingTopItemId === String(food._id || food.id) ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Star className={`w-3.5 h-3.5 ${food.isTopItem ? "fill-amber-500 text-amber-500" : "text-slate-400"}`} />
+                        )}
+                        <span>{food.isTopItem ? "Top Item" : "Add Top"}</span>
+                      </button>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
                       <div className="flex items-center justify-center gap-2">
@@ -1072,6 +1146,14 @@ export default function FoodsList() {
                     onChange={(e) => setFoodForm((prev) => ({ ...prev, isAvailable: e.target.checked }))}
                   />
                   Available
+                </label>
+                <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={foodForm.isTopItem}
+                    onChange={(e) => setFoodForm((prev) => ({ ...prev, isTopItem: e.target.checked }))}
+                  />
+                  Top Item
                 </label>
               </div>
             </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useSearchParams } from "react-router-dom"
-import { Printer, Search, RefreshCw, X, Check, Loader2, MapPin, Phone, StickyNote, Clock, Store, UtensilsCrossed, ChevronRight, ArrowLeft, Volume2, UserCheck, Hourglass } from "lucide-react"
+import { Printer, Download, Search, RefreshCw, X, Check, Loader2, MapPin, Phone, StickyNote, Clock, Store, UtensilsCrossed, ChevronRight, ArrowLeft, Volume2, UserCheck, Hourglass } from "lucide-react"
 import { toast } from "sonner"
 import { restaurantAPI } from "@food/api"
 import { useRestaurantNotifications } from "@food/hooks/useRestaurantNotifications"
@@ -149,16 +149,19 @@ function OrderPanel({ order: o, now, readOnly, onClose, onChanged }) {
   const left = etaLeft(o, now)
 
   // 80mm thermal bill / KOT (uses billPrintConfig.js mode: print or save_pdf)
-  const printBill = async (style = BILL_PRINT_CONFIG.manualTicketStyle) => {
+  const printBill = async (style = BILL_PRINT_CONFIG.manualTicketStyle, modeOverride) => {
     try {
-      const result = await printThermalOrder(o.raw || o, { style })
-      if (result?.channel === "save_pdf") {
+      const result = await printThermalOrder(o.raw || o, {
+        style,
+        ...(modeOverride ? { mode: modeOverride } : {}),
+      })
+      if (result?.channel === "save_pdf" || result?.channel === "save_directory") {
         toast.success(`Saved 80mm ${style === "kot" ? "KOT" : "bill"} PDF`)
-      } else if (resolveBillOutputMode() === "print") {
+      } else if (resolveBillOutputMode(modeOverride) === "print") {
         toast.success(style === "kot" ? "Sent KOT to printer" : "Sent bill to printer")
       }
     } catch {
-      toast.error("Could not print the bill")
+      toast.error("Could not print or save the bill")
     }
   }
 
@@ -212,9 +215,10 @@ function OrderPanel({ order: o, now, readOnly, onClose, onChanged }) {
         ))}
       </ul>
       <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 font-bold"><span>Total</span><span className="tabular-nums">{inr2(o.total)}</span></div>
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-3 flex flex-wrap items-center gap-4">
         <button onClick={() => printBill("kot")} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-[#B80B3D]"><Printer className="h-4 w-4" /> Print KOT</button>
         <button onClick={() => printBill("bill")} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-[#B80B3D]"><Printer className="h-4 w-4" /> Print bill</button>
+        <button onClick={() => printBill("bill", "save_pdf")} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-[#B80B3D]"><Download className="h-4 w-4" /> Save bill</button>
       </div>
 
       {!readOnly && isNew(o) && !rejecting && (

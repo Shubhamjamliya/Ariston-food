@@ -15,6 +15,7 @@ import { useVoiceSearch } from "@food/hooks/useVoiceSearch"
 import { RestaurantGridSkeleton } from "@food/components/ui/loading-skeletons"
 import dishFallback from "@food/assets/placeholders/dish_fallback.webp"
 import { useProfile } from "@food/context/ProfileContext"
+import { usePlatformMode } from "@food/hooks/usePlatformMode"
 import {
   filterCategoriesForVegMode,
   filterRestaurantsForVegMode,
@@ -91,6 +92,7 @@ export default function ProfessionalSearch() {
   const navigate = useNavigate()
   const { location: userCoords } = useGeoLocation()
   const { zoneId } = useZone(userCoords)
+  const { isSingleVendor } = usePlatformMode()
   const { vegMode, vegModeOption } = useProfile()
   const searchMode = searchParams.get("mode") || "delivery"
   const isTakeawaySearch = searchMode === "takeaway"
@@ -290,7 +292,7 @@ export default function ProfessionalSearch() {
             <TextInput
               // a search opened with words already (voice search, a suggestion) shows its results: no keyboard on top
               autoFocus={!initialQuery}
-              placeholder={isTakeawaySearch ? "Search takeaway restaurants..." : "Search dishes or restaurants"}
+              placeholder={isSingleVendor ? "Search dishes..." : (isTakeawaySearch ? "Search takeaway restaurants..." : "Search dishes or restaurants")}
               placeholderTextColor={t.dark ? colors.zinc[400] : colors.gray[500]}
               value={query}
               onChangeText={setQuery}
@@ -425,7 +427,7 @@ export default function ProfessionalSearch() {
                 <View style={{ gap: sp(4) }}>
                   {results.dishes.map((r) => (
                     <Link
-                      to={`/food/user/restaurants/${r.slug || r._id}${r.matchedDishId ? `?dish=${r.matchedDishId}` : ''}`}
+                      to={isSingleVendor ? `/food/user${r.matchedDishId ? `?dish=${r.matchedDishId}` : ''}` : `/food/user/restaurants/${r.slug || r._id}${r.matchedDishId ? `?dish=${r.matchedDishId}` : ''}`}
                       key={r._id}
                       style={({ pressed }) => [s.dishCard, pressed && { transform: [{ scale: 0.98 }] }]}
                     >
@@ -467,7 +469,7 @@ export default function ProfessionalSearch() {
             )}
 
             {/* Restaurant Results Section */}
-            {results.restaurants.length > 0 && (
+            {!isSingleVendor && results.restaurants.length > 0 && (
               <View>
                 <View style={s.sectionHead}>
                   <Text style={s.resultsLabel}>Restaurants</Text>
