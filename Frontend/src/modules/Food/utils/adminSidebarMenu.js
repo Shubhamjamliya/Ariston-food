@@ -303,6 +303,7 @@ export const adminSidebarMenu = [
     label: "DEVELOPER",
     items: [
       { type: "link", label: "Env Managements", path: "/admin/food/env-managements", icon: "Database" },
+      { type: "link", label: "Image Setting", path: "/admin/food/image-setting", icon: "Image" },
     ],
   },
   {

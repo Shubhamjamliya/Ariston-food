@@ -170,6 +170,9 @@ export const notificationAPI = {
 
 /** Admin API - new backend only (GET /auth/me, PATCH /auth/admin/profile, POST /auth/admin/change-password) */
 export const adminAPI = {
+  // Image Setting (main admin only)
+  getUploadSettings: () => apiClient.get("/food/admin/upload-settings", { contextModule: "admin" }),
+  updateUploadSettings: (data) => apiClient.put("/food/admin/upload-settings", data, { contextModule: "admin" }),
   // Env Managements (main admin only)
   getEnvSettings: () => apiClient.get("/food/admin/env", { contextModule: "admin" }),
   updateEnvSettings: (data) => apiClient.put("/food/admin/env", data, { contextModule: "admin" }),

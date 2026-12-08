@@ -20,6 +20,8 @@ import {
     deleteLoginPageImageController
 } from '../../landing/controllers/loginPageImage.controller.js';
 import { enforceSubAdminPermissions } from '../middleware/subAdminPermission.middleware.js';
+import { requireRoles } from '../../../../core/roles/role.middleware.js';
+import { getUploadSettings, updateUploadSettings } from '../../../../controllers/admin/uploadSettingController.js';
 import * as otherPriceController from '../controllers/otherPrice.controller.js';
 import * as comboOfferController from '../controllers/comboOffer.controller.js';
 import * as bogoOfferController from '../controllers/bogoOffer.controller.js';
@@ -34,6 +36,9 @@ router.get('/business-settings/public', businessSettingsController.getBusinessSe
 
 const ADMIN_PORTAL_ROLES = new Set(['ADMIN', 'SUB_ADMIN']);
 
+// Where uploads are stored: main admin only
+const mainAdminOnly = requireRoles('ADMIN');
+
 const requireAdmin = (req, _res, next) => {
     const user = req.user;
     const role = String(user?.role || '').toUpperCase();
@@ -45,6 +50,10 @@ const requireAdmin = (req, _res, next) => {
 
 router.use(requireAdmin);
 router.use(enforceSubAdminPermissions);
+
+// ----- Image Setting -----
+router.get('/upload-settings', mainAdminOnly, getUploadSettings);
+router.put('/upload-settings', mainAdminOnly, updateUploadSettings);
 
 // ----- Sub Admins (full ADMIN only — enforced in controller) -----
 router.get('/sub-admins/permission-modules', subAdminController.getPermissionModules);

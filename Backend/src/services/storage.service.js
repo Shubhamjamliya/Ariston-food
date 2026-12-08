@@ -3,6 +3,7 @@ import path from 'path';
 import crypto from 'crypto';
 import sharp from 'sharp';
 import { config } from '../config/env.js';
+import { useCloudinary, uploadBufferToCloudinary, isOwnCloudinaryAsset, destroyFromCloudinary } from '../utils/cloudinary.js';
 
 const UPLOADS_ROOT = config.uploadsRoot;
 
@@ -135,6 +136,16 @@ export const storeImageBuffer = async (buffer, folder = 'uploads', options = {})
         throw new Error('File buffer is required');
     }
 
+    // Admin > Image Setting
+    if (await useCloudinary()) {
+        const { buffer: data, ext } = await encodeImage(buffer, options);
+        return uploadBufferToCloudinary(data, {
+            name: `${flattenFolder(folder)}_${randomId()}`,
+            resourceType: ext === 'webp' ? 'image' : 'raw',
+            extension: ext
+        });
+    }
+
     if (usesRemoteStore()) {
         return postRemoteFile(buffer, {
             kind: 'image',
@@ -169,6 +180,15 @@ export const storeImageBuffer = async (buffer, folder = 'uploads', options = {})
 export const storeFileBuffer = async (buffer, folder = 'uploads', originalName = '') => {
     if (!buffer || !buffer.length) {
         throw new Error('File buffer is required');
+    }
+
+    if (await useCloudinary()) {
+        const extension = path.extname(String(originalName || '')).replace(/[^A-Za-z0-9]/g, '').toLowerCase() || 'bin';
+        return uploadBufferToCloudinary(buffer, {
+            name: `${flattenFolder(folder)}_${randomId()}`,
+            resourceType: /^(mp4|webm|mov|avi|mkv|m4v)$/.test(extension) ? 'video' : 'raw',
+            extension
+        });
     }
 
     if (usesRemoteStore()) {
@@ -248,6 +268,7 @@ export const resolveStoredFilename = async (urlOrPublicId) => {
  */
 export const deleteStoredAsset = async (urlOrPublicId) => {
     if (!urlOrPublicId) return false;
+    if (isOwnCloudinaryAsset(urlOrPublicId)) return destroyFromCloudinary(urlOrPublicId);
     if (usesRemoteStore()) return deleteRemoteAsset(urlOrPublicId);
     const filename = await resolveStoredFilename(urlOrPublicId);
     if (!filename) return false;

@@ -75,7 +75,7 @@ const SECTIONS = [
   },
   {
     id: "cloudinary", title: "Media storage", icon: Cloud, source: "db",
-    subtitle: "Not used by this project yet: images are stored on your own server.",
+    subtitle: "Cloudinary account for uploads. Used only when Cloudinary is selected in Image Setting.",
     keys: ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"],
   },
   {
