@@ -301,7 +301,6 @@ function FoodHomeHeader({
   const unreadCount = broadcastUnread + localUnread;
 
 
-  /* Old FestBanner rotation (Unsplash dish photos every 4 s) - replaced by DefaultHero (Prince, 18 Nov):
   // FestBanner Logic
   const [imgIndex, setImgIndex] = useState(0);
   const currentPool = vegMode ? bannerImages.veg : bannerImages.nonVeg;
@@ -329,8 +328,6 @@ function FoodHomeHeader({
     currentPool[(imgIndex + 1) % currentPool.length],
     currentPool[(imgIndex + 2) % currentPool.length]
   ];
-
-  */
 
   const areaTitle = (() => {
     const area = location?.area || location?.subLocality || location?.mainTitle || location?.neighborhood;
@@ -496,15 +493,12 @@ function FoodHomeHeader({
           </View>
         </View>
 
-        {/* Integrated FestBanner Content */}
+        {/* Integrated FestBanner Content (matches Frontend HomeHeader.jsx + BrandBannerLogo.jsx) */}
         {showBanner && (
           <View style={s.fest}>
-            {/* Old default (FLAVOUR FEST title + bouncing burger / dish photos) - replaced by DefaultHero, Prince 18 Nov:
             {!hideFoodImages && (
               <>
-                <TitlePop key={vegMode ? 'veg-title' : 'nonveg-title'}>
-                  <Text style={s.festTitle}>{vegMode ? 'VEGGIE DELIGHT' : 'FLAVOUR FEST'}</Text>
-                </TitlePop>
+                <BrandBannerLogo s={s} />
 
                 <View style={s.pill}>
                   <View>
@@ -529,8 +523,6 @@ function FoodHomeHeader({
                 <FoodTrio vegMode={vegMode} imgIndex={imgIndex} displayImages={displayImages} side={64} center={96} gap={sp(5)} bob={12} s={s} />
               </>
             )}
-            */}
-            {!hideFoodImages && <DefaultHero vegMode={vegMode} active={isTabActive} />}
           </View>
         )}
       </View>
@@ -628,6 +620,60 @@ function DefaultHero({ vegMode, active }) {
   );
 }
 
+/** Animated brand logo emblem for the customer delivery home banner (matches Frontend BrandBannerLogo.jsx). */
+function BrandBannerLogo({ s }) {
+  const logoFloat = useRef(new RNAnimated.Value(0)).current;
+  const [logoUrl, setLogoUrl] = useState(() => getCachedSettings()?.logo?.url || DEFAULT_BRAND_LOGO);
+  const [companyName, setCompanyName] = useState(() => getCompanyName());
+
+  useEffect(() => {
+    const syncBrand = () => {
+      setLogoUrl(getCachedSettings()?.logo?.url || DEFAULT_BRAND_LOGO);
+      setCompanyName(getCompanyName());
+    };
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('businessSettingsUpdated', syncBrand);
+      return () => window.removeEventListener('businessSettingsUpdated', syncBrand);
+    }
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    const loop = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(logoFloat, { toValue: 1, duration: 2250, easing: RNEasing.inOut(RNEasing.ease), useNativeDriver: true }),
+        RNAnimated.timing(logoFloat, { toValue: 0, duration: 2250, easing: RNEasing.inOut(RNEasing.ease), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [logoFloat]);
+
+  return (
+    <TitlePop key="brand-banner-logo">
+      <RNAnimated.View
+        style={[
+          s.heroLogoWrap,
+          {
+            transform: [
+              { translateY: logoFloat.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) },
+              { scale: logoFloat.interpolate({ inputRange: [0, 1], outputRange: [1, 1.015] }) },
+            ],
+          },
+        ]}
+      >
+        <AppImage
+          src={logoUrl}
+          fallback={DEFAULT_BRAND_LOGO}
+          contentFit="contain"
+          style={s.heroLogoImg}
+          accessibilityLabel={companyName}
+        />
+      </RNAnimated.View>
+    </TitlePop>
+  );
+}
+
 /** spring scale 0.8 -> 1 + fade in, re-run when the key (veg / non-veg title) changes */
 function TitlePop({ children }) {
   const v = useRef(new RNAnimated.Value(0)).current;
@@ -708,9 +754,7 @@ const useStyles = makeStyles(() => ({
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 3,
   },
-  // Prince (18 Nov): the red top section took half the screen; 270 -> 222 dp (only empty space removed: title, pill and
-  // dishes keep their size), so the filters and the first recommended cards show on the first screen
-  fest: { height: 222, alignItems: 'center', justifyContent: 'center', gap: sp(3), marginBottom: sp(1), paddingTop: sp(2) },
+  fest: { height: 270, alignItems: 'center', justifyContent: 'center', gap: sp(3), marginBottom: sp(1), paddingTop: sp(3) },
   festTitle: {
     marginTop: sp(2),
     fontSize: 36,

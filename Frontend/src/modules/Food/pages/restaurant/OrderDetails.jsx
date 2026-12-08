@@ -9,6 +9,7 @@ import { printThermalOrder } from "@food/utils/thermalBillPrinter"
 import {
   ArrowLeft,
   Printer,
+  Download,
   Copy,
   User,
   MapPin,
@@ -323,10 +324,10 @@ export default function OrderDetails() {
     setTimeout(() => setShowToast(false), 2000)
   }
 
-  const handlePrintReceipt = async () => {
+  const handlePrintReceipt = async (modeOverride) => {
     try {
       setIsGeneratingPDF(true)
-      setToastMessage("Printing thermal receipt...")
+      setToastMessage(modeOverride === "save_pdf" ? "Saving bill PDF..." : "Printing thermal receipt...")
       setShowToast(true)
 
       if (!orderData) {
@@ -342,12 +343,15 @@ export default function OrderDetails() {
           customerPhone: orderData.customer?.phone,
           address: orderData.customer?.location,
         },
-        { style: BILL_PRINT_CONFIG.manualTicketStyle },
+        {
+          style: BILL_PRINT_CONFIG.manualTicketStyle,
+          ...(modeOverride ? { mode: modeOverride } : {}),
+        },
       )
 
       setToastMessage(
-        result?.channel === "save_pdf"
-          ? "Thermal PDF downloaded successfully!"
+        result?.channel === "save_pdf" || result?.channel === "save_directory"
+          ? "Bill PDF saved successfully!"
           : "Sent to thermal printer!",
       )
       setShowToast(true)
@@ -492,12 +496,22 @@ export default function OrderDetails() {
               ID: {orderData.id}, {orderData.restaurant?.substring(0, 20) || 'Restaurant'}...
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <button
-              onClick={handlePrintReceipt}
+              onClick={() => handlePrintReceipt("save_pdf")}
               disabled={isGeneratingPDF}
               className="p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed relative"
-              aria-label="Print"
+              aria-label="Save bill PDF"
+              title="Save bill PDF"
+            >
+              <Download className="w-5 h-5 text-gray-900" />
+            </button>
+            <button
+              onClick={() => handlePrintReceipt()}
+              disabled={isGeneratingPDF}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed relative"
+              aria-label="Print bill"
+              title="Print bill"
             >
               {isGeneratingPDF ? (
                 <svg className="animate-spin h-5 w-5 text-gray-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

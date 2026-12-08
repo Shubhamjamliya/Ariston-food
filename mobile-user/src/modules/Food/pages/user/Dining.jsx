@@ -17,7 +17,7 @@ import AnimatedPage from "@food/components/user/AnimatedPage"
 import { useLocation as useLocationHook, resolveServiceCity } from "@food/hooks/useLocation"
 import { useZone } from "@food/hooks/useZone"
 import { useProfile } from "@food/context/ProfileContext"
-import { diningAPI } from "@food/api"
+import { diningAPI, restaurantAPI } from "@food/api"
 import { usePlatformMode } from "@food/hooks/usePlatformMode"
 import { foodImages } from "@food/constants/images"
 import OptimizedImage from "@food/components/OptimizedImage"
@@ -43,6 +43,24 @@ const RED = "#DC2626"
 
 const isDiningCacheFresh = (cached) =>
   Boolean(cached?.ts && Date.now() - Number(cached.ts) < DINING_CACHE_TTL_MS)
+
+const extractImageUrl = (value) => {
+  if (!value) return ""
+  if (typeof value === "string") return value.trim()
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = extractImageUrl(item)
+      if (found) return found
+    }
+    return ""
+  }
+  if (typeof value === "object") {
+    return String(
+      value.url || value.secure_url || value.imageUrl || value.image || value.src || ""
+    ).trim()
+  }
+  return ""
+}
 
 const slugifyValue = (value) =>
   String(value || "")
@@ -273,7 +291,26 @@ export default function Dining({ isTabActive = true }) {
   const listRef = useRef(null)
   const { location } = useLocationHook()
   const { zoneId, loading: zoneLoading } = useZone(location)
-  const { isSingleVendor } = usePlatformMode()
+  const { isSingleVendor, defaultRestaurantId } = usePlatformMode()
+  const singleVendorId = defaultRestaurantId || "650000000000000000a15701"
+  const [singleVendorRestaurant, setSingleVendorRestaurant] = useState(null)
+
+  useEffect(() => {
+    if (!isSingleVendor) return undefined
+    let mounted = true
+    restaurantAPI
+      .getRestaurantById(singleVendorId)
+      .then((res) => {
+        const rest = res?.data?.data?.restaurant || res?.data?.restaurant
+        if (mounted && rest) setSingleVendorRestaurant(rest)
+      })
+      .catch((err) => {
+        debugError("Failed to fetch single vendor restaurant for dining", err)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [isSingleVendor, singleVendorId])
   const { addFavorite, removeFavorite, isFavorite, vegMode, vegModeOption, userProfile } = useProfile()
 
   // eslint-disable-next-line no-unused-vars
@@ -1039,62 +1076,137 @@ export default function Dining({ isTabActive = true }) {
 
             {/* Popular Restaurants Around You Section */}
             <View style={{ marginTop: isDiningSearching ? 0 : sp(4) }}>
-              {!showDiningSearchEmpty && (
-                <View style={{ marginBottom: sp(6), paddingHorizontal: sp(1), gap: sp(3) }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: sp(3) }}>
-                    <View style={s.titleBar} />
-                    <Text style={s.sectionTitle} numberOfLines={1}>
-                      {isDiningSearching ? "Search Results" : "Popular Restaurants Within 10km"}
-                    </Text>
-                  </View>
-                  {!isDiningSearching && (
-                    <View style={{ flexDirection: "row" }}>
-                      <View style={s.countPill}>
-                        <Text style={s.countPillText}>{filteredRestaurants.length} NEARBY PLACES</Text>
-                      </View>
+              {isSingleVendor ? (
+                <View style={{ gap: sp(4) }}>
+                  <View style={{ paddingHorizontal: sp(1), gap: sp(1) }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: sp(3) }}>
+                      <View style={s.titleBar} />
+                      <Text style={s.sectionTitle} numberOfLines={1}>
+                        Reserve a Table at {singleVendorRestaurant?.restaurantName || "Ariston Cafe"}
+                      </Text>
                     </View>
-                  )}
-                  {isDiningSearching && filteredRestaurants.length > 0 && (
-                    <View style={{ flexDirection: "row" }}>
-                      <View style={s.countPill}>
-                        <Text style={s.countPillText}>
-                          {filteredRestaurants.length} RESULT{filteredRestaurants.length === 1 ? "" : "S"}
+                  </View>
+
+                  <View style={s.cardShadow}>
+                    <Pressable onPress={() => navigate(`/food/user/dining/book/${singleVendorId}`)} style={{ borderRadius: 22 }}>
+                      <Card style={s.card}>
+                        <View style={s.cardImage}>
+                          <OptimizedImage
+                            src={
+                              extractImageUrl(singleVendorRestaurant?.coverImages) ||
+                              extractImageUrl(singleVendorRestaurant?.coverImage) ||
+                              extractImageUrl(singleVendorRestaurant?.profileImage) ||
+                              extractImageUrl(singleVendorRestaurant?.image) ||
+                              extractImageUrl(singleVendorRestaurant?.images) ||
+                              extractImageUrl(singleVendorRestaurant?.recommendedDishes?.[0]?.image) ||
+                              foodImages[0]
+                            }
+                            fallback={foodImages[0]}
+                            alt={singleVendorRestaurant?.restaurantName || "Ariston Cafe"}
+                            style={{ width: "100%", height: "100%" }}
+                            objectFit="cover"
+                          />
+                          <LinearGradient
+                            colors={["transparent", alpha(colors.black, 0.78)]}
+                            style={[StyleSheet.absoluteFill, { justifyContent: "flex-end", padding: sp(4) }]}
+                          >
+                            <Text style={{ fontSize: 11, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase", color: colors.amber[300], marginBottom: 2 }}>
+                              PRE-BOOK TABLE
+                            </Text>
+                            <Text style={{ fontSize: 17, fontWeight: "900", color: colors.white }}>
+                              Reserve your table at {singleVendorRestaurant?.restaurantName || "Ariston Cafe"}
+                            </Text>
+                          </LinearGradient>
+                        </View>
+                        <CardContent style={[s.cardContent, { gap: sp(3) }]}>
+                          <View style={{ gap: 4 }}>
+                            <Text style={s.cardName} numberOfLines={1}>
+                              {singleVendorRestaurant?.restaurantName || "Ariston Cafe"}
+                            </Text>
+                            <Text style={s.metaText} numberOfLines={1}>
+                              {Array.isArray(singleVendorRestaurant?.cuisines) && singleVendorRestaurant.cuisines.length > 0
+                                ? singleVendorRestaurant.cuisines.join(" • ")
+                                : "Multi-Cuisine • Indian • Continental"}
+                            </Text>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 }}>
+                              <MapPin size={14} color={colors.gray[400]} />
+                              <Text style={[s.metaText, { flex: 1 }]} numberOfLines={1}>
+                                {singleVendorRestaurant?.area || singleVendorRestaurant?.location?.area || "South Tukoganj, Indore"}
+                              </Text>
+                            </View>
+                          </View>
+                          <Button
+                            onPress={() => navigate(`/food/user/dining/book/${singleVendorId}`)}
+                            style={{ width: "100%", backgroundColor: accentColor, borderRadius: radius.xl, paddingVertical: sp(2.5), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}
+                          >
+                            <UtensilsCrossed size={16} color={colors.white} />
+                            <Text style={{ color: colors.white, fontWeight: "700", fontSize: 14 }}>Book a Table</Text>
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <>
+                  {!showDiningSearchEmpty && (
+                    <View style={{ marginBottom: sp(6), paddingHorizontal: sp(1), gap: sp(3) }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: sp(3) }}>
+                        <View style={s.titleBar} />
+                        <Text style={s.sectionTitle} numberOfLines={1}>
+                          {isDiningSearching ? "Search Results" : "Popular Restaurants Within 10km"}
                         </Text>
                       </View>
+                      {!isDiningSearching && (
+                        <View style={{ flexDirection: "row" }}>
+                          <View style={s.countPill}>
+                            <Text style={s.countPillText}>{filteredRestaurants.length} NEARBY PLACES</Text>
+                          </View>
+                        </View>
+                      )}
+                      {isDiningSearching && filteredRestaurants.length > 0 && (
+                        <View style={{ flexDirection: "row" }}>
+                          <View style={s.countPill}>
+                            <Text style={s.countPillText}>
+                              {filteredRestaurants.length} RESULT{filteredRestaurants.length === 1 ? "" : "S"}
+                            </Text>
+                          </View>
+                        </View>
+                      )}
                     </View>
                   )}
-                </View>
-              )}
 
-              {!isDiningSearching ? (
-                <View style={{ paddingVertical: sp(1), marginBottom: sp(4) }}>
-                  <ScrollView style={{ flexGrow: 0 }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 6, paddingVertical: sp(1) }}>
-                    {/* Filter Button - Opens Modal */}
-                    <Button variant="outline" onPress={() => setIsFilterOpen(true)} style={s.chip}>
-                      <SlidersHorizontal size={12} color={t.dark ? colors.gray[300] : colors.gray[700]} />
-                      <Text style={s.chipText}>Filters</Text>
-                    </Button>
-
-                    {/* Filter Buttons */}
-                    {filterChips.map((filter) => {
-                      const Icon = filter.icon
-                      const isActive = activeFilters.has(filter.id)
-                      return (
-                        <Button key={filter.id} variant="outline" onPress={() => toggleFilter(filter.id)} style={[s.chip, isActive && s.chipActive]}>
-                          {Icon && (
-                            <Icon
-                              size={12}
-                              color={isActive ? colors.white : (t.dark ? colors.gray[300] : colors.gray[600])}
-                              fill={isActive ? colors.white : "none"}
-                            />
-                          )}
-                          <Text style={[s.chipText, isActive && { color: colors.white }]}>{filter.label}</Text>
+                  {!isDiningSearching ? (
+                    <View style={{ paddingVertical: sp(1), marginBottom: sp(4) }}>
+                      <ScrollView style={{ flexGrow: 0 }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 6, paddingVertical: sp(1) }}>
+                        {/* Filter Button - Opens Modal */}
+                        <Button variant="outline" onPress={() => setIsFilterOpen(true)} style={s.chip}>
+                          <SlidersHorizontal size={12} color={t.dark ? colors.gray[300] : colors.gray[700]} />
+                          <Text style={s.chipText}>Filters</Text>
                         </Button>
-                      )
-                    })}
-                  </ScrollView>
-                </View>
-              ) : null}
+
+                        {/* Filter Buttons */}
+                        {filterChips.map((filter) => {
+                          const Icon = filter.icon
+                          const isActive = activeFilters.has(filter.id)
+                          return (
+                            <Button key={filter.id} variant="outline" onPress={() => toggleFilter(filter.id)} style={[s.chip, isActive && s.chipActive]}>
+                              {Icon && (
+                                <Icon
+                                  size={12}
+                                  color={isActive ? colors.white : (t.dark ? colors.gray[300] : colors.gray[600])}
+                                  fill={isActive ? colors.white : "none"}
+                                />
+                              )}
+                              <Text style={[s.chipText, isActive && { color: colors.white }]}>{filter.label}</Text>
+                            </Button>
+                          )
+                        })}
+                      </ScrollView>
+                    </View>
+                  ) : null}
+                </>
+              )}
             </View>
           </FadeIn>
         )}
@@ -1292,11 +1404,11 @@ export default function Dining({ isTabActive = true }) {
 
       <FlatList
         ref={listRef}
-        data={showPageSkeleton ? [] : filteredRestaurants}
+        data={showPageSkeleton || isSingleVendor ? [] : filteredRestaurants}
         keyExtractor={(restaurant) => String(restaurant._id || restaurant.id)}
         renderItem={renderRestaurant}
         ListHeaderComponent={listHeader}
-        ListEmptyComponent={listEmpty}
+        ListEmptyComponent={isSingleVendor ? null : listEmpty}
         ListFooterComponent={<View style={{ height: 160 }} />}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[accentColor]} />

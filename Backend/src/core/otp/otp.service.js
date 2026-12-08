@@ -1,4 +1,4 @@
-﻿import crypto from 'crypto';
+import crypto from 'crypto';
 import ms from 'ms';
 import { FoodOtp } from './otp.model.js';
 import { config } from '../../config/env.js';
@@ -117,6 +117,74 @@ const sendSmsViaMsg91 = async (phone, otp) => {
     }
 };
 
+/**
+ * Sends SMS via NinzaSMS API
+ * @param {string} phone - 10-digit mobile number
+ * @param {string} otp
+ */
+export const sendSmsViaNinzaSms = async (phone, otp) => {
+    try {
+        const normalizedPhone = normalizePhoneForOtp(phone);
+        const senderId = Number(config.ninzaSmsSenderId);
+        const payload = {
+            sender_id: Number.isFinite(senderId) && senderId > 0 ? senderId : String(config.ninzaSmsSenderId || ''),
+            numbers: normalizedPhone,
+            variables_values: String(otp),
+            rout: config.ninzaSmsRout || 'sms',
+        };
+
+        logger.info(`[SMS] Sending OTP to ${normalizedPhone} via NinzaSMS...`);
+        const reqInit = {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${config.ninzaSmsApiKey}`,
+            },
+            body: JSON.stringify(payload),
+        };
+        let response;
+        try {
+            response = await fetch('https://ninzasms.in.net/auth/send_sms.php', reqInit);
+        } catch (tlsErr) {
+            const code = tlsErr?.cause?.code || tlsErr?.code || '';
+            if (['CERT_HAS_EXPIRED', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'DEPTH_ZERO_SELF_SIGNED_CERT'].includes(code)) {
+                logger.warn(`[SMS] NinzaSMS HTTPS cert issue (${code}); falling back to HTTP endpoint`);
+                response = await fetch('http://ninzasms.in.net/auth/send_sms.php', reqInit);
+            } else {
+                throw tlsErr;
+            }
+        }
+
+        const resultText = await response.text();
+        logger.info(`[SMS] NinzaSMS raw response for ${normalizedPhone}: ${resultText}`);
+
+        let parsed = null;
+        try { parsed = JSON.parse(resultText); } catch (_) { /* plain text response */ }
+
+        const isError =
+            !response.ok ||
+            parsed?.return === false ||
+            parsed?.status === false ||
+            parsed?.status === 0 ||
+            parsed?.status === 'error' ||
+            parsed?.type === 'error';
+
+        if (isError) {
+            const errMsg = `NinzaSMS ERROR for ${normalizedPhone}: ${parsed?.message || resultText}`;
+            logger.error(errMsg);
+            // eslint-disable-next-line no-console
+            console.error(`❌ [SMS ERROR] ${errMsg}`);
+            return { ok: false, status: response.status, data: parsed || resultText };
+        }
+
+        logger.info(`✅ NinzaSMS sent successfully to ${normalizedPhone}`);
+        return { ok: true, status: response.status, data: parsed || resultText };
+    } catch (error) {
+        logger.error(`Error sending SMS via NinzaSMS to ${phone}: ${error.message}`);
+        return { ok: false, error: error.message };
+    }
+};
+
 const normalizePhoneForOtp = (phone) => {
     const digits = String(phone || '').replace(/\D/g, '');
     return digits.slice(-10); // Always normalize to 10 digits to prevent duplicate checks
@@ -230,12 +298,14 @@ export const createOrUpdateOtp = async (phone) => {
     // Only send SMS if not in default OTP mode
     // if (!config.useDefaultOtp) {
     if (!useStaticOtp) {
-        if (config.msg91Enabled) {
+        if (config.ninzaSmsEnabled) {
+            await sendSmsViaNinzaSms(phone, otp);
+        } else if (config.msg91Enabled) {
             await sendSmsViaMsg91(phone, otp);
         } else if (config.smsHubEnabled) {
             await sendSmsViaIndiaHub(phone, otp);
         } else {
-            logger.warn('No SMS provider is enabled (MSG91_ENABLED and SMS_HUB_ENABLED are both false/missing).');
+            logger.warn('No SMS provider is enabled (NINZA_SMS_ENABLED, MSG91_ENABLED, and SMS_HUB_ENABLED are all false/missing).');
         }
     }
 

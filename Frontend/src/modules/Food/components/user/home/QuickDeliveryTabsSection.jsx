@@ -108,7 +108,7 @@ export default function QuickDeliveryTabsSection({
 }) {
   const navigate = useNavigate()
   const { addToCart, replaceCart } = useCart()
-  const { addFavorite, removeFavorite, isFavorite } = useProfile()
+  const { addDishFavorite, removeDishFavorite, isDishFavorite } = useProfile()
   const { isSingleVendor, defaultRestaurantId } = usePlatformMode()
 
   const [activeTab, setActiveTab] = useState("reorder") // "reorder" | "food15"
@@ -356,6 +356,16 @@ export default function QuickDeliveryTabsSection({
   const reorderItemsList = useMemo(() => {
     if (!orders || orders.length === 0) return []
 
+    const menuImageByKey = new Map()
+    ;(allAvailableMenuItems || []).forEach((m) => {
+      const mImg = m?.image || m?.imageUrl || (Array.isArray(m?.images) ? m.images[0] : "") || ""
+      if (!mImg) return
+      const mId = String(m?.id || m?._id || "").trim()
+      const mName = String(m?.name || "").trim().toLowerCase()
+      if (mId && !menuImageByKey.has(mId)) menuImageByKey.set(mId, mImg)
+      if (mName && !menuImageByKey.has(mName)) menuImageByKey.set(mName, mImg)
+    })
+
     const itemsList = []
     const seenNames = new Set()
 
@@ -381,13 +391,15 @@ export default function QuickDeliveryTabsSection({
                 ? `₹${Math.round(discountAmount)} OFF`
                 : null
 
+          const liveMenuImg = menuImageByKey.get(String(itemId)) || menuImageByKey.get(nameKey) || ""
+
           itemsList.push({
             id: itemId,
             itemId: itemId,
             name: item.name || "Item",
             variantName: item.variantName || "",
             price: Number(item.price) || 0,
-            image: item.image || order.restaurantImage || dishFallbackImage,
+            image: liveMenuImg || item.image || order.restaurantImage || dishFallbackImage,
             isVeg: item.isVeg !== false,
             description: item.description || "",
             restaurant: order.restaurant || (isSingleVendor ? "Ariston Cafe" : "Restaurant"),
@@ -404,7 +416,7 @@ export default function QuickDeliveryTabsSection({
     })
 
     return itemsList
-  }, [orders, isSingleVendor, defaultRestaurantId])
+  }, [orders, allAvailableMenuItems, isSingleVendor, defaultRestaurantId])
 
   // 5. Extract FOOD IN 15 MINS items (Strict real menu items matching the 15-minute time range)
   const foodIn15ItemsList = useMemo(() => {
@@ -457,8 +469,22 @@ export default function QuickDeliveryTabsSection({
   }, [allAvailableMenuItems, isSingleVendor, defaultRestaurantId, restaurant])
 
   // 6. Handle single item add/reorder to cart
-  const handleAddToCart = (e, item) => {
+  const handleAddToCart = async (e, item) => {
     e.stopPropagation()
+    const itemIdStr = String(item.itemId || item.id || "")
+    const nameKey = String(item.name || "").trim().toLowerCase()
+    if (!loadingMenu && Array.isArray(allAvailableMenuItems) && allAvailableMenuItems.length > 0) {
+      const liveMatch = allAvailableMenuItems.find(
+        (m) =>
+          String(m?.id || m?._id || "") === itemIdStr ||
+          (nameKey && String(m?.name || "").trim().toLowerCase() === nameKey),
+      )
+      if (!liveMatch || liveMatch.isAvailable === false) {
+        toast.error(`${item.name || "This item"} has been removed or is unavailable from the restaurant.`)
+        return
+      }
+    }
+
     const targetItem = {
       id: item.itemId || item.id,
       name: item.name,
@@ -470,7 +496,13 @@ export default function QuickDeliveryTabsSection({
       isVeg: item.isVeg !== false,
       quantity: 1,
     }
-    addToCart(targetItem)
+    const result = await addToCart(targetItem)
+    if (result?.ok === false) {
+      if (result.code !== "ORDER_TYPE_MISMATCH") {
+        toast.error(result.error || `${item.name || "This item"} has been removed or is unavailable from the restaurant.`)
+      }
+      return
+    }
     setAddedItems((prev) => ({ ...prev, [item.id]: true }))
     toast.success(`Added ${item.name} to cart!`)
     setTimeout(() => {
@@ -479,7 +511,7 @@ export default function QuickDeliveryTabsSection({
   }
 
   // 7. Handle full order reorder (exact logic from Orders.jsx)
-  const handleFullOrderReorder = (e, order) => {
+  const handleFullOrderReorder = async (e, order) => {
     e.stopPropagation()
     const restaurantTarget = order.restaurantSlug || order.restaurantId || defaultRestaurantId
 
@@ -513,7 +545,14 @@ export default function QuickDeliveryTabsSection({
       return
     }
 
-    replaceCart(reorderItems)
+    const res = await replaceCart(reorderItems)
+    if (res?.ok === false) {
+      toast.error(res.error || "This item has been removed from the restaurant and cannot be reordered.")
+      return
+    }
+    if (res?.unavailableNames?.length) {
+      toast.info(`Removed unavailable items: ${res.unavailableNames.join(", ")}`)
+    }
     toast.success("Items added to cart")
     if (restaurantTarget) {
       navigate(`/food/user/restaurants/${restaurantTarget}`)
@@ -523,11 +562,25 @@ export default function QuickDeliveryTabsSection({
   // 8. Toggle favorite
   const handleToggleFavorite = (e, item) => {
     e.stopPropagation()
-    const favId = item.id || item.itemId || item.name
-    if (isFavorite(favId)) {
-      removeFavorite(favId)
+    const dishId = String(item.itemId || item.id || item.name || "")
+    const restId = String(item.restaurantId || defaultRestaurantId || "")
+    if (!dishId) return
+    if (isDishFavorite(dishId, restId)) {
+      removeDishFavorite(dishId, restId)
+      toast.success("Dish removed from favorites")
     } else {
-      addFavorite({ id: favId, name: item.name, image: item.image })
+      addDishFavorite({
+        id: dishId,
+        name: item.name,
+        description: item.description || "",
+        price: Number(item.price) || 0,
+        image: item.image || "",
+        restaurantId: restId,
+        restaurantName: item.restaurant || "",
+        restaurantSlug: item.restaurantSlug || "",
+        foodType: item.isVeg !== false ? "Veg" : "Non-Veg",
+      })
+      toast.success("Dish added to favorites")
     }
   }
 
@@ -634,7 +687,9 @@ export default function QuickDeliveryTabsSection({
         >
           <AnimatePresence mode="popLayout" initial={false}>
             {displayItems.map((item, idx) => {
-              const isFav = isFavorite(item.id || item.itemId || item.name)
+              const dishId = String(item.itemId || item.id || item.name || "")
+              const restId = String(item.restaurantId || defaultRestaurantId || "")
+              const isFav = isDishFavorite(dishId, restId)
               const isAdded = addedItems[item.id]
 
               return (
@@ -715,9 +770,9 @@ export default function QuickDeliveryTabsSection({
                     {/* Rating & Delivery Time */}
                     <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-gray-600 dark:text-gray-400 mt-1 font-medium">
                       {item.rating ? (
-                        <div className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white font-black text-[9px] sm:text-[10px] leading-none shrink-0 shadow-xs">
-                          <Star className="h-2.5 w-2.5 fill-white text-white" />
-                          <span>{item.rating}</span>
+                        <div className="inline-flex items-center justify-center gap-1 px-1.5 h-4 rounded bg-emerald-600 text-white font-black text-[9px] sm:text-[10px] leading-none shrink-0 shadow-xs">
+                          <Star className="h-2.5 w-2.5 fill-white text-white shrink-0" />
+                          <span className="leading-none inline-flex items-center pt-[0.5px]">{item.rating}</span>
                         </div>
                       ) : null}
                       {item.rating && item.deliveryTime ? <span>•</span> : null}
@@ -726,16 +781,16 @@ export default function QuickDeliveryTabsSection({
                       ) : null}
                     </div>
 
-                    {/* Category and Price Row with 1-Tap ADD / REORDER Button */}
-                    <div className="flex items-center justify-between mt-1.5 pt-0.5">
-                      <div className="flex flex-col min-w-0 pr-1">
-                        <span className="text-[10px] text-gray-400 dark:text-gray-500 truncate leading-none">
-                          {item.category || (isSingleVendor ? "Ariston Cafe" : "Delicious Dish")}
-                        </span>
-                        <span className="text-xs font-black text-gray-900 dark:text-white mt-1">
-                          ₹{item.price}
-                        </span>
-                      </div>
+                    {/* Category Subtitle */}
+                    <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate leading-tight mt-1.5">
+                      {item.category || (isSingleVendor ? "Ariston Cafe" : "Delicious Dish")}
+                    </p>
+
+                    {/* Price and 1-Tap ADD / REORDER Row */}
+                    <div className="flex items-center justify-between gap-2 mt-1.5">
+                      <span className="text-xs font-black text-gray-900 dark:text-white leading-none">
+                        ₹{item.price}
+                      </span>
 
                       <button
                         type="button"

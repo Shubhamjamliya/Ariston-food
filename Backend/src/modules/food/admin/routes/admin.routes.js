@@ -7,6 +7,7 @@ import * as businessSettingsController from '../controllers/businessSettings.con
 import * as feedbackExperienceController from '../controllers/feedbackExperience.controller.js';
 import * as notificationBroadcastController from '../controllers/notificationBroadcast.controller.js';
 import * as diningAdminController from '../../dining/controllers/diningAdmin.controller.js';
+import * as diningBookingController from '../../dining/controllers/diningBooking.controller.js';
 import * as orderController from '../../orders/controllers/order.controller.js';
 import * as subAdminController from '../controllers/subAdmin.controller.js';
 import { getAdminPageController, upsertAdminPageController } from '../controllers/pageContent.controller.js';
@@ -297,6 +298,20 @@ router.patch('/dining/restaurants/:restaurantId', diningAdminController.updateDi
 router.get('/dining/requests', diningAdminController.listAllDiningRequests);
 router.patch('/dining/requests/:id/approve', diningAdminController.approveDiningRequest);
 router.patch('/dining/requests/:id/reject', diningAdminController.rejectDiningRequest);
+router.get('/dining/restaurants/:restaurantId/tables', diningBookingController.listTablesController);
+router.post('/dining/restaurants/:restaurantId/tables', diningBookingController.createTableController);
+router.patch('/dining/restaurants/:restaurantId/tables/:tableId', diningBookingController.updateTableController);
+router.delete('/dining/restaurants/:restaurantId/tables/:tableId', diningBookingController.deleteTableController);
+router.get('/dining/restaurants/:restaurantId/schedule', diningBookingController.getScheduleController);
+router.put('/dining/restaurants/:restaurantId/schedule', diningBookingController.upsertScheduleController);
+router.get('/dining/restaurants/:restaurantId/board', diningBookingController.getReservationsBoardController);
+router.post('/dining/bookings', diningBookingController.createStaffBookingController);
+router.patch('/dining/bookings/:bookingId/status', diningBookingController.updateBookingStatusController);
+router.patch('/dining/bookings/:bookingId/move-table', diningBookingController.moveBookingTableController);
+router.patch('/dining/bookings/:bookingId/bill-status', diningBookingController.updateBillStatusController);
+router.get('/dining/settings', diningBookingController.getAdminDiningSettingsController);
+router.put('/dining/settings', diningBookingController.updateAdminDiningSettingsController);
+router.get('/dining/settings/audit-logs', diningBookingController.listDiningSettingsAuditLogsController);
 
 // ----- Orders -----
 router.get('/orders', orderController.listOrdersAdminController);

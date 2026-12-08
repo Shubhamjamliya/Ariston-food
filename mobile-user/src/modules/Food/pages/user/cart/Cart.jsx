@@ -31,11 +31,12 @@ import dishFallbackImage from '@food/assets/placeholders/dish_fallback.webp';
 import { getNetworkErrorMessage } from '@/shared/utils/networkError';
 import BogoTag from '@food/components/user/BogoTag';
 import { DiamondGem, diamondTextStyle } from '@food/components/user/diamond/DiamondBrand';
+import { useDiamondEnabled } from '@food/hooks/useCustomizationSettings';
 import { getBogoLimitsLabel, getCartBogoFreeByLine, getCartBogoSavings, isBogoUsedUp } from '@food/utils/bogo';
 
-const debugLog = (...args) => {};
-const debugWarn = (...args) => {};
-const debugError = (...args) => {};
+const debugLog = (...args) => { };
+const debugWarn = (...args) => { };
+const debugError = (...args) => { };
 
 // window.alert() of the web
 const alert = (message) => Alert.alert('', String(message ?? ''));
@@ -272,9 +273,9 @@ function OrderSuccessView({ t, s, orderType, restaurantData, defaultAddress, onT
             {orderType === 'takeaway'
               ? restaurantData?.location
                 ? restaurantData.location.addressLine1 ||
-                  restaurantData.location.formattedAddress ||
-                  restaurantData.location.address ||
-                  `${restaurantData.location.city || ''}${restaurantData.location.area ? ', ' + restaurantData.location.area : ''}`
+                restaurantData.location.formattedAddress ||
+                restaurantData.location.address ||
+                `${restaurantData.location.city || ''}${restaurantData.location.area ? ', ' + restaurantData.location.area : ''}`
                 : restaurantData?.address || restaurantData?.formattedAddress || 'Self-Pickup from Restaurant'
               : defaultAddress
                 ? formatFullAddress(defaultAddress) || defaultAddress?.formattedAddress || defaultAddress?.address || 'Delivery Address'
@@ -395,6 +396,7 @@ export default function Cart() {
   const cartContext = useCart()
 
   const { cart, updateQuantity, addToCart, getCartCount, clearCart, cleanCartForRestaurant } = cartContext;
+  const isDiamondEnabled = useDiamondEnabled()
   const { getDefaultAddress, getDefaultPaymentMethod, setDefaultAddress, addresses, paymentMethods, userProfile, orderType, setOrderType } = useProfile()
   const { createOrder } = useOrders()
   const { openLocationSelector } = useLocationSelector()
@@ -429,7 +431,7 @@ export default function Cart() {
           localStorage.removeItem("appliedCouponCode")
         }
       }
-    } catch {}
+    } catch { }
   }, [couponCode])
 
   // Clear coupon code if cart is empty
@@ -534,7 +536,7 @@ export default function Cart() {
     if (methodId === "wallet") return customizationSettings.wallet_payment_enabled !== false
     if (methodId === "cash") {
       if (customizationSettings.cod_blocking_feature_enabled !== false && userProfile?.isCodBlocked) return false
-      
+
       // General COD toggle (Excludes Takeaway)
       if (orderType !== "takeaway") {
         if (customizationSettings.cod_enabled === false) return false
@@ -568,7 +570,7 @@ export default function Cart() {
         const res = await authAPI.getCurrentUser();
         const user = res?.data?.data?.user || res?.data?.user || res?.data;
         if (user && userProfile && user.isCodBlocked !== userProfile.isCodBlocked) {
-           window.dispatchEvent(new Event("userAuthChanged"));
+          window.dispatchEvent(new Event("userAuthChanged"));
         }
       } catch (e) {
         console.error("Error checking latest profile", e);
@@ -688,51 +690,51 @@ export default function Cart() {
     const error_code = searchParams.get('error[code]');
 
     if (error_code) {
-        toast.error("Payment failed: " + (searchParams.get('error[description]') || "Unknown error"));
-        window.history.replaceState({}, '', window.location.pathname);
+      toast.error("Payment failed: " + (searchParams.get('error[description]') || "Unknown error"));
+      window.history.replaceState({}, '', window.location.pathname);
     } else if (razorpay_payment_id && razorpay_order_id && razorpay_signature) {
-        const processRedirectPayment = async () => {
-            const savedPayloadRaw = window.localStorage.getItem('pendingOrderPayload');
-            if (savedPayloadRaw) {
-                try {
-                    setIsPlacingOrder(true);
-                    const orderPayload = JSON.parse(savedPayloadRaw);
-                    
-                    const createOrderPayload = {
-                      ...orderPayload,
-                      razorpayOrderId: razorpay_order_id,
-                      razorpayPaymentId: razorpay_payment_id,
-                      razorpaySignature: razorpay_signature,
-                    };
+      const processRedirectPayment = async () => {
+        const savedPayloadRaw = window.localStorage.getItem('pendingOrderPayload');
+        if (savedPayloadRaw) {
+          try {
+            setIsPlacingOrder(true);
+            const orderPayload = JSON.parse(savedPayloadRaw);
 
-                    const createResponse = await orderAPI.createOrder(createOrderPayload);
-                    if (createResponse.data?.success) {
-                      const { order } = createResponse.data.data;
-                      setPlacedOrderId(order._id || order.orderId);
-                      setPlacedOrderObj(order);
-                      setShowOrderSuccess(true);
-                      window.dispatchEvent(new CustomEvent('order-placed', { detail: { order } }));
-                      clearCart();
-                      setRestaurantNote("");
-                      setShowRestaurantNoteInput(false);
-                      try { window.localStorage.removeItem(CART_ORDER_NOTE_STORAGE_KEY) } catch {}
-                      window.localStorage.removeItem('pendingOrderPayload');
-                      window.localStorage.removeItem('pendingOrderSavings');
-                    }
-                } catch (error) {
-                    debugError("Order creation after redirect payment error:", error);
-                    const errorMessage =
-                      error?.response?.data?.message ||
-                      error?.message ||
-                      "Payment verified but order creation failed. Please contact support.";
-                    alert(errorMessage);
-                } finally {
-                    setIsPlacingOrder(false);
-                    window.history.replaceState({}, '', window.location.pathname);
-                }
+            const createOrderPayload = {
+              ...orderPayload,
+              razorpayOrderId: razorpay_order_id,
+              razorpayPaymentId: razorpay_payment_id,
+              razorpaySignature: razorpay_signature,
+            };
+
+            const createResponse = await orderAPI.createOrder(createOrderPayload);
+            if (createResponse.data?.success) {
+              const { order } = createResponse.data.data;
+              setPlacedOrderId(order._id || order.orderId);
+              setPlacedOrderObj(order);
+              setShowOrderSuccess(true);
+              window.dispatchEvent(new CustomEvent('order-placed', { detail: { order } }));
+              clearCart();
+              setRestaurantNote("");
+              setShowRestaurantNoteInput(false);
+              try { window.localStorage.removeItem(CART_ORDER_NOTE_STORAGE_KEY) } catch { }
+              window.localStorage.removeItem('pendingOrderPayload');
+              window.localStorage.removeItem('pendingOrderSavings');
             }
-        };
-        processRedirectPayment();
+          } catch (error) {
+            debugError("Order creation after redirect payment error:", error);
+            const errorMessage =
+              error?.response?.data?.message ||
+              error?.message ||
+              "Payment verified but order creation failed. Please contact support.";
+            alert(errorMessage);
+          } finally {
+            setIsPlacingOrder(false);
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+        }
+      };
+      processRedirectPayment();
     }
   }, []);
   // (the web locked the page scroll here while a coupon sheet was open; native sheets are modal)
@@ -1387,10 +1389,10 @@ export default function Cart() {
   useEffect(() => {
     const calculatePricing = async () => {
       const resolvedRestaurantId = restaurantData?.restaurantId || restaurantData?._id || cart[0]?.restaurantId || undefined
-      
+
       // For takeaway, we don't need a delivery address to calculate pricing, but we MUST have a restaurantId
       const canCalculate = cart.length > 0 && resolvedRestaurantId && (orderType === "takeaway" || hasSavedAddress)
-      
+
       if (!canCalculate) {
         setPricing(null)
         return
@@ -1423,7 +1425,7 @@ export default function Cart() {
           orderType: orderType,
           zoneId: zoneId || undefined,
         }
-        
+
         debugLog("Recalculating pricing with body:", requestBody)
 
         const response = await orderAPI.calculateOrder(requestBody)
@@ -1606,7 +1608,7 @@ export default function Cart() {
   const totalBeforeDiscount = subtotal + deliveryFee + platformFee + packagingFee + gstCharges
   const total = pricing?.total || (totalBeforeDiscount - discount)
   const savings = pricing?.savings ?? Math.max(0, totalBeforeDiscount - total)
-  
+
   // Platform compare-at savings removed — admin markup is charged via price/markupAmount.
   const platformPricingSavings = useMemo(() => {
     return {
@@ -2818,78 +2820,78 @@ export default function Cart() {
               {cart.map((item, index) => {
                 const bogoFree = bogoFreeByLine.get(item.id) || 0
                 return (
-                <View key={item.id} style={isCartUnavailable ? s.grayed : null}>
-                  <View style={s.itemRow}>
-                    {/* Veg/Non-veg indicator */}
-                    <View style={[s.vegBox, { borderColor: isVegItem(item) ? colors.green[600] : colors.red[600] }]}>
-                      <View style={[s.vegDot, { backgroundColor: isVegItem(item) ? colors.green[600] : colors.red[600] }]} />
-                    </View>
+                  <View key={item.id} style={isCartUnavailable ? s.grayed : null}>
+                    <View style={s.itemRow}>
+                      {/* Veg/Non-veg indicator */}
+                      <View style={[s.vegBox, { borderColor: isVegItem(item) ? colors.green[600] : colors.red[600] }]}>
+                        <View style={[s.vegDot, { backgroundColor: isVegItem(item) ? colors.green[600] : colors.red[600] }]} />
+                      </View>
 
-                    <View style={s.itemMid}>
-                      <View style={s.itemImgWrap}>
-                        <AppImage src={item.image || dishFallbackImage} fallback={dishFallbackImage} style={{ width: '100%', height: '100%' }} />
-                      </View>
-                      <View style={{ minWidth: 0, flex: 1 }}>
-                        <Text style={s.itemName}>{item.name}</Text>
-                        {item.variantName ? (
-                          <View style={s.variantChip}>
-                            <Text style={s.variantText} numberOfLines={1}>
-                              {item.variantName}
-                            </Text>
-                          </View>
-                        ) : null}
-                        {bogoFree > 0 && <BogoTag style={{ marginTop: 4 }} />}
-                        {isBogoUsedUp(item) && <Text style={s.bogoUsedUp}>Buy 1 Get 1 already used · limit per customer reached</Text>}
-                        {isRestaurantClosed && <Text style={s.itemClosed}>Remove this dish to order available dishes</Text>}
-                        {isCartZoneMismatch && !isRestaurantClosed && <Text style={s.itemZone}>Not deliverable to your selected location</Text>}
-                      </View>
-                    </View>
-
-                    <View style={s.itemRight}>
-                      <View style={s.stepper}>
-                        <Pressable onPress={() => updateQuantity(item.id, item.quantity - 1)} style={({ pressed }) => [s.stepBtn, pressed && s.stepPressed]}>
-                          <Minus size={14} color="#DC2626" />
-                        </Pressable>
-                        <Text style={s.stepQty}>{item.quantity}</Text>
-                        <Pressable onPress={() => updateQuantity(item.id, item.quantity + 1)} style={({ pressed }) => [s.stepBtn, pressed && s.stepPressed]}>
-                          <Plus size={14} color="#DC2626" />
-                        </Pressable>
-                      </View>
-                      {/* The counter is what they pay for; say how many actually arrive with the free units. */}
-                      {bogoFree > 0 && <Text style={s.bogoYouGet}>{`You'll get ${(Number(item.quantity) || 0) + bogoFree}`}</Text>}
-                      <Text style={s.itemPrice}>
-                        {RUPEE_SYMBOL}
-                        {((item.price || 0) * (item.quantity || 1)).toFixed(0)}
-                      </Text>
-                    </View>
-                  </View>
-                  {/* Buy 1 Get 1: the free units follow the bought quantity and cost nothing. */}
-                  {bogoFree > 0 && (
-                    <View style={s.bogoLine}>
-                      <View style={{ minWidth: 0, flex: 1 }}>
-                        <Text style={s.bogoLineName} numberOfLines={1}>
-                          {`${bogoFree} x ${item.name}${item.variantName ? ` (${item.variantName})` : ""}`}
-                        </Text>
-                        <View style={s.bogoFreeChip}>
-                          <Text style={{ fontSize: 12, lineHeight: 14 }}>🎁</Text>
-                          <Text style={s.bogoFreeChipText}>Free with Buy 1 Get 1</Text>
+                      <View style={s.itemMid}>
+                        <View style={s.itemImgWrap}>
+                          <AppImage src={item.image || dishFallbackImage} fallback={dishFallbackImage} style={{ width: '100%', height: '100%' }} />
                         </View>
-                        <View style={s.bogoLimitsRow}>
-                          <Info size={14} color={t.dark ? colors.emerald[400] : colors.emerald[600]} />
-                          <Text style={s.bogoLimitsText}>{getBogoLimitsLabel(item)}</Text>
+                        <View style={{ minWidth: 0, flex: 1 }}>
+                          <Text style={s.itemName}>{item.name}</Text>
+                          {item.variantName ? (
+                            <View style={s.variantChip}>
+                              <Text style={s.variantText} numberOfLines={1}>
+                                {item.variantName}
+                              </Text>
+                            </View>
+                          ) : null}
+                          {bogoFree > 0 && <BogoTag style={{ marginTop: 4 }} />}
+                          {isBogoUsedUp(item) && <Text style={s.bogoUsedUp}>Buy 1 Get 1 already used · limit per customer reached</Text>}
+                          {isRestaurantClosed && <Text style={s.itemClosed}>Remove this dish to order available dishes</Text>}
+                          {isCartZoneMismatch && !isRestaurantClosed && <Text style={s.itemZone}>Not deliverable to your selected location</Text>}
                         </View>
                       </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexShrink: 0 }}>
-                        <Text style={s.bogoStrike}>
+
+                      <View style={s.itemRight}>
+                        <View style={s.stepper}>
+                          <Pressable onPress={() => updateQuantity(item.id, item.quantity - 1)} style={({ pressed }) => [s.stepBtn, pressed && s.stepPressed]}>
+                            <Minus size={14} color="#DC2626" />
+                          </Pressable>
+                          <Text style={s.stepQty}>{item.quantity}</Text>
+                          <Pressable onPress={() => updateQuantity(item.id, item.quantity + 1)} style={({ pressed }) => [s.stepBtn, pressed && s.stepPressed]}>
+                            <Plus size={14} color="#DC2626" />
+                          </Pressable>
+                        </View>
+                        {/* The counter is what they pay for; say how many actually arrive with the free units. */}
+                        {bogoFree > 0 && <Text style={s.bogoYouGet}>{`You'll get ${(Number(item.quantity) || 0) + bogoFree}`}</Text>}
+                        <Text style={s.itemPrice}>
                           {RUPEE_SYMBOL}
-                          {((item.price || 0) * bogoFree).toFixed(0)}
+                          {((item.price || 0) * (item.quantity || 1)).toFixed(0)}
                         </Text>
-                        <Text style={s.bogoFreeText}>FREE</Text>
                       </View>
                     </View>
-                  )}
-                  {index < cart.length - 1 && <View style={s.itemDivider} />}
-                </View>
+                    {/* Buy 1 Get 1: the free units follow the bought quantity and cost nothing. */}
+                    {bogoFree > 0 && (
+                      <View style={s.bogoLine}>
+                        <View style={{ minWidth: 0, flex: 1 }}>
+                          <Text style={s.bogoLineName} numberOfLines={1}>
+                            {`${bogoFree} x ${item.name}${item.variantName ? ` (${item.variantName})` : ""}`}
+                          </Text>
+                          <View style={s.bogoFreeChip}>
+                            <Text style={{ fontSize: 12, lineHeight: 14 }}>🎁</Text>
+                            <Text style={s.bogoFreeChipText}>Free with Buy 1 Get 1</Text>
+                          </View>
+                          <View style={s.bogoLimitsRow}>
+                            <Info size={14} color={t.dark ? colors.emerald[400] : colors.emerald[600]} />
+                            <Text style={s.bogoLimitsText}>{getBogoLimitsLabel(item)}</Text>
+                          </View>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexShrink: 0 }}>
+                          <Text style={s.bogoStrike}>
+                            {RUPEE_SYMBOL}
+                            {((item.price || 0) * bogoFree).toFixed(0)}
+                          </Text>
+                          <Text style={s.bogoFreeText}>FREE</Text>
+                        </View>
+                      </View>
+                    )}
+                    {index < cart.length - 1 && <View style={s.itemDivider} />}
+                  </View>
                 )
               })}
             </View>
@@ -2988,17 +2990,17 @@ export default function Cart() {
                             }
 
                             addToCart({
-                                id: addon.id,
-                                itemId: addon.id,
-                                itemType: 'addon',
-                                name: addon.name,
-                                price: addon.price,
-                                image: addon.image || (addon.images && addon.images[0]) || '',
-                                description: addon.description || '',
-                                isVeg: true,
-                                restaurant: cartRestaurantName,
-                                restaurantId: cartRestaurantId,
-                              })
+                              id: addon.id,
+                              itemId: addon.id,
+                              itemType: 'addon',
+                              name: addon.name,
+                              price: addon.price,
+                              image: addon.image || (addon.images && addon.images[0]) || '',
+                              description: addon.description || '',
+                              isVeg: true,
+                              restaurant: cartRestaurantName,
+                              restaurantId: cartRestaurantId,
+                            })
                           }}
                           style={({ pressed }) => [s.addonAdd, pressed && { backgroundColor: alpha('#DC2626', t.dark ? 0.06 : 0.02) }]}
                         >
@@ -3285,7 +3287,7 @@ export default function Cart() {
           </View>
 
           {/* Ariston Cafe Diamond: what a member saves here, or what joining would save */}
-          {!loadingPricing && (diamondSavings?.total > 0 || diamondOffer?.potentialSavings > 0) && (
+          {!loadingPricing && isDiamondEnabled && (diamondSavings?.total > 0 || diamondOffer?.potentialSavings > 0) && (
             <Link to="/food/user/diamond" style={({ pressed }) => [s.diamondCard, pressed && { opacity: 0.9 }]}>
               <View style={s.diamondGemWrap}>
                 <DiamondGem size={20} id="cart-gem" />
@@ -3354,7 +3356,7 @@ export default function Cart() {
                       <Text style={s.billKey}>Delivery Fee</Text>
                       {loadingPricing ? (
                         <AmountSkeleton />
-                      ) : deliveryFee === 0 && diamondSavings?.delivery > 0 ? (
+                      ) : deliveryFee === 0 && isDiamondEnabled && diamondSavings?.delivery > 0 ? (
                         <View style={s.strikeFree}>
                           <Text style={s.strikeSmall}>{`${RUPEE_SYMBOL}${Number(diamondSavings.delivery).toFixed(2)}`}</Text>
                           <Text style={[s.billVal, { color: '#DC2626' }]}>FREE</Text>
@@ -3388,7 +3390,7 @@ export default function Cart() {
                   </>
                 )}
 
-                {platformFee === 0 && diamondSavings?.platformFee > 0 && (
+                {platformFee === 0 && isDiamondEnabled && diamondSavings?.platformFee > 0 && (
                   <View style={s.billRow}>
                     <Text style={[s.billKey, { fontWeight: '500' }]}>Platform Fee</Text>
                     <View style={s.strikeFree}>

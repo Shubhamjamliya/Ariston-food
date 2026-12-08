@@ -61,6 +61,7 @@ import {
 import { getPublicPageController } from '../../admin/controllers/pageContent.controller.js';
 import { getPublicReferralSettingsController } from '../controllers/publicReferralSettings.controller.js';
 import { getPublicComboOffersController } from '../../admin/controllers/comboOffer.controller.js';
+import { getPublicTopItems } from '../../admin/controllers/admin.controller.js';
 
 const router = express.Router();
 
@@ -135,6 +136,7 @@ router.get('/hero-banners/gourmet/public', getPublicGourmetController);
 router.get('/landing/settings/public', getPublicLandingSettingsController);
 router.get('/login-pages/:appType/images/public', getPublicLoginPageImagesController);
 router.get('/combo-offers/public', getPublicComboOffersController);
+router.get('/top-items/public', getPublicTopItems);
 router.get('/zones/detect', detectZonePublicController);
 router.get('/zones/nearby', listZonesNearbyPublicController);
 router.get('/zones/public', listZonesPublicController);

@@ -14,6 +14,7 @@ import { Spin } from "@/shared/components/Loader"
 import { ForceLight, alpha, colors } from "@/theme"
 import useKeyboardOffset from "@/modules/Taxi/shared/hooks/useKeyboardOffset"
 import { supportAPI, userAPI } from "@food/api"
+import { useDiamondEnabled } from "@food/hooks/useCustomizationSettings"
 
 const ISSUE_TYPE = "Diamond membership"
 
@@ -51,9 +52,16 @@ function Bubble({ from, at, children }) {
 
 function DiamondSupportContent() {
   const navigate = useNavigate()
+  const isDiamondEnabled = useDiamondEnabled()
   const insets = useSafeAreaInsets()
   const keyboard = useKeyboardOffset()
   const [name, setName] = useState("")
+
+  useEffect(() => {
+    if (isDiamondEnabled === false) {
+      navigate("/food/user", { replace: true })
+    }
+  }, [isDiamondEnabled, navigate])
   const [history, setHistory] = useState(null)
   const [step, setStep] = useState("choose") // choose | write | sent
   const [session, setSession] = useState([])
@@ -66,7 +74,7 @@ function DiamondSupportContent() {
     userAPI
       .getProfile()
       .then((res) => setName(String(res?.data?.data?.user?.name || res?.data?.user?.name || "").trim()))
-      .catch(() => {})
+      .catch(() => { })
     supportAPI
       .getMyTickets({ limit: 50 })
       .then((res) => {
@@ -83,14 +91,14 @@ function DiamondSupportContent() {
 
   const pastMessages = useMemo(() => {
     const out = []
-    ;(history || []).forEach((t) => {
-      out.push({ id: `${t._id}-q`, from: "user", at: t.createdAt, text: t.description || t.issueType })
-      if (t.adminResponse) {
-        out.push({ id: `${t._id}-a`, from: "support", at: t.updatedAt || t.createdAt, text: t.adminResponse })
-      } else if (t.status !== "resolved") {
-        out.push({ id: `${t._id}-w`, from: "support", at: t.createdAt, text: `We have your query (#${String(t._id).slice(-6).toUpperCase()}). Our team will reply here soon.` })
-      }
-    })
+      ; (history || []).forEach((t) => {
+        out.push({ id: `${t._id}-q`, from: "user", at: t.createdAt, text: t.description || t.issueType })
+        if (t.adminResponse) {
+          out.push({ id: `${t._id}-a`, from: "support", at: t.updatedAt || t.createdAt, text: t.adminResponse })
+        } else if (t.status !== "resolved") {
+          out.push({ id: `${t._id}-w`, from: "support", at: t.createdAt, text: `We have your query (#${String(t._id).slice(-6).toUpperCase()}). Our team will reply here soon.` })
+        }
+      })
     return out
   }, [history])
 

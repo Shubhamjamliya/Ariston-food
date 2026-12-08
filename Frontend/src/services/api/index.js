@@ -451,6 +451,32 @@ export const adminAPI = {
     apiClient.patch(`/food/admin/dining/requests/${String(id)}/reject`, { reason }, {
       contextModule: "admin",
     }),
+  getDiningTables: (restaurantId) =>
+    apiClient.get(`/food/admin/dining/restaurants/${String(restaurantId)}/tables`, { contextModule: "admin" }),
+  createDiningTable: (restaurantId, body) =>
+    apiClient.post(`/food/admin/dining/restaurants/${String(restaurantId)}/tables`, body ?? {}, { contextModule: "admin" }),
+  updateDiningTable: (restaurantId, tableId, body) =>
+    apiClient.patch(`/food/admin/dining/restaurants/${String(restaurantId)}/tables/${String(tableId)}`, body ?? {}, { contextModule: "admin" }),
+  deleteDiningTable: (restaurantId, tableId) =>
+    apiClient.delete(`/food/admin/dining/restaurants/${String(restaurantId)}/tables/${String(tableId)}`, { contextModule: "admin" }),
+  getDiningSchedule: (restaurantId) =>
+    apiClient.get(`/food/admin/dining/restaurants/${String(restaurantId)}/schedule`, { contextModule: "admin" }),
+  saveDiningSchedule: (restaurantId, body) =>
+    apiClient.put(`/food/admin/dining/restaurants/${String(restaurantId)}/schedule`, body ?? {}, { contextModule: "admin" }),
+  getDiningBoard: (restaurantId, date) =>
+    apiClient.get(`/food/admin/dining/restaurants/${String(restaurantId)}/board`, { params: date ? { date } : {}, contextModule: "admin" }),
+  createAdminDiningBooking: (body) =>
+    apiClient.post("/food/admin/dining/bookings", body ?? {}, { contextModule: "admin" }),
+  updateAdminDiningBookingStatus: (bookingId, status) =>
+    apiClient.patch(`/food/admin/dining/bookings/${String(bookingId)}/status`, { status }, { contextModule: "admin" }),
+  moveAdminDiningBookingTable: (bookingId, tableId, allowCapacityOverride = false) =>
+    apiClient.patch(`/food/admin/dining/bookings/${String(bookingId)}/move-table`, { tableId, allowCapacityOverride }, { contextModule: "admin" }),
+  updateAdminDiningBillStatus: (bookingId, status, error = "") =>
+    apiClient.patch(`/food/admin/dining/bookings/${String(bookingId)}/bill-status`, { status, error }, { contextModule: "admin" }),
+  getDiningSettings: () =>
+    apiClient.get("/food/admin/dining/settings", { contextModule: "admin" }),
+  saveDiningSettings: (body) =>
+    apiClient.put("/food/admin/dining/settings", body ?? {}, { contextModule: "admin" }),
   createCategory: (body) =>
     apiClient.post("/food/admin/categories", body ?? {}, {
       contextModule: "admin",
@@ -3066,6 +3092,50 @@ export const diningAPI = {
     apiClient.post("/food/dining/bookings", payload, {
       contextModule: 'user'
     }),
+  getAvailability: (restaurantRef, { date, guests } = {}) => {
+    const idOrSlug = restaurantRef?._id || restaurantRef?.id || restaurantRef?.restaurantId || (typeof restaurantRef === 'string' ? restaurantRef : '');
+    return apiClient.get(`/food/dining/bookings/availability/${idOrSlug}`, {
+      params: { date, guests },
+      contextModule: 'user'
+    });
+  },
+  cancelBooking: (bookingId) =>
+    apiClient.patch(`/food/dining/bookings/${String(bookingId)}/cancel`, {}, {
+      contextModule: 'user'
+    }),
+  verifyBookingPayment: (bookingId, payload) =>
+    apiClient.post(`/food/dining/bookings/${String(bookingId)}/verify-payment`, payload ?? {}, {
+      contextModule: 'user'
+    }),
+  failBookingPayment: (bookingId, reason = '') =>
+    apiClient.post(`/food/dining/bookings/${String(bookingId)}/fail-payment`, { reason }, {
+      contextModule: 'user'
+    }),
+  getPublicDiningSettings: () =>
+    apiClient.get('/food/dining/bookings/settings/public', { contextModule: 'user' }),
+  updateBookingBillStatus: (bookingId, status, error = '') =>
+    apiClient.patch(`/food/dining/bookings/${String(bookingId)}/bill-status`, { status, error }, {
+      contextModule: 'restaurant'
+    }),
+  getBoard: (date) =>
+    apiClient.get('/food/dining/bookings/board', {
+      params: date ? { date } : {},
+      contextModule: 'restaurant'
+    }),
+  createStaffBooking: (payload = {}) =>
+    apiClient.post('/food/dining/bookings/staff', payload, {
+      contextModule: 'restaurant'
+    }),
+  moveBookingTable: (bookingId, tableId, allowCapacityOverride = false) =>
+    apiClient.patch(`/food/dining/bookings/${String(bookingId)}/move-table`, { tableId, allowCapacityOverride }, {
+      contextModule: 'restaurant'
+    }),
+  getTables: () => apiClient.get('/food/dining/bookings/tables', { contextModule: 'restaurant' }),
+  createTable: (body) => apiClient.post('/food/dining/bookings/tables', body ?? {}, { contextModule: 'restaurant' }),
+  updateTable: (tableId, body) => apiClient.patch(`/food/dining/bookings/tables/${String(tableId)}`, body ?? {}, { contextModule: 'restaurant' }),
+  deleteTable: (tableId) => apiClient.delete(`/food/dining/bookings/tables/${String(tableId)}`, { contextModule: 'restaurant' }),
+  getSchedule: () => apiClient.get('/food/dining/bookings/schedule', { contextModule: 'restaurant' }),
+  saveSchedule: (body) => apiClient.put('/food/dining/bookings/schedule', body ?? {}, { contextModule: 'restaurant' }),
 };
 export const heroBannerAPI = createStubAPI();
 export const publicAPI = createStubAPI();

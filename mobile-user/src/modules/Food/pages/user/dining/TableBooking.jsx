@@ -134,6 +134,15 @@ export default function TableBooking() {
     return () => clearInterval(timer)
   }, [])
 
+  const formatDateIST = (d) => {
+    const ist = new Date(d.getTime() + 330 * 60 * 1000)
+    return `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, "0")}-${String(ist.getUTCDate()).padStart(2, "0")}`
+  }
+
+  const [availability, setAvailability] = useState(null)
+  const [loadingAvailability, setLoadingAvailability] = useState(false)
+  const [selectedTableId, setSelectedTableId] = useState(null)
+
   const fetchRestaurant = async () => {
     try {
       setLoading(true)
@@ -141,20 +150,6 @@ export default function TableBooking() {
       if (response?.data?.success) {
         const apiRestaurant = response?.data?.data?.restaurant || response?.data?.data
         setRestaurant(apiRestaurant || null)
-
-        const restaurantId = apiRestaurant?._id || apiRestaurant?.id || slug
-
-        try {
-          const bookingsRes = await diningAPI.getRestaurantBookings(apiRestaurant)
-          if (bookingsRes.data.success) {
-            setCurrentBookings(Array.isArray(bookingsRes.data.data) ? bookingsRes.data.data : [])
-          }
-        } catch (err) {
-          console.error("Error fetching bookings:", err)
-        }
-
-        const timingsResponse = await restaurantAPI.getOutletTimingsByRestaurantId(restaurantId)
-        setOutletTimings(timingsResponse?.data?.data?.outletTimings || {})
       }
     } catch {
       setRestaurant(null)
@@ -165,83 +160,73 @@ export default function TableBooking() {
 
   useEffect(() => {
     if (location.state?.restaurant) {
-      const restaurantId = location.state.restaurant?._id || location.state.restaurant?.id || slug
-      restaurantAPI
-        .getOutletTimingsByRestaurantId(restaurantId)
-        .then((response) => setOutletTimings(response?.data?.data?.outletTimings || {}))
-        .catch(() => setOutletTimings({}))
-
-      diningAPI
-        .getRestaurantBookings(location.state.restaurant)
-        .then((res) => {
-          if (res.data.success) setCurrentBookings(Array.isArray(res.data.data) ? res.data.data : [])
-        })
-        .catch(() => {})
-
       setLoading(false)
       return
     }
-
     fetchRestaurant()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state?.restaurant, slug])
 
-  // Seats are counted per day + time slot (same rule as the server); "7:00 pm" equals "07:00 PM"
-  const seatsTakenFor = (slot) => {
-    const wanted = parseTimeToMinutes(slot)
-    if (wanted === null) return 0
-    return currentBookings
-      .filter((b) => ACTIVE_BOOKING_STATUSES.includes(String(b.status || "").toLowerCase()))
-      .filter((b) => new Date(b.date).toDateString() === selectedDate.toDateString())
-      .filter((b) => parseTimeToMinutes(b.timeSlot) === wanted)
-      .reduce((sum, b) => sum + (Number(b.guests) || 0), 0)
-  }
-
-  const maxCapacity = restaurant?.diningSettings?.maxGuests || 10
-  const seatsLeftFor = (slot) => Math.max(0, maxCapacity - seatsTakenFor(slot))
-  const remainingSeats = selectedSlot ? seatsLeftFor(selectedSlot) : maxCapacity
-
-  const dates = useMemo(() => buildDates(7), [])
-  const selectedDayTiming = useMemo(() => {
-    const fromOutletTimings = outletTimings?.[getDayName(selectedDate)] || null
-    if (fromOutletTimings && fromOutletTimings.isOpen !== false) {
-      return fromOutletTimings
+  useEffect(() => {
+    const restRef = restaurant?._id || restaurant?.id || restaurant?.slug || slug
+    if (!restRef) return
+    let alive = true
+    ;(async () => {
+      try {
+        setLoadingAvailability(true)
+        const res = await diningAPI.getAvailability(restRef, {
+          date: formatDateIST(selectedDate),
+          guests: selectedGuests,
+        })
+        if (alive && res?.data?.success) {
+          setAvailability(res.data.data || null)
+        }
+      } catch (err) {
+        if (alive) {
+          setAvailability({ isOpen: false, reason: err?.response?.data?.message || "Could not load availability", slots: [] })
+        }
+      } finally {
+        if (alive) setLoadingAvailability(false)
+      }
+    })()
+    return () => {
+      alive = false
     }
-    return buildFallbackTiming(restaurant)
-  }, [outletTimings, selectedDate, restaurant])
-  const allSlots = useMemo(() => buildSlots(selectedDayTiming), [selectedDayTiming])
+  }, [restaurant, slug, selectedDate, selectedGuests])
 
-  const availableSlots = useMemo(() => {
-    const isToday = selectedDate.toDateString() === currentTime.toDateString()
-    if (!isToday) return allSlots
-    const currentMinutes = currentTime.getHours() * 60 + currentTime.getMinutes()
-    const buffer = 15
-    return allSlots.filter((slot) => {
-      const slotMinutes = parseTimeToMinutes(slot)
-      return slotMinutes > currentMinutes + buffer
-    })
-  }, [allSlots, selectedDate, currentTime])
+  const advanceDays = availability?.schedule?.advanceDays || 14
+  const dates = useMemo(() => buildDates(advanceDays), [advanceDays])
 
-  const filteredSlots = useMemo(() => availableSlots.filter((slot) => getMealPeriod(slot) === selectedMealPeriod), [availableSlots, selectedMealPeriod])
+  const allSlotObjects = useMemo(
+    () => (Array.isArray(availability?.slots) ? availability.slots : []),
+    [availability]
+  )
+
+  const availableSlots = useMemo(
+    () => allSlotObjects.filter((s) => !s.cutoffPassed),
+    [allSlotObjects]
+  )
+
+  const filteredSlots = useMemo(
+    () => availableSlots.filter((s) => getMealPeriod(s.timeLabel) === selectedMealPeriod),
+    [availableSlots, selectedMealPeriod]
+  )
 
   useEffect(() => {
-    if (!selectedSlot && filteredSlots.length > 0) {
-      setSelectedSlot(filteredSlots[0])
-      return
-    }
-    if (selectedSlot && filteredSlots.length > 0 && !filteredSlots.includes(selectedSlot)) {
-      setSelectedSlot(filteredSlots[0])
-      return
-    }
     if (filteredSlots.length === 0) {
       setSelectedSlot(null)
+      return
+    }
+    if (!selectedSlot || !filteredSlots.some((s) => s.timeLabel === selectedSlot?.timeLabel)) {
+      const openOnes = filteredSlots.filter((s) => s.available)
+      setSelectedSlot(openOnes[0] || filteredSlots[0])
     }
   }, [filteredSlots, selectedSlot])
 
   useEffect(() => {
     if (availableSlots.length === 0) return
-    const hasLunch = availableSlots.some((slot) => getMealPeriod(slot) === "lunch")
-    const hasDinner = availableSlots.some((slot) => getMealPeriod(slot) === "dinner")
+    const hasLunch = availableSlots.some((slot) => getMealPeriod(slot.timeLabel) === "lunch" && slot.available)
+    const hasDinner = availableSlots.some((slot) => getMealPeriod(slot.timeLabel) === "dinner" && slot.available)
     if (selectedMealPeriod === "lunch" && !hasLunch && hasDinner) setSelectedMealPeriod("dinner")
     if (selectedMealPeriod === "dinner" && !hasDinner && hasLunch) setSelectedMealPeriod("lunch")
   }, [availableSlots, selectedMealPeriod])
@@ -257,7 +242,7 @@ export default function TableBooking() {
 
   const isDiningEnabled = restaurant?.diningSettings?.isEnabled !== false
   const canProceed = Boolean(
-    isDiningEnabled && restaurant && selectedSlot && selectedDate && selectedGuests && selectedGuests <= remainingSeats
+    isDiningEnabled && restaurant && selectedSlot?.available && selectedDate && selectedGuests
   )
 
   const handleProceed = () => {
@@ -266,9 +251,14 @@ export default function TableBooking() {
       return
     }
     if (!canProceed) {
-      toast.error("Please select date, time, and guests to continue.")
+      toast.error("Please select an available time slot to continue.")
       return
     }
+
+    const slotTables = Array.isArray(selectedSlot?.tables) ? selectedSlot.tables : []
+    const chosenTable = selectedTableId
+      ? slotTables.find((tbl) => String(tbl._id) === String(selectedTableId) && tbl.available)
+      : null
 
     const bookingDraft = {
       restaurant: {
@@ -283,9 +273,17 @@ export default function TableBooking() {
         diningSettings: restaurant?.diningSettings || restaurant?.restaurant?.diningSettings || null,
       },
       guests: selectedGuests,
-      date: selectedDate,
-      timeSlot: selectedSlot,
-      discount: selectedSlot,
+      date: formatDateIST(selectedDate),
+      timeSlot: selectedSlot.timeLabel,
+      startAt: selectedSlot.startAt,
+      endAt: selectedSlot.endAt,
+      tableId: chosenTable ? chosenTable._id : undefined,
+      tableName: chosenTable ? chosenTable.name : undefined,
+      bookingFee: chosenTable
+        ? Number(chosenTable.bookingFee || 0)
+        : Number(slotTables.find((t) => t.available)?.bookingFee || 0),
+      policy: availability?.policy || { gstRate: 5, refundWindowMin: 120, noShowGraceMin: 15 },
+      discount: selectedSlot.timeLabel,
     }
 
     try {
@@ -297,8 +295,9 @@ export default function TableBooking() {
     navigate("/food/user/dining/book-confirmation", { state: bookingDraft })
   }
 
-  const ACTIVE_BORDER = "#ef8f98"
-  const ACTIVE_BG = t.dark ? "#2a1519" : "#fffaf9"
+  const ACTIVE_BORDER = t.user?.accent || "#ef8f98"
+  const ACTIVE_BG = t.dark ? "#2a1519" : (t.user?.softBg || "#fffaf9")
+  const BRAND_GRADIENT = [t.user?.accent || "#DC2626", t.user?.primaryDark || "#7f1010"]
   const IDLE_BORDER = t.dark ? alpha(colors.white, 0.1) : "#ececf2"
   const IDLE_BG = t.dark ? "#242424" : colors.white
 
@@ -338,15 +337,21 @@ export default function TableBooking() {
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16 }}>
                 <Text style={s.sectionTitle}>Select number of guests</Text>
                 <View style={s.leftPill}>
-                  <Text style={s.leftText}>{remainingSeats} left</Text>
+                  <Text style={s.leftText}>
+                    {selectedSlot
+                      ? `${selectedSlot.availableTablesCount} table${selectedSlot.availableTablesCount === 1 ? "" : "s"} left`
+                      : availability?.maxTableCapacity
+                        ? `Up to ${availability.maxTableCapacity} / table`
+                        : "Live"}
+                  </Text>
                 </View>
               </View>
 
               <View style={s.grid5}>
-                {Array.from({ length: maxCapacity }, (_, index) => {
+                {Array.from({ length: Math.min(15, Math.max(8, (availability?.maxTableCapacity || 8) + 2)) }, (_, index) => {
                   const count = index + 1
                   const isBooked = false
-                  const isTooLarge = count > remainingSeats
+                  const isTooLarge = false
                   const active = selectedGuests === count
                   let boxStyle = { borderColor: IDLE_BORDER, backgroundColor: IDLE_BG }
                   let textColor = t.dark ? colors.gray[300] : "#444b5f"
@@ -419,26 +424,50 @@ export default function TableBooking() {
               </View>
 
               <View style={[s.grid3, { marginTop: 16 }]}>
-                {filteredSlots.length === 0 ? (
+                {loadingAvailability ? (
+                  <View style={[s.noSlots, { marginHorizontal: 6 }]}>
+                    <Text style={s.noSlotsText}>Checking live table availability...</Text>
+                  </View>
+                ) : availability?.largeParty ? (
+                  <View style={[s.noSlots, { marginHorizontal: 6, borderColor: colors.amber[300] }]}>
+                    <Text style={[s.noSlotsText, { color: colors.amber[800] }]}>{availability.reason}</Text>
+                  </View>
+                ) : !availability?.isOpen ? (
+                  <View style={[s.noSlots, { marginHorizontal: 6 }]}>
+                    <Text style={s.noSlotsText}>{availability?.reason || "Restaurant is closed on this date."}</Text>
+                  </View>
+                ) : availability?.allSoldOut ? (
+                  <View style={[s.noSlots, { marginHorizontal: 6, borderColor: colors.red[300] }]}>
+                    <Text style={[s.noSlotsText, { color: colors.red[700] }]}>
+                      All tables for {selectedGuests} guests are sold out on this date. Try another date or party size.
+                    </Text>
+                  </View>
+                ) : filteredSlots.length === 0 ? (
                   <View style={[s.noSlots, { marginHorizontal: 6 }]}>
                     <Text style={s.noSlotsText}>No {selectedMealPeriod} slots available for the selected date.</Text>
                   </View>
                 ) : (
                   filteredSlots.map((slot) => {
-                    const active = selectedSlot === slot
-                    const left = seatsLeftFor(slot)
-                    const full = left <= 0
+                    const active = selectedSlot?.timeLabel === slot.timeLabel
+                    const full = !slot.available
                     const box = full
-                      ? { borderColor: IDLE_BORDER, backgroundColor: t.dark ? "#1f1f1f" : "#f3f4f6", opacity: 0.6 }
+                      ? active
+                        ? { borderColor: "#f87171", backgroundColor: t.dark ? alpha(colors.red[900], 0.25) : colors.red[50] }
+                        : { borderColor: IDLE_BORDER, backgroundColor: t.dark ? "#1f1f1f" : "#f3f4f6", opacity: 0.75 }
                       : active
                         ? { borderColor: ACTIVE_BORDER, backgroundColor: ACTIVE_BG }
                         : { borderColor: IDLE_BORDER, backgroundColor: IDLE_BG }
                     const seatColor = full ? "#DC2626" : t.dark ? colors.blue[400] : "#2d5ea8"
                     return (
-                      <View key={slot} style={s.grid3Cell}>
-                        <Pressable disabled={full} onPress={() => setSelectedSlot(slot)} style={[s.slotBtn, box]}>
-                          <Text style={s.slotText}>{slot}</Text>
-                          <Text style={[s.seatText, { color: seatColor }]}>{full ? "Full" : `${left} seat${left === 1 ? "" : "s"} left`}</Text>
+                      <View key={slot.startAt || slot.timeLabel} style={s.grid3Cell}>
+                        <Pressable onPress={() => setSelectedSlot(slot)} style={[s.slotBtn, box]}>
+                          <Text style={s.slotText}>{slot.timeLabel}</Text>
+                          {slot.isPastMidnight && (
+                            <Text style={{ fontSize: 10, color: colors.amber[600], fontWeight: "600" }}>Next day</Text>
+                          )}
+                          <Text style={[s.seatText, { color: seatColor }]}>
+                            {full ? "Sold out" : `${slot.availableTablesCount} table${slot.availableTablesCount === 1 ? "" : "s"} left`}
+                          </Text>
                         </Pressable>
                       </View>
                     )
@@ -447,16 +476,91 @@ export default function TableBooking() {
               </View>
             </View>
 
-            <View style={[s.section, { borderRadius: 18, paddingVertical: 20, alignItems: "center" }]}>
-              <Text style={s.hint}>Select your preferred time slot to view available booking options</Text>
-            </View>
+            {selectedSlot && Array.isArray(selectedSlot.tables) && selectedSlot.tables.length > 0 ? (
+              <View style={s.section}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.sectionTitle}>{`Choose your table · ${selectedSlot.timeLabel}`}</Text>
+                    <Text style={{ fontSize: 12, color: t.dark ? colors.gray[400] : "#7b8191", marginTop: 2 }}>
+                      See live availability or auto-assign the best fitting table
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => setSelectedTableId(null)}
+                    style={[
+                      s.periodBtn,
+                      !selectedTableId
+                        ? { borderColor: ACTIVE_BORDER, backgroundColor: ACTIVE_BG }
+                        : { borderColor: IDLE_BORDER, backgroundColor: IDLE_BG },
+                    ]}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: "600", color: !selectedTableId ? "#d64f63" : t.dark ? colors.gray[400] : "#666f82" }}>
+                      Auto-assign
+                    </Text>
+                  </Pressable>
+                </View>
+
+                <View style={{ flexDirection: "row", flexWrap: "wrap", marginHorizontal: -5, rowGap: 10 }}>
+                  {selectedSlot.tables.map((tbl) => {
+                    const isSelected = String(selectedTableId) === String(tbl._id) && tbl.available
+                    const statusText = tbl.reserved
+                      ? "Reserved"
+                      : !tbl.fitsParty
+                        ? `Fits ${tbl.minSeats}-${tbl.maxSeats}`
+                        : "Available"
+                    const badgeBg = tbl.reserved
+                      ? (t.dark ? alpha(colors.red[900], 0.35) : colors.red[100])
+                      : !tbl.fitsParty
+                        ? (t.dark ? alpha(colors.white, 0.08) : colors.slate[200])
+                        : (t.dark ? alpha(colors.emerald[900], 0.35) : colors.emerald[100])
+                    const badgeFg = tbl.reserved
+                      ? (t.dark ? colors.red[400] : colors.red[700])
+                      : !tbl.fitsParty
+                        ? (t.dark ? colors.gray[400] : colors.slate[600])
+                        : (t.dark ? colors.emerald[400] : colors.emerald[700])
+                    return (
+                      <View key={tbl._id} style={{ width: "50%", paddingHorizontal: 5 }}>
+                        <Pressable
+                          disabled={!tbl.available}
+                          onPress={() => setSelectedTableId(isSelected ? null : tbl._id)}
+                          style={{
+                            borderRadius: 16,
+                            borderWidth: 1,
+                            padding: 12,
+                            borderColor: !tbl.available ? IDLE_BORDER : isSelected ? ACTIVE_BORDER : IDLE_BORDER,
+                            backgroundColor: !tbl.available ? (t.dark ? "#1f1f1f" : "#f3f4f6") : isSelected ? ACTIVE_BG : IDLE_BG,
+                            opacity: !tbl.available ? 0.65 : 1,
+                          }}
+                        >
+                          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
+                            <Text style={{ fontSize: 14, fontWeight: "700", color: t.dark ? colors.white : "#25314a", flex: 1 }} numberOfLines={1}>
+                              {tbl.name}
+                            </Text>
+                            <View style={{ backgroundColor: badgeBg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 9999 }}>
+                              <Text style={{ fontSize: 10, fontWeight: "700", color: badgeFg }}>{statusText}</Text>
+                            </View>
+                          </View>
+                          <Text style={{ marginTop: 4, fontSize: 12, color: t.dark ? colors.gray[400] : "#7b8191" }} numberOfLines={1}>
+                            {`${tbl.minSeats}-${tbl.maxSeats} seats · ${tbl.area || "Main Hall"} · ${Number(tbl.bookingFee || 0) > 0 ? `₹${tbl.bookingFee}` : "Free"}`}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    )
+                  })}
+                </View>
+              </View>
+            ) : (
+              <View style={[s.section, { borderRadius: 18, paddingVertical: 20, alignItems: "center" }]}>
+                <Text style={s.hint}>Select your preferred time slot to view available tables</Text>
+              </View>
+            )}
           </View>
         </ScrollView>
 
         <View style={[s.bottomBar, { paddingBottom: Math.max(16, insets.bottom) }]}>
           <Pressable disabled={!canProceed} onPress={handleProceed} style={({ pressed }) => [pressed && canProceed && { transform: [{ scale: 0.98 }] }]}>
             {canProceed ? (
-              <LinearGradient colors={["#DC2626", "#7f1010"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.proceed}>
+              <LinearGradient colors={BRAND_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.proceed}>
                 <Text style={[s.proceedText, { color: colors.white }]}>Proceed to confirmation</Text>
               </LinearGradient>
             ) : (

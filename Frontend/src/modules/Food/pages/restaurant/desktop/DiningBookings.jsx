@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { Calendar, Clock, Users, MessageSquare, Phone, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 import { restaurantAPI, diningAPI } from "@food/api"
+import DiningReservationsBoard from "@food/components/dining/DiningReservationsBoard"
 import { pickRestaurant } from "./kit"
 import { Card, Empty, Spinner, btn } from "./ui"
 
@@ -78,6 +79,10 @@ export default function DiningBookings({ onCount, compact = false }) {
     const order = (s) => ({ pending: 0, confirmed: 1, accepted: 1, "checked-in": 2, completed: 3 }[String(s).toLowerCase()] ?? 4)
     return rows.sort((a, b) => order(a.status) - order(b.status) || new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date))
   }, [bookings, filter])
+
+  if (!compact) {
+    return <DiningReservationsBoard mode="restaurant" />
+  }
 
   if (!bookings) return <Spinner label="Loading bookings…" />
 

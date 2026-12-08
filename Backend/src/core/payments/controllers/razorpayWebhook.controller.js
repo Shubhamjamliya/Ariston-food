@@ -3,6 +3,11 @@ import { FoodOrder } from '../../../modules/food/orders/models/order.model.js';
 import { FoodTransaction } from '../../../modules/food/orders/models/foodTransaction.model.js';
 import * as foodTransactionService from '../../../modules/food/orders/services/foodTransaction.service.js';
 import * as orderService from '../../../modules/food/orders/services/order.service.js';
+import { FoodDiningBooking } from '../../../modules/food/dining/models/diningBooking.model.js';
+import {
+    confirmPaidBookingPayment,
+    failPaidBookingPayment
+} from '../../../modules/food/dining/services/diningBooking.service.js';
 import { config } from '../../../config/env.js';
 import { logger } from '../../../utils/logger.js';
 
@@ -112,7 +117,37 @@ export const handleRazorpayWebhook = async (req, res) => {
                 );
                 logger.info(`Webhook [payment.captured]: Synced Order ${order.orderId || order._id} (Status=paid)`);
             } else {
-                logger.warn(`Webhook [payment.captured]: Order not found & no pending intent for RZ-Order: ${rzOrderId}`);
+                const diningBooking = await FoodDiningBooking.findOne({
+                    'payment.razorpayOrderId': rzOrderId
+                }).lean();
+                if (diningBooking) {
+                    const resConfirm = await confirmPaidBookingPayment({
+                        bookingId: diningBooking._id,
+                        razorpayOrderId: rzOrderId,
+                        razorpayPaymentId: rzPaymentId,
+                        fromWebhook: true
+                    });
+                    logger.info(
+                        `Webhook [payment.captured]: Synced Dining Booking ${diningBooking.bookingId} (refunded=${resConfirm.refunded}, alreadyConfirmed=${resConfirm.alreadyConfirmed})`
+                    );
+                } else {
+                    logger.warn(`Webhook [payment.captured]: Order not found & no pending intent for RZ-Order: ${rzOrderId}`);
+                }
+            }
+        }
+
+        if (event === 'payment.failed') {
+            const paymentObj = payload?.payment?.entity || {};
+            const rzOrderId = paymentObj.order_id;
+            const reason = paymentObj.error_description || paymentObj.error_reason || 'Payment failed';
+            if (rzOrderId) {
+                const diningBooking = await FoodDiningBooking.findOne({
+                    'payment.razorpayOrderId': rzOrderId
+                }).lean();
+                if (diningBooking) {
+                    await failPaidBookingPayment(diningBooking._id, reason);
+                    logger.info(`Webhook [payment.failed]: Released hold for Dining Booking ${diningBooking.bookingId}`);
+                }
             }
         }
 

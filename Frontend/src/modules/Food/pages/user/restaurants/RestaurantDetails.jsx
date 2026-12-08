@@ -3234,11 +3234,11 @@ function RestaurantDetailsContent() {
                               </div>
 
                               {/* Right Side - Image and Add Button */}
-                              <div className="relative w-32 h-32 flex-shrink-0">
+                              <div className="flex flex-col items-center gap-2 w-32 flex-shrink-0">
                                 <button
                                   type="button"
                                   onClick={(e) => handleItemClick(item, e)}
-                                  className="w-full h-full rounded-2xl overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                                  className="w-32 h-32 rounded-2xl overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
                                   aria-label={`View ${item.name} details`}
                                 >
                                   <OptimizedImage
@@ -3256,7 +3256,7 @@ function RestaurantDetailsContent() {
                                 </button>
                                 {quantity > 0 ? (
                                   <div
-                                    className={`absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white border border-[#DC2626] text-[#DC2626] font-bold px-4 py-1.5 rounded-lg shadow-md flex items-center gap-1 ${shouldShowGrayscale
+                                    className={`w-full justify-center bg-white border border-[#DC2626] text-[#DC2626] font-bold px-4 py-1.5 rounded-lg shadow-sm flex items-center gap-1 ${shouldShowGrayscale
                                       ? 'bg-gray-50 border-gray-300 text-gray-400 cursor-not-allowed opacity-50'
                                       : 'hover:bg-[#FFF5F5]'
                                       }`}
@@ -3314,7 +3314,7 @@ function RestaurantDetailsContent() {
                                         }
                                       }}
                                       disabled={shouldShowGrayscale}
-                                      className={`absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white border border-[#DC2626] text-[#DC2626] font-bold px-6 py-1.5 rounded-lg shadow-md flex items-center gap-1 transition-all ${shouldShowGrayscale
+                                      className={`w-full justify-center bg-white border border-[#DC2626] text-[#DC2626] font-bold px-6 py-1.5 rounded-lg shadow-sm flex items-center gap-1 transition-all ${shouldShowGrayscale
                                         ? 'bg-gray-50 border-gray-300 text-gray-400 cursor-not-allowed opacity-50'
                                         : 'hover:bg-[#FFF5F5] hover:scale-105 active:scale-95'
                                         }`}
@@ -3471,11 +3471,11 @@ function RestaurantDetailsContent() {
                                         </div>
 
                                         {/* Right Side - Image and Add Button */}
-                                        <div className="relative w-32 h-32 flex-shrink-0">
+                                        <div className="flex flex-col items-center gap-2 w-32 flex-shrink-0">
                                           <button
                                             type="button"
                                             onClick={(e) => handleItemClick(item, e)}
-                                            className="w-full h-full rounded-2xl overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                                            className="w-32 h-32 rounded-2xl overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
                                             aria-label={`View ${item.name} details`}
                                           >
                                             <OptimizedImage
@@ -3495,7 +3495,7 @@ function RestaurantDetailsContent() {
                                             <motion.div
                                               initial={{ opacity: 0, scale: 0.8 }}
                                               animate={{ opacity: 1, scale: 1 }}
-                                              className={`absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white border font-bold px-4 py-1.5 rounded-lg shadow-md flex items-center gap-1 ${shouldShowGrayscale
+                                              className={`w-full justify-center bg-white border font-bold px-4 py-1.5 rounded-lg shadow-sm flex items-center gap-1 ${shouldShowGrayscale
                                                 ? 'border-gray-300 text-gray-400 cursor-not-allowed opacity-50'
                                                 : 'border-[#DC2626] text-[#DC2626] hover:bg-[#DC262605]'
                                                 }`}
@@ -3556,7 +3556,7 @@ function RestaurantDetailsContent() {
                                                 }
                                               }}
                                               disabled={shouldShowGrayscale}
-                                              className={`absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white border border-[#DC2626] text-[#DC2626] font-bold px-6 py-1.5 rounded-lg shadow-md flex items-center gap-1 transition-all ${shouldShowGrayscale
+                                              className={`w-full justify-center bg-white border border-[#DC2626] text-[#DC2626] font-bold px-6 py-1.5 rounded-lg shadow-sm flex items-center gap-1 transition-all ${shouldShowGrayscale
                                                 ? 'bg-gray-50 border-gray-300 text-gray-400 cursor-not-allowed opacity-50'
                                                 : 'hover:bg-[#FFF5F5] hover:scale-105 active:scale-95'
                                                 }`}

@@ -278,7 +278,7 @@ export default function UserOrderDetails() {
     }
   }
 
-  const handleReorder = (currentOrder) => {
+  const handleReorder = async (currentOrder) => {
     const restaurantTarget =
       restaurantObj.slug ||
       restaurantObj._id ||
@@ -315,7 +315,14 @@ export default function UserOrderDetails() {
       return
     }
 
-    replaceCart(reorderItems)
+    const res = await replaceCart(reorderItems)
+    if (res?.ok === false) {
+      toast.error(res.error || "Item(s) removed from the restaurant menu and cannot be reordered.")
+      return
+    }
+    if (res?.unavailableNames?.length) {
+      toast.info(`Removed unavailable items: ${res.unavailableNames.join(", ")}`)
+    }
     toast.success("Items added to cart")
     navigate(`/food/user/restaurants/${restaurantTarget}`)
   }

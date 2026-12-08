@@ -83,6 +83,7 @@ export const buildMenuItemFromFood = (food, priced, sectionName, resolvedCategor
     rejectedAt: food.rejectedAt,
     preparationTime: food.preparationTime || '',
     isRecommended: food.isRecommended === true,
+    isTopItem: food.isTopItem === true,
     createdAt: food.createdAt,
     updatedAt: food.updatedAt,
   };

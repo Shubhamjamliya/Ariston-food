@@ -11,6 +11,7 @@ import { StatusBar } from "@/native/ui/SectionStatusBar"
 import { Spin } from "@/shared/components/Loader"
 import { userAPI } from "@food/api"
 import { DIAMOND_FONT } from "@food/components/user/diamond/DiamondBrand"
+import { useDiamondEnabled } from "@food/hooks/useCustomizationSettings"
 
 const body = { fontFamily: DIAMOND_FONT, fontSize: 15, lineHeight: 24, color: colors.gray[700] }
 
@@ -55,15 +56,20 @@ function TermsText({ text }) {
 
 function DiamondTermsContent() {
   const navigate = useNavigate()
+  const isDiamondEnabled = useDiamondEnabled()
   const insets = useSafeAreaInsets()
   const [terms, setTerms] = useState(null)
 
   useEffect(() => {
+    if (isDiamondEnabled === false) {
+      navigate("/food/user", { replace: true })
+      return
+    }
     userAPI
       .getDiamondTerms()
       .then((res) => setTerms(res?.data?.data?.terms || ""))
       .catch(() => setTerms(""))
-  }, [])
+  }, [isDiamondEnabled, navigate])
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.white }}>

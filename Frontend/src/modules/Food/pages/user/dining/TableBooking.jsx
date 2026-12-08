@@ -127,17 +127,15 @@ export default function TableBooking() {
     return Number.isNaN(initial.getTime()) ? new Date() : initial
   })
   const [selectedSlot, setSelectedSlot] = useState(location.state?.selectedTime || null)
-  const [selectedMealPeriod, setSelectedMealPeriod] = useState("lunch")
-  const [currentBookings, setCurrentBookings] = useState([])
-  const [currentTime, setCurrentTime] = useState(new Date())
+const formatDateIST = (d) => {
+  const ist = new Date(d.getTime() + 330 * 60 * 1000)
+  return `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, "0")}-${String(ist.getUTCDate()).padStart(2, "0")}`
+}
 
-  // Real-time update for slots filtering
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date())
-    }, 60000) // Update every minute
-    return () => clearInterval(timer)
-  }, [])
+  const [selectedMealPeriod, setSelectedMealPeriod] = useState("lunch")
+  const [availability, setAvailability] = useState(null)
+  const [loadingAvailability, setLoadingAvailability] = useState(false)
+  const [selectedTableId, setSelectedTableId] = useState(null)
 
   const fetchRestaurant = async () => {
     try {
@@ -146,21 +144,6 @@ export default function TableBooking() {
       if (response?.data?.success) {
         const apiRestaurant = response?.data?.data?.restaurant || response?.data?.data
         setRestaurant(apiRestaurant || null)
-
-        const restaurantId = apiRestaurant?._id || apiRestaurant?.id || slug
-        
-        // Fetch Bookings for Availability check
-        try {
-            const bookingsRes = await diningAPI.getRestaurantBookings(apiRestaurant)
-            if (bookingsRes.data.success) {
-                setCurrentBookings(Array.isArray(bookingsRes.data.data) ? bookingsRes.data.data : [])
-            }
-        } catch (err) {
-            console.error("Error fetching bookings:", err)
-        }
-
-        const timingsResponse = await restaurantAPI.getOutletTimingsByRestaurantId(restaurantId)
-        setOutletTimings(timingsResponse?.data?.data?.outletTimings || {})
       }
     } catch {
       setRestaurant(null)
@@ -171,89 +154,73 @@ export default function TableBooking() {
 
   useEffect(() => {
     if (location.state?.restaurant) {
-      const restaurantId = location.state.restaurant?._id || location.state.restaurant?.id || slug
-      restaurantAPI
-        .getOutletTimingsByRestaurantId(restaurantId)
-        .then((response) => setOutletTimings(response?.data?.data?.outletTimings || {}))
-        .catch(() => setOutletTimings({}))
-      
-      // Still fetch bookings even if restaurant is in state
-      diningAPI.getRestaurantBookings(location.state.restaurant)
-        .then(res => {
-            if (res.data.success) setCurrentBookings(Array.isArray(res.data.data) ? res.data.data : [])
-        })
-        .catch(() => {})
-
       setLoading(false)
       return
     }
-
     fetchRestaurant()
   }, [location.state?.restaurant, slug])
 
-  // Seats are counted per day + time slot (same rule as the server); "7:00 pm" equals "07:00 PM"
-  const seatsTakenFor = (slot) => {
-    const wanted = parseTimeToMinutes(slot)
-    if (wanted === null) return 0
-    return currentBookings
-      .filter((b) => ACTIVE_BOOKING_STATUSES.includes(String(b.status || "").toLowerCase()))
-      .filter((b) => new Date(b.date).toDateString() === selectedDate.toDateString())
-      .filter((b) => parseTimeToMinutes(b.timeSlot) === wanted)
-      .reduce((sum, b) => sum + (Number(b.guests) || 0), 0)
-  }
-
-  const maxCapacity = restaurant?.diningSettings?.maxGuests || 10
-  const seatsLeftFor = (slot) => Math.max(0, maxCapacity - seatsTakenFor(slot))
-  const remainingSeats = selectedSlot ? seatsLeftFor(selectedSlot) : maxCapacity
-
-  const dates = useMemo(() => buildDates(7), [])
-  const selectedDayTiming = useMemo(() => {
-    const fromOutletTimings = outletTimings?.[getDayName(selectedDate)] || null
-    if (fromOutletTimings && fromOutletTimings.isOpen !== false) {
-      return fromOutletTimings
+  // Fetch live server-calculated availability whenever restaurant, date, or party size changes
+  useEffect(() => {
+    const restRef = restaurant?._id || restaurant?.id || restaurant?.slug || slug
+    if (!restRef) return
+    let alive = true
+    ;(async () => {
+      try {
+        setLoadingAvailability(true)
+        const res = await diningAPI.getAvailability(restRef, {
+          date: formatDateIST(selectedDate),
+          guests: selectedGuests,
+        })
+        if (alive && res?.data?.success) {
+          setAvailability(res.data.data || null)
+        }
+      } catch (err) {
+        if (alive) {
+          setAvailability({ isOpen: false, reason: err?.response?.data?.message || "Could not load availability", slots: [] })
+        }
+      } finally {
+        if (alive) setLoadingAvailability(false)
+      }
+    })()
+    return () => {
+      alive = false
     }
-    return buildFallbackTiming(restaurant)
-  }, [outletTimings, selectedDate, restaurant])
-  const allSlots = useMemo(() => buildSlots(selectedDayTiming), [selectedDayTiming])
+  }, [restaurant, slug, selectedDate, selectedGuests])
 
-  const availableSlots = useMemo(() => {
-    const isToday = selectedDate.toDateString() === currentTime.toDateString()
-    if (!isToday) return allSlots
+  const advanceDays = availability?.schedule?.advanceDays || 14
+  const dates = useMemo(() => buildDates(advanceDays), [advanceDays])
 
-    const currentMinutes = currentTime.getHours() * 60 + currentTime.getMinutes()
-    const buffer = 15 // Allow booking at least 15 minutes ahead
+  const allSlotObjects = useMemo(
+    () => (Array.isArray(availability?.slots) ? availability.slots : []),
+    [availability]
+  )
 
-    return allSlots.filter((slot) => {
-      const slotMinutes = parseTimeToMinutes(slot)
-      return slotMinutes > currentMinutes + buffer
-    })
-  }, [allSlots, selectedDate, currentTime])
+  const availableSlotObjects = useMemo(
+    () => allSlotObjects.filter((s) => !s.cutoffPassed),
+    [allSlotObjects]
+  )
 
   const filteredSlots = useMemo(
-    () => availableSlots.filter((slot) => getMealPeriod(slot) === selectedMealPeriod),
-    [availableSlots, selectedMealPeriod]
+    () => availableSlotObjects.filter((s) => getMealPeriod(s.timeLabel) === selectedMealPeriod),
+    [availableSlotObjects, selectedMealPeriod]
   )
 
   useEffect(() => {
-    if (!selectedSlot && filteredSlots.length > 0) {
-      setSelectedSlot(filteredSlots[0])
-      return
-    }
-
-    if (selectedSlot && filteredSlots.length > 0 && !filteredSlots.includes(selectedSlot)) {
-      setSelectedSlot(filteredSlots[0])
-      return
-    }
-
     if (filteredSlots.length === 0) {
       setSelectedSlot(null)
+      return
+    }
+    if (!selectedSlot || !filteredSlots.some((s) => s.timeLabel === selectedSlot?.timeLabel)) {
+      const openOnes = filteredSlots.filter((s) => s.available)
+      setSelectedSlot(openOnes[0] || filteredSlots[0])
     }
   }, [filteredSlots, selectedSlot])
 
   useEffect(() => {
-    if (availableSlots.length === 0) return
-    const hasLunch = availableSlots.some((slot) => getMealPeriod(slot) === "lunch")
-    const hasDinner = availableSlots.some((slot) => getMealPeriod(slot) === "dinner")
+    if (availableSlotObjects.length === 0) return
+    const hasLunch = availableSlotObjects.some((s) => getMealPeriod(s.timeLabel) === "lunch" && s.available)
+    const hasDinner = availableSlotObjects.some((s) => getMealPeriod(s.timeLabel) === "dinner" && s.available)
 
     if (selectedMealPeriod === "lunch" && !hasLunch && hasDinner) {
       setSelectedMealPeriod("dinner")
@@ -261,14 +228,14 @@ export default function TableBooking() {
     if (selectedMealPeriod === "dinner" && !hasDinner && hasLunch) {
       setSelectedMealPeriod("lunch")
     }
-  }, [availableSlots, selectedMealPeriod])
+  }, [availableSlotObjects, selectedMealPeriod])
 
   if (loading) return <Loader />
   if (!restaurant) return <div className="p-6 text-center">Restaurant not found</div>
 
   const isDiningEnabled = restaurant?.diningSettings?.isEnabled !== false
   const canProceed = Boolean(
-    isDiningEnabled && restaurant && selectedSlot && selectedDate && selectedGuests && selectedGuests <= remainingSeats
+    isDiningEnabled && restaurant && selectedSlot?.available && selectedDate && selectedGuests
   )
 
   const handleProceed = () => {
@@ -277,9 +244,14 @@ export default function TableBooking() {
       return
     }
     if (!canProceed) {
-      toast.error("Please select date, time, and guests to continue.")
+      toast.error("Please select an available time slot to continue.")
       return
     }
+
+    const slotTables = Array.isArray(selectedSlot?.tables) ? selectedSlot.tables : []
+    const chosenTable = selectedTableId
+      ? slotTables.find((t) => String(t._id) === String(selectedTableId) && t.available)
+      : null
 
     const bookingDraft = {
       restaurant: {
@@ -294,16 +266,34 @@ export default function TableBooking() {
         diningSettings: restaurant?.diningSettings || restaurant?.restaurant?.diningSettings || null,
       },
       guests: selectedGuests,
-      date: selectedDate,
-      timeSlot: selectedSlot,
-      discount: selectedSlot,
+      date: formatDateIST(selectedDate),
+      timeSlot: selectedSlot.timeLabel,
+      startAt: selectedSlot.startAt,
+      endAt: selectedSlot.endAt,
+      tableId: chosenTable ? chosenTable._id : undefined,
+      tableName: chosenTable ? chosenTable.name : undefined,
+      bookingFee: chosenTable
+        ? Number(chosenTable.bookingFee || 0)
+        : Number(slotTables.find((t) => t.available)?.bookingFee || 0),
+      policy: availability?.policy || { gstRate: 5, refundWindowMin: 120, noShowGraceMin: 15 },
+      discount: selectedSlot.timeLabel,
     }
 
     try {
       sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify(bookingDraft))
     } catch {}
 
-    navigate("/food/user/dining/book-confirmation", { state: bookingDraft })
+    const params = new URLSearchParams({
+      restaurantId: String(bookingDraft.restaurant._id || bookingDraft.restaurant.id || slug || ""),
+      date: String(bookingDraft.date || ""),
+      timeSlot: String(bookingDraft.timeSlot || ""),
+      guests: String(bookingDraft.guests || 2),
+    })
+    if (bookingDraft.tableId) params.set("tableId", String(bookingDraft.tableId))
+    if (bookingDraft.tableName) params.set("tableName", String(bookingDraft.tableName))
+    if (bookingDraft.bookingFee > 0) params.set("bookingFee", String(bookingDraft.bookingFee))
+
+    navigate(`/food/user/dining/book-confirmation?${params.toString()}`, { state: bookingDraft })
   }
 
   return (
@@ -337,16 +327,20 @@ export default function TableBooking() {
         <section className="rounded-[22px] bg-white dark:bg-[#1a1a1a] p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:shadow-none dark:border dark:border-white/5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <span className="text-sm font-medium text-[#2f3545] dark:text-gray-200">Select number of guests</span>
-            <span className="text-xs font-bold text-[#DC2626] dark:text-red-400 bg-[#fdfafc] dark:bg-[#2a1a1a] px-2 py-1 rounded-lg">
-                {remainingSeats} left
+            <span className="text-xs font-bold text-[var(--user-accent,#DC2626)] bg-[var(--user-soft-bg,#fdfafc)] dark:bg-[#2a1a1a] px-2 py-1 rounded-lg">
+              {selectedSlot
+                ? `${selectedSlot.availableTablesCount} table${selectedSlot.availableTablesCount === 1 ? "" : "s"} left`
+                : availability?.maxTableCapacity
+                  ? `Up to ${availability.maxTableCapacity} / table`
+                  : "Live"}
             </span>
           </div>
 
           <div className="grid grid-cols-5 gap-2">
-            {Array.from({ length: maxCapacity }, (_, index) => {
+            {Array.from({ length: Math.min(15, Math.max(8, (availability?.maxTableCapacity || 8) + 2)) }, (_, index) => {
               const count = index + 1
               const isBooked = false
-              const isTooLarge = count > remainingSeats
+              const isTooLarge = false
 
               return (
                 <button
@@ -355,7 +349,7 @@ export default function TableBooking() {
                   onClick={() => setSelectedGuests(count)}
                   className={`flex h-11 items-center justify-center rounded-xl border text-sm font-bold transition-all ${
                     selectedGuests === count
-                      ? "border-[#ef8f98] bg-[#fffaf9] dark:bg-[#2a1519] text-[#d64f63] shadow-sm"
+                      ? "border-[var(--user-accent,#ef8f98)] bg-[var(--user-soft-bg,#fffaf9)] dark:bg-[#2a1519] text-[var(--user-accent,#d64f63)] shadow-sm"
                       : isBooked
                         ? "border-red-900/20 bg-red-900/10 text-red-700/30 dark:text-red-800 cursor-not-allowed"
                         : isTooLarge
@@ -382,7 +376,7 @@ export default function TableBooking() {
                   onClick={() => setSelectedDate(date)}
                   className={`rounded-[18px] border px-3 py-4 text-center transition-colors ${
                     active
-                      ? "border-[#ef8f98] bg-[#fffaf9] dark:bg-[#2a1519]"
+                      ? "border-[var(--user-accent,#ef8f98)] bg-[var(--user-soft-bg,#fffaf9)] dark:bg-[#2a1519]"
                       : "border-[#ececf2] dark:border-white/10 bg-white dark:bg-[#242424]"
                   }`}
                 >
@@ -413,7 +407,7 @@ export default function TableBooking() {
                   onClick={() => setSelectedMealPeriod(period.id)}
                   className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
                     active
-                      ? "border-[#ef8f98] bg-white dark:bg-[#2a1519] text-[#d64f63]"
+                      ? "border-[var(--user-accent,#ef8f98)] bg-white dark:bg-[#2a1519] text-[var(--user-accent,#d64f63)]"
                       : "border-[#ececf2] dark:border-white/10 bg-[#fafafc] dark:bg-[#242424] text-[#666f82] dark:text-gray-400"
                   }`}
                 >
@@ -424,31 +418,52 @@ export default function TableBooking() {
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-3">
-            {filteredSlots.length === 0 ? (
+            {loadingAvailability ? (
+              <div className="col-span-3 rounded-[18px] border border-dashed border-[#e5e7ef] dark:border-white/10 px-4 py-8 text-center text-sm text-[#7c8394]">
+                Checking live table availability...
+              </div>
+            ) : availability?.largeParty ? (
+              <div className="col-span-3 rounded-[18px] border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-4 py-6 text-center text-sm text-amber-800 dark:text-amber-300">
+                {availability.reason}
+              </div>
+            ) : !availability?.isOpen ? (
+              <div className="col-span-3 rounded-[18px] border border-dashed border-[#e5e7ef] dark:border-white/10 px-4 py-8 text-center text-sm text-[#7c8394] dark:text-gray-400">
+                {availability?.reason || "Restaurant is closed on this date."}
+              </div>
+            ) : availability?.allSoldOut ? (
+              <div className="col-span-3 rounded-[18px] border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-800 px-4 py-6 text-center text-sm text-rose-700 dark:text-rose-300">
+                All tables for {selectedGuests} guests are sold out on this date. Try another date or party size.
+              </div>
+            ) : filteredSlots.length === 0 ? (
               <div className="col-span-3 rounded-[18px] border border-dashed border-[#e5e7ef] dark:border-white/10 px-4 py-8 text-center text-sm text-[#7c8394] dark:text-gray-500">
                 No {selectedMealPeriod} slots available for the selected date.
               </div>
             ) : (
               filteredSlots.map((slot) => {
-                const active = selectedSlot === slot
-                const left = seatsLeftFor(slot)
-                const full = left <= 0
+                const active = selectedSlot?.timeLabel === slot.timeLabel
+                const full = !slot.available
                 return (
                   <button
-                    key={slot}
-                    disabled={full}
+                    key={slot.startAt || slot.timeLabel}
                     onClick={() => setSelectedSlot(slot)}
                     className={`rounded-[16px] border px-3 py-4 text-center transition-colors ${
                       full
-                        ? "border-[#ececf2] dark:border-white/10 bg-[#f3f4f6] dark:bg-[#1f1f1f] opacity-60 cursor-not-allowed"
+                        ? active
+                          ? "border-rose-400 bg-rose-50/70 dark:bg-rose-950/30"
+                          : "border-[#ececf2] dark:border-white/10 bg-[#f3f4f6] dark:bg-[#1f1f1f] opacity-75"
                         : active
-                          ? "border-[#ef8f98] bg-[#fffaf9] dark:bg-[#2a1519]"
+                          ? "border-[var(--user-accent,#ef8f98)] bg-[var(--user-soft-bg,#fffaf9)] dark:bg-[#2a1519]"
                           : "border-[#ececf2] dark:border-white/10 bg-white dark:bg-[#242424]"
                     }`}
                   >
-                    <span className="block text-sm font-medium text-[#334155] dark:text-gray-200">{slot}</span>
+                    <span className="block text-sm font-medium text-[#334155] dark:text-gray-200">
+                      {slot.timeLabel}
+                    </span>
+                    {slot.isPastMidnight && (
+                      <span className="block text-[10px] text-amber-600 font-semibold">Next day</span>
+                    )}
                     <span className={`mt-1 block text-xs font-medium ${full ? "text-[#DC2626]" : "text-[#2d5ea8] dark:text-blue-400"}`}>
-                      {full ? "Full" : `${left} seat${left === 1 ? "" : "s"} left`}
+                      {full ? "Sold out" : `${slot.availableTablesCount} table${slot.availableTablesCount === 1 ? "" : "s"} left`}
                     </span>
                   </button>
                 )
@@ -457,11 +472,84 @@ export default function TableBooking() {
           </div>
         </section>
 
-        <section className="rounded-[18px] bg-white dark:bg-[#1a1a1a] px-4 py-5 text-center shadow-[0_8px_24px_rgba(15,23,42,0.05)] dark:shadow-none dark:border dark:border-white/5">
-          <p className="text-sm text-[#6f7687] dark:text-gray-500">
-            Select your preferred time slot to view available booking options
-          </p>
-        </section>
+        {selectedSlot && Array.isArray(selectedSlot.tables) && selectedSlot.tables.length > 0 ? (
+          <section className="rounded-[22px] bg-white dark:bg-[#1a1a1a] p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:shadow-none dark:border dark:border-white/5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-[#2f3545] dark:text-gray-200">
+                  Choose your table · {selectedSlot.timeLabel}
+                </h3>
+                <p className="text-xs text-[#7b8191] dark:text-gray-400">
+                  See live availability or let us auto-assign the best fitting table
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTableId(null)}
+                className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                  !selectedTableId
+                    ? "border-[var(--user-accent,#ef8f98)] bg-[var(--user-soft-bg,#fffaf9)] dark:bg-[#2a1519] text-[var(--user-accent,#d64f63)]"
+                    : "border-[#ececf2] dark:border-white/10 text-[#666f82] dark:text-gray-400"
+                }`}
+              >
+                Auto-assign
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {selectedSlot.tables.map((tbl) => {
+                const isSelected = String(selectedTableId) === String(tbl._id) && tbl.available
+                const statusText = tbl.reserved
+                  ? "Reserved"
+                  : !tbl.fitsParty
+                    ? `Fits ${tbl.minSeats}-${tbl.maxSeats}`
+                    : "Available"
+                return (
+                  <button
+                    key={tbl._id}
+                    type="button"
+                    disabled={!tbl.available}
+                    onClick={() => setSelectedTableId(isSelected ? null : tbl._id)}
+                    className={`rounded-[16px] border p-3 text-left transition-colors ${
+                      !tbl.available
+                        ? "border-[#ececf2] dark:border-white/10 bg-[#f3f4f6] dark:bg-[#1f1f1f] opacity-65 cursor-not-allowed"
+                        : isSelected
+                          ? "border-[var(--user-accent,#ef8f98)] bg-[var(--user-soft-bg,#fffaf9)] dark:bg-[#2a1519] ring-1 ring-[var(--user-accent,#ef8f98)]"
+                          : "border-[#ececf2] dark:border-white/10 bg-white dark:bg-[#242424] hover:border-[#ef8f98]/60"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-sm font-bold text-[#25314a] dark:text-white truncate">{tbl.name}</span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          tbl.reserved
+                            ? "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400"
+                            : !tbl.fitsParty
+                              ? "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-gray-400"
+                              : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
+                        }`}
+                      >
+                        {statusText}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[#7b8191] dark:text-gray-400">
+                      {tbl.minSeats}-{tbl.maxSeats} seats · {tbl.area || "Main Hall"} ·{" "}
+                      <span className="font-semibold text-[#25314a] dark:text-gray-200">
+                        {Number(tbl.bookingFee || 0) > 0 ? `₹${tbl.bookingFee} advance` : "Free"}
+                      </span>
+                    </p>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ) : (
+          <section className="rounded-[18px] bg-white dark:bg-[#1a1a1a] px-4 py-5 text-center shadow-[0_8px_24px_rgba(15,23,42,0.05)] dark:shadow-none dark:border dark:border-white/5">
+            <p className="text-sm text-[#6f7687] dark:text-gray-500">
+              Select your preferred time slot to view available tables
+            </p>
+          </section>
+        )}
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-[70] border-t border-[#e6e7ef] dark:border-white/10 bg-[#f5f6fb] dark:bg-[#0d0d0d] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -469,9 +557,17 @@ export default function TableBooking() {
           <button
             disabled={!canProceed}
             onClick={handleProceed}
+            style={
+              canProceed
+                ? {
+                    backgroundImage:
+                      "linear-gradient(to bottom right, var(--user-accent, #DC2626), var(--user-primary-dark, #7f1010))",
+                  }
+                : undefined
+            }
             className={`h-14 w-full rounded-2xl text-lg font-bold transition-all active:scale-[0.98] ${
               canProceed
-                ? "bg-gradient-to-br from-[#DC2626] to-[#7f1010] text-white"
+                ? "text-white"
                 : "bg-[#a4abba] dark:bg-[#2a2a2a] text-white/95 dark:text-white/40 cursor-not-allowed"
             }`}
           >

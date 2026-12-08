@@ -48,6 +48,12 @@ export const config = {
     smsSenderId: process.env.SMS_INDIA_HUB_SENDER_ID,
     smsDltTemplateId: process.env.SMS_INDIA_HUB_DLT_TEMPLATE_ID,
 
+    // NinzaSMS
+    ninzaSmsEnabled: process.env.NINZA_SMS_ENABLED === 'true',
+    ninzaSmsApiKey: process.env.NINZA_SMS_API_KEY,
+    ninzaSmsSenderId: process.env.NINZA_SMS_SENDER_ID,
+    ninzaSmsRout: process.env.NINZA_SMS_ROUT || 'sms',
+
     // Service Toggles
     smsHubEnabled: process.env.SMS_HUB_ENABLED === 'true',
     msg91Enabled: process.env.MSG91_ENABLED === 'true',
