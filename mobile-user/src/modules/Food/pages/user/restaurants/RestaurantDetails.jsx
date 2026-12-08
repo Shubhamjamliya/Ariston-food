@@ -59,6 +59,7 @@ import {
   Info,
   Phone,
   Store,
+  User,
 } from "lucide-react-native"
 import { Button } from "@food/components/ui/button"
 import { Checkbox } from "@food/components/ui/checkbox"
@@ -72,6 +73,16 @@ import { getRestaurantAvailabilityStatus } from "@food/utils/restaurantAvailabil
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
 import { isMongoObjectId, toRestaurantUrlSlug } from "@food/utils/mainTabRoutes"
 import { usePlatformMode } from "@food/hooks/usePlatformMode"
+import { useDiamondEnabled } from "@food/hooks/useCustomizationSettings"
+import QuickDeliveryTabsSection from "@food/components/user/home/QuickDeliveryTabsSection"
+import {
+  DIAMOND_BG,
+  DIAMOND_BUTTON,
+  DIAMOND_FONT,
+  DiamondGem,
+  DiamondPattern,
+  diamondTextStyle,
+} from "@food/components/user/diamond/DiamondBrand"
 import {
   buildCartLineId,
   getDefaultFoodVariant,
@@ -304,6 +315,7 @@ function DraggableMenuButton({ windowSize, buttonWidth, buttonHeight, bottom, on
 function RestaurantDetailsContent() {
   const { slug: routeSlug } = useParams()
   const { isSingleVendor, defaultRestaurantId } = usePlatformMode()
+  const isDiamondEnabled = useDiamondEnabled()
   const slug = routeSlug || (isSingleVendor ? defaultRestaurantId : '')
   const isHomeView = isSingleVendor && !routeSlug
   const navigate = useNavigate()
@@ -2918,6 +2930,54 @@ function RestaurantDetailsContent() {
           </View>
         )}
 
+        {/* Ariston Cafe Diamond Membership Strip */}
+        {isDiamondEnabled && (
+          <Pressable
+            onPress={() => navigate("/food/user/diamond")}
+            style={({ pressed }) => [
+              {
+                marginHorizontal: sp(4),
+                marginBottom: sp(3),
+                borderRadius: 16,
+                padding: sp(3.5),
+                backgroundColor: DIAMOND_BG,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                overflow: "hidden",
+              },
+              pressed && { opacity: 0.92 },
+            ]}
+          >
+            <DiamondPattern corner />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: sp(3), flex: 1, minWidth: 0 }}>
+              <View style={{ height: 40, width: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.1)" }}>
+                <DiamondGem size={22} id="rd-gem" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[diamondTextStyle, { fontFamily: DIAMOND_FONT, fontSize: 13, fontWeight: "900", letterSpacing: 0.6 }]}>
+                  ARISTON DIAMOND
+                </Text>
+                <Text style={{ fontSize: 12, color: colors.gray[300], marginTop: 2 }} numberOfLines={1}>
+                  Unlimited free delivery & exclusive dining privileges
+                </Text>
+              </View>
+            </View>
+            <View style={{ paddingLeft: sp(2) }}>
+              <LinearGradient
+                colors={DIAMOND_BUTTON}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={{ paddingHorizontal: sp(3.5), paddingVertical: sp(1.5), borderRadius: 9999 }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: "900", color: "#0B0E13" }}>Join Now</Text>
+              </LinearGradient>
+            </View>
+          </Pressable>
+        )}
+
+        <QuickDeliveryTabsSection restaurant={restaurant} />
+
         {/* Offers strip — only shown when restaurant has dishes */}
         {renderOffersStrip()}
 
@@ -2926,7 +2986,7 @@ function RestaurantDetailsContent() {
           <View style={[s.chipsScroller, { paddingVertical: sp(3) }]}>
             {/* Each row scrolls on its own: swiping categories must not move the filter chips. */}
             <View style={{ gap: sp(2) }}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: sp(4) }}>
+              <ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: sp(4) }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: sp(2) }}>
                 <Button variant="outline" size="sm" style={s.filterChip} onPress={() => setShowFilterSheet(true)}>
                   <SlidersHorizontal size={16} color={chipText} />
@@ -3002,7 +3062,7 @@ function RestaurantDetailsContent() {
               </ScrollView>
 
               {menuCategories.length > 0 && (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: sp(4) }}>
+                <ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: sp(4) }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: sp(2) }}>
                   <Pressable
                     onPress={() => setSelectedMenuCategory("all")}
@@ -4011,6 +4071,36 @@ function RestaurantDetailsContent() {
               <Info size={20} color={t.dark ? colors.gray[300] : colors.gray[700]} />
               <Text style={s.optionText}>See more about this restaurant</Text>
             </Pressable>
+
+            {/* Menu Categories */}
+            {filteredSections.length > 0 && (
+              <Pressable
+                style={({ pressed }) => [s.optionRow, pressed && { backgroundColor: t.dark ? colors.gray[800] : colors.gray[50] }]}
+                onPress={() => {
+                  setShowMenuOptionsSheet(false)
+                  setShowMenuSheet(true)
+                }}
+              >
+                <Utensils size={20} color={t.dark ? colors.gray[300] : colors.gray[700]} />
+                <Text style={s.optionText}>Menu Categories</Text>
+              </Pressable>
+            )}
+
+            {/* My Profile */}
+            <Pressable
+              style={({ pressed }) => [s.optionRow, pressed && { backgroundColor: t.dark ? colors.gray[800] : colors.gray[50] }]}
+              onPress={() => {
+                setShowMenuOptionsSheet(false)
+                if (!isModuleAuthenticated("user")) {
+                  window.dispatchEvent(new CustomEvent("show-login-required"))
+                } else {
+                  navigate("/food/user/profile", { state: { from: "/food/user" } })
+                }
+              }}
+            >
+              <User size={20} color={t.dark ? colors.gray[300] : colors.gray[700]} />
+              <Text style={s.optionText}>My Profile</Text>
+            </Pressable>
           </View>
 
           {/* Disclaimer Text */}
@@ -4369,10 +4459,10 @@ const useStyles = makeStyles((t) => {
     dishDesc: { ...fontSize.sm, color: text500, marginTop: sp(1) },
     iconSquare: { padding: 6, borderWidth: 1, borderRadius: radius.lg, borderColor: dark ? colors.gray[700] : colors.gray[300] },
     iconSquareActive: { borderColor: colors.red[500], backgroundColor: dark ? alpha(colors.red[900], 0.2) : colors.red[50] },
-    dishMedia: { position: "relative", width: 128, height: 128, flexShrink: 0 },
-    dishImageBtn: { width: "100%", height: "100%", borderRadius: radius["2xl"], overflow: "hidden" },
+    dishMedia: { width: 128, flexShrink: 0, alignItems: "center" },
+    dishImageBtn: { width: 128, height: 128, borderRadius: radius["2xl"], overflow: "hidden" },
     dishImage: { width: "100%", height: "100%", borderRadius: radius["2xl"] },
-    addBtnAnchor: { position: "absolute", left: 0, right: 0, bottom: -8, alignItems: "center" },
+    addBtnAnchor: { marginTop: 8, width: "100%", alignItems: "center" },
     addBtn: {
       backgroundColor: colors.white,
       borderWidth: 1,

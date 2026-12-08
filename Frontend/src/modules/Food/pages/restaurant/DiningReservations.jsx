@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom"
 import useRestaurantBackNavigation from "@food/hooks/useRestaurantBackNavigation"
 import { Calendar, Clock, Users, Search, MessageSquare, CheckCircle2, Clock4, UploadCloud, ImagePlus, ChevronDown, ChevronUp, Sparkles, MapPin, Phone, Info, X, ArrowLeft } from "lucide-react"
 import { diningAPI, restaurantAPI } from "@food/api"
+import DiningReservationsBoard from "@food/components/dining/DiningReservationsBoard"
 import Loader from "@food/components/Loader"
 import { Badge } from "@food/components/ui/badge"
 import { toast } from "sonner"
@@ -735,6 +736,12 @@ export default function DiningReservations() {
                 )}
 
                 {activeSection === "reservations" && (
+                    <div className="mb-6">
+                        <DiningReservationsBoard mode="restaurant" />
+                    </div>
+                )}
+
+                {activeSection === "reservations" && (
                     <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-400">Restaurant details</p>
                         <h2 className="mt-1 text-lg font-black text-slate-900">What guests see on your dining page</h2>
@@ -809,6 +816,12 @@ export default function DiningReservations() {
                         >
                             {savingProfileDetails ? "Saving..." : "Save details"}
                         </button>
+                    </div>
+                )}
+
+                {activeSection === "reservations" && (
+                    <div className="mb-6">
+                        <DiningReservationsBoard mode="restaurant" />
                     </div>
                 )}
 

@@ -10,12 +10,14 @@ import { Link, useLocation } from '@/lib/router';
 import { AppImage, Text } from '@/native/ui';
 import { alpha } from '@/theme';
 import { useProfile } from '@food/context/ProfileContext';
+import { usePlatformMode } from '@food/hooks/usePlatformMode';
 
 import outOfZoneBg from '@food/assets/illustrations/out-of-zone-bg.jpg';
 
 const shadowText = (radius = 3) => ({ textShadowColor: 'rgba(0,0,0,0.25)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: radius });
 
 const OutOfZoneScreen = ({ location, handleLocationClick }) => {
+  const { isSingleVendor } = usePlatformMode();
   const { userProfile } = useProfile();
   const BRAND_NAME = 'Ariston Cafe'; // Change this for different projects
   const insets = useSafeAreaInsets();
@@ -27,6 +29,28 @@ const OutOfZoneScreen = ({ location, handleLocationClick }) => {
     const name = userProfile.firstName || userProfile.name || "";
     return name[0]?.toUpperCase() || "U";
   }, [userProfile]);
+
+  const handleSetStoreLocation = () => {
+    const storeLocation = {
+      latitude: 22.71756,
+      longitude: 75.871741,
+      city: 'Indore',
+      state: 'Madhya Pradesh',
+      country: 'India',
+      area: 'South Tukoganj',
+      address: 'No 169, UGF, Corporate House, RNT Marg, Flim Colony, South Tukoganj, Indore, Madhya Pradesh 452001',
+      formattedAddress: 'No 169, UGF, Corporate House, RNT Marg, Flim Colony, South Tukoganj, Indore, Madhya Pradesh 452001',
+    };
+    try {
+      localStorage.setItem('userLocation', JSON.stringify(storeLocation));
+      localStorage.setItem('userZoneStatus', 'IN_SERVICE');
+      localStorage.removeItem('userZoneId');
+      localStorage.removeItem('userZone');
+      if (typeof window !== 'undefined' && window.dispatchEvent && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('locationUpdated', { detail: storeLocation }));
+      }
+    } catch {}
+  };
 
   const areaTitle = (() => {
     const area = location?.area || location?.subLocality || location?.mainTitle || location?.neighborhood;
@@ -91,10 +115,33 @@ const OutOfZoneScreen = ({ location, handleLocationClick }) => {
       </View>
 
       {/* Text Context - centred on 48vh */}
-      <View pointerEvents="none" style={[styles.textBlock, { top: 0, height: vh * 0.96 }]}>
-        <View style={{ alignItems: 'center' }}>
+      <View style={[styles.textBlock, { top: 0, height: vh * 0.96 }]}>
+        <View style={{ alignItems: 'center', width: '100%' }}>
           <Text style={[styles.heading, shadowText(4)]}>{"We'll be there soon –\nhang tight!"}</Text>
-          <Text style={[styles.sub, shadowText(2)]}>{"Looks like online ordering isn't available\nat your location yet."}</Text>
+          <Text style={[styles.sub, shadowText(2)]}>{"Looks like online delivery isn't available\nat your location yet."}</Text>
+
+          <View style={styles.actions}>
+            <Pressable
+              onPress={handleLocationClick}
+              style={({ pressed }) => [styles.primaryBtn, pressed && { transform: [{ scale: 0.97 }] }]}
+            >
+              <MapPin size={16} color="#ffffff" />
+              <Text style={styles.primaryBtnText}>Change Delivery Location</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={handleSetStoreLocation}
+              style={({ pressed }) => [styles.secondaryBtn, pressed && { transform: [{ scale: 0.97 }] }]}
+            >
+              <Text style={styles.secondaryBtnText}>Explore Menu in Indore</Text>
+            </Pressable>
+
+            {!isSingleVendor && (
+              <Link to="/food/user/takeaway" style={styles.takeawayLink}>
+                <Text style={styles.takeawayLinkText}>Order Takeaway / Pickup Instead</Text>
+              </Link>
+            )}
+          </View>
         </View>
       </View>
 
@@ -131,6 +178,13 @@ const styles = StyleSheet.create({
   textBlock: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, zIndex: 10 },
   heading: { fontSize: 28, lineHeight: 33.6, fontWeight: '700', color: '#ffffff', marginBottom: 16, letterSpacing: -0.7, textAlign: 'center' },
   sub: { fontSize: 16, lineHeight: 24, fontWeight: '500', color: alpha('#ffffff', 0.9), maxWidth: 320, textAlign: 'center' },
+  actions: { marginTop: 24, width: '100%', maxWidth: 320, alignItems: 'center', gap: 10 },
+  primaryBtn: { width: '100%', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12, backgroundColor: '#DC2626', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  primaryBtnText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
+  secondaryBtn: { width: '100%', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: alpha('#ffffff', 0.2), borderWidth: 1, borderColor: alpha('#ffffff', 0.3), alignItems: 'center', justifyContent: 'center' },
+  secondaryBtnText: { color: '#ffffff', fontSize: 12, fontWeight: '600' },
+  takeawayLink: { width: '100%', paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center' },
+  takeawayLinkText: { color: alpha('#ffffff', 0.85), fontSize: 12, fontWeight: '500', textDecorationLine: 'underline' },
   brand: { position: 'absolute', left: 0, width: '100%', paddingLeft: 32, zIndex: 10 },
   brandText: { fontSize: 34, lineHeight: 34, fontWeight: '900', color: alpha('#ffffff', 0.3), fontStyle: 'italic', letterSpacing: -1.5 },
 });

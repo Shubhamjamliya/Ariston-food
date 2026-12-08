@@ -64,7 +64,7 @@ const CookingAnimation = memo(() => {
   const t = useTheme();
   const wobble = useLoop(600, 0, Easing.inOut(Easing.ease));
   const flame = useLoop(600, 0, Easing.inOut(Easing.ease));
-  const accentColor = t.dark ? colors.red[400] : colors.red[600];
+  const accentColor = t.user?.accent || (t.dark ? colors.red[400] : colors.red[600]);
   const steamColor = t.dark ? alpha(colors.orange[300], 0.45) : alpha(colors.orange[400], 0.5);
   return (
     <View
@@ -721,7 +721,7 @@ const TrackingCardContent = memo(
       [activeOrder, orderStatus, orderType, isPreparingExpired, timeRemaining, t],
     );
 
-    const accentColor = t.dark ? colors.red[400] : colors.red[600];
+    const accentColor = t.user?.accent || (t.dark ? colors.red[400] : colors.red[600]);
     const cardBorder = t.dark ? t.border : alpha(colors.orange[200], 0.7);
     const sheenColors = t.dark
       ? [alpha(colors.orange[950], 0.28), alpha(t.card, 0.92), t.card]

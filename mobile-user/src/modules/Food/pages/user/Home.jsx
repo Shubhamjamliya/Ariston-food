@@ -91,6 +91,7 @@ import { foodImages } from "@food/constants/images";
 
 import { useLocation, resolveServiceCity } from "@food/hooks/useLocation";
 import { useZone } from "@food/hooks/useZone";
+import { usePlatformMode } from "@food/hooks/usePlatformMode";
 import { brandLogo } from "@food/constants/brand"
 import { publicGetOnce, restaurantAPI, adminAPI } from "@food/api";
 import { API_BASE_URL } from "@food/api/config";
@@ -117,6 +118,8 @@ import {
 } from "@food/utils/foodPageCache";
 import HomeHeader from "@food/components/user/home/HomeHeader";
 import QuickSection from "@food/components/user/home/QuickSection";
+import QuickDeliveryTabsSection from "@food/components/user/home/QuickDeliveryTabsSection";
+import TopFoodItemsRow from "@food/components/user/home/TopFoodItemsRow";
 
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -125,9 +128,6 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
 
 const BRAND_RED = "#DC2626";
 const HOME_BANNER_RED = "#D91F3A"; // .home-red-banner-bg
-// Default home banner (Prince, 18 Nov): shown when the admin has no fest banner. 1080 x 1068 like the red top
-// section, plain #D91F3A behind the location / search rows, dishes + quote below them (docs/banners).
-const HOME_DEFAULT_BANNER = require("@food/assets/banners/home_default_banner.jpg");
 const PROFILE_AVATAR = "/images/profile-avatar.webp";
 // shadcn CSS variables used by the web Button / Input defaults (global.css)
 const brandInputColor = "#f2f0ea";
@@ -696,7 +696,7 @@ function usePop(open, from = 0.8) {
 // The hero banner slider with its own state: an auto-slide (every 3.5 s) used to re-render the whole Home page 1-3 times
 // per slide, which kept the JS thread busy and made taps feel slow. It slides only while its tab is open.
 const HERO_BANNER_AUTO_SLIDE_MS = 3500;
-function HeroBannerAuto({ heroBannerImages, heroBannersData, zoneId, navigate, s, active }) {
+function HeroBannerAuto({ heroBannerImages, heroBannersData, zoneId, navigate, s, active, isSingleVendor, singleVendorId }) {
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const [isTransitionEnabled, setIsTransitionEnabled] = useState(true);
   const isSwiping = useRef(false);
@@ -832,6 +832,10 @@ function HeroBannerAuto({ heroBannerImages, heroBannersData, zoneId, navigate, s
           onSwipeStart={handleSwipeStart}
           onSwipeEnd={handleSwipeEnd}
           onPress={() => {
+            if (isSingleVendor && singleVendorId) {
+              navigate(toFoodUserPath(`/user/restaurants/${singleVendorId}`));
+              return;
+            }
             const actualIndex = currentBannerIndex === heroBannerImages.length ? 0 : currentBannerIndex;
             const bannerData = heroBannersData[actualIndex];
             const allLinked = bannerData?.linkedRestaurants || [];
@@ -876,6 +880,9 @@ export default function Home({ homeMode = null, isTabActive = true }) {
   const s = useStyles();
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { isSingleVendor, defaultRestaurantId } = usePlatformMode();
+  const singleVendorId = defaultRestaurantId || "650000000000000000a15701";
+  const [singleVendorRestaurant, setSingleVendorRestaurant] = useState(null);
   const navigate = useNavigate();
   const routerLocation = useRouterLocation();
   const hasRestoredBrowseScrollRef = useRef(false);
@@ -1672,13 +1679,69 @@ export default function Home({ homeMode = null, isTabActive = true }) {
   // Single zone hook — duplicate useZone(location) caused double detect + loading flicker.
   const effectiveZoneId = zoneId;
 
+  useEffect(() => {
+    if (!isSingleVendor) return undefined;
+    let mounted = true;
+    restaurantAPI
+      .getRestaurantById(singleVendorId)
+      .then((res) => {
+        const rest = res?.data?.data?.restaurant || res?.data?.restaurant;
+        if (mounted && rest) {
+          const cuisine =
+            Array.isArray(rest.cuisines) && rest.cuisines.length > 0
+              ? rest.cuisines[0]
+              : "Multi-cuisine";
+          const allImages = extractImages([
+            ...(Array.isArray(rest.coverImages) ? rest.coverImages : [rest.coverImages]).filter(Boolean),
+            rest.profileImage,
+          ]);
+          setSingleVendorRestaurant({
+            ...rest,
+            id: rest.restaurantId || rest._id,
+            mongoId: rest._id || null,
+            name: getRestaurantDisplayName(rest),
+            cuisine,
+            cuisines: Array.isArray(rest.cuisines) ? rest.cuisines : [cuisine],
+            rating: Number(rest.rating) || 0,
+            totalRatings: Number(rest.totalRatings) || 0,
+            deliveryTime: rest.deliveryTime || rest.estimatedDeliveryTime || "25-35 mins",
+            distance: rest.distance || "1.2 km",
+            distanceInKm: rest.distanceInKm || 1.2,
+            image: allImages[0] || normalizeImageUrl(rest.profileImage) || foodImages[0],
+            images: allImages.length > 0 ? allImages : [foodImages[0]],
+            priceRange: rest.priceRange || "$$",
+            slug: rest.slug || rest.restaurantId || rest._id,
+            restaurantId: rest.restaurantId || rest._id,
+            pureVegRestaurant: rest.pureVegRestaurant === true,
+            isActive: rest.isActive !== false,
+            isAcceptingOrders: rest.isAcceptingOrders !== false,
+            openDays: Array.isArray(rest.openDays) ? rest.openDays : [],
+            deliveryTimings: rest.deliveryTimings || null,
+            outletTimings: rest.outletTimings || null,
+            openingTime: rest.openingTime || rest?.deliveryTimings?.openingTime || null,
+            closingTime: rest.closingTime || rest?.deliveryTimings?.closingTime || null,
+            recommendedDishes: Array.isArray(rest.recommendedDishes) ? rest.recommendedDishes : [],
+            hasDishes: rest.hasDishes === true || rest.totalMenuItems > 0,
+            totalMenuItems: rest.totalMenuItems || 0,
+          });
+        }
+      })
+      .catch((err) => {
+        debugError("Failed to fetch single vendor restaurant in Home", err);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isSingleVendor, singleVendorId, extractImages, normalizeImageUrl]);
+
   const showCategorySkeleton = loadingRealCategories || loadingMenuCategories || zoneLoading;
-  const showRestaurantSkeleton = isLoadingFilterResults || loadingRestaurants || zoneLoading;
+  const showRestaurantSkeleton = isSingleVendor
+    ? !singleVendorRestaurant && (loadingRestaurants || zoneLoading)
+    : isLoadingFilterResults || loadingRestaurants || zoneLoading;
   // While zone/restaurants are settling, never surface a real "0 restaurants" count.
-  const isRestaurantsResolving =
-    loadingRestaurants ||
-    isLoadingFilterResults ||
-    zoneLoading;
+  const isRestaurantsResolving = isSingleVendor
+    ? !singleVendorRestaurant && (loadingRestaurants || zoneLoading)
+    : loadingRestaurants || isLoadingFilterResults || zoneLoading;
 
   // Only flip restaurant loading when the zone actually changes (not every detect flicker).
   const prevResolvedZoneIdRef = useRef(zoneId);
@@ -2364,6 +2427,33 @@ export default function Home({ homeMode = null, isTabActive = true }) {
   const filteredRestaurants = useMemo(() => {
     let result = (restaurantsData || []).filter(matchesVegMode);
 
+    if (isSingleVendor) {
+      const singleIdStr = String(singleVendorId || "").trim();
+      const allRests =
+        restaurantsData && restaurantsData.length > 0
+          ? restaurantsData
+          : singleVendorRestaurant
+            ? [singleVendorRestaurant]
+            : [];
+      const matching = allRests.filter(
+        (r) =>
+          (singleIdStr &&
+            (String(r.mongoId || "") === singleIdStr ||
+              String(r._id || "") === singleIdStr ||
+              String(r.id || "") === singleIdStr ||
+              String(r.restaurantId || "") === singleIdStr ||
+              String(r.slug || "") === singleIdStr)) ||
+          (r.name && r.name.toLowerCase().includes("ariston")),
+      );
+      if (matching.length > 0) {
+        return matching.filter(matchesVegMode);
+      }
+      if (singleVendorRestaurant) {
+        return matchesVegMode(singleVendorRestaurant) ? [singleVendorRestaurant] : [];
+      }
+      return [];
+    }
+
     if (effectiveOrderType === "takeaway" || isTakeawayPage) {
       result = result.filter(
         (restaurant) =>
@@ -2392,7 +2482,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
       .map((item) => item.restaurant);
 
     return sortedResult;
-  }, [restaurantsData, matchesVegMode, effectiveOrderType, isTakeawayPage, heroSearch, matchesTakeawayName, availabilityTick]);
+  }, [restaurantsData, matchesVegMode, isSingleVendor, singleVendorId, singleVendorRestaurant, effectiveOrderType, isTakeawayPage, heroSearch, matchesTakeawayName, availabilityTick]);
 
   // Stable browse path — don't use restaurant URL while Home stays mounted underneath
   const homeBrowsePath =
@@ -2526,6 +2616,9 @@ export default function Home({ homeMode = null, isTabActive = true }) {
     filteredRestaurants.length === 0;
 
   const takeawaySectionSubtitle = useMemo(() => {
+    if (isSingleVendor) {
+      return `${filteredRestaurants.length} Restaurant Delivering to You`;
+    }
     if (isRestaurantsResolving) return "Finding Restaurants For You";
     if (!isTakeawayActive) {
       return `${filteredRestaurants.length} Restaurants Delivering to You`;
@@ -2538,6 +2631,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
     }
     return `${filteredRestaurants.length} Restaurant${filteredRestaurants.length === 1 ? "" : "s"} near you`;
   }, [
+    isSingleVendor,
     isRestaurantsResolving,
     isTakeawayActive,
     isTakeawaySearching,
@@ -2546,10 +2640,11 @@ export default function Home({ homeMode = null, isTabActive = true }) {
   ]);
 
   const takeawaySectionTitle = useMemo(() => {
+    if (isSingleVendor) return "Our Restaurant";
     if (!isTakeawayActive) return "Featured Restaurants";
     if (isTakeawaySearching) return "Search Results";
     return "Takeaway Restaurants";
-  }, [isTakeawayActive, isTakeawaySearching]);
+  }, [isSingleVendor, isTakeawayActive, isTakeawaySearching]);
 
   const visibleRestaurants = useMemo(
     () => filteredRestaurants.slice(0, visibleRestaurantCount),
@@ -2630,6 +2725,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
   }, [hasMoreRestaurants, isTabActive, showRestaurantSkeleton, loadingRestaurants, isLoadingFilterResults, loadMoreRestaurants]);
 
   const recommendedForYouRestaurants = useMemo(() => {
+    if (isSingleVendor) return [];
     const idsInOrder = (recommendedRestaurantIds || []).map((id) => String(id));
     const hasIds = idsInOrder.length > 0;
     const fromSettings = Array.isArray(recommendedRestaurantsFromSettings)
@@ -2709,6 +2805,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
     extractImages,
     normalizeImageUrl,
     matchesVegMode,
+    isSingleVendor,
   ]);
 
   const handleSearchFocus = useCallback(() => {
@@ -2749,6 +2846,8 @@ export default function Home({ homeMode = null, isTabActive = true }) {
         navigate={navigate}
         s={s}
         active={isTabActive}
+        isSingleVendor={isSingleVendor}
+        singleVendorId={singleVendorId}
       />
     );
   })();
@@ -2779,20 +2878,18 @@ export default function Home({ homeMode = null, isTabActive = true }) {
             layoutRef.current.topH = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
           }}
         >
-          {/* admin fest banner, or the bundled default banner when the admin has none ("" = known none); nothing while
-              it is not known yet (first start), so the default never shows before an admin banner */}
-          {(!!festBannerImageUrl || festBannerImageUrl === "") && (
+          {/* Admin fest banner overlay (matches Frontend Home.jsx: when absent, brandTop shows bannerPrimary + HomeHeader BrandBannerLogo/FoodTrio) */}
+          {!!festBannerImageUrl && (
             <View
               style={[StyleSheetAbs, { zIndex: 0, opacity: isDeliveryView ? 1 : 0 }]}
               pointerEvents={isDeliveryView ? "auto" : "none"}
             >
               <AppImage
-                src={festBannerImageUrl || HOME_DEFAULT_BANNER}
+                src={festBannerImageUrl}
                 style={{ width: "100%", height: "100%" }}
                 contentFit="cover"
-                transition={festBannerImageUrl ? 200 : 0}
+                transition={200}
                 onError={() => {
-                  if (!festBannerImageUrl) return;
                   setFestBannerImageUrl("");
                   setFestBannerTopColor("");
                   try { localStorage.setItem("CACHED_FEST_BANNER", ""); } catch (e) {}
@@ -2816,8 +2913,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
                 // Pass Banner Props to Unified Component
                 showBanner={activeTab === "food" && isDeliveryView}
                 videoUrl={""}
-                // the hero's own drawn content is not used any more: the default is the bundled banner image (Prince, 18 Nov)
-                hideFoodImages
+                hideFoodImages={!!festBannerImageUrl}
               />
             ) : (
               <View style={s.takeawayHead}>
@@ -3035,7 +3131,7 @@ export default function Home({ homeMode = null, isTabActive = true }) {
         <ComboOffersRow zoneId={zoneId} zoneLoading={zoneLoading} isOutOfService={isOutOfService} vegMode={vegMode} />
       )}
 
-      {isDeliveryView && (loadingRecommended || recommendedForYouRestaurants.length > 0) && (
+      {!isSingleVendor && isDeliveryView && (loadingRecommended || recommendedForYouRestaurants.length > 0) && (
         <View style={{ paddingTop: sp(1) }}>
           <Text style={s.recoHeading}>Recommended For You</Text>
 
@@ -3140,6 +3236,27 @@ export default function Home({ homeMode = null, isTabActive = true }) {
           </View>
           <ExploreRow items={finalExploreItems.slice(0, 4)} slides={false} />
         </View>
+      )}
+
+      {/* Quick Delivery Tabs Section (REORDER / FOOD IN 15 MINS) */}
+      {isDeliveryView && (
+        <View style={{ paddingTop: sp(1) }}>
+          <QuickDeliveryTabsSection
+            restaurant={singleVendorRestaurant || filteredRestaurants[0]}
+            restaurants={filteredRestaurants}
+          />
+        </View>
+      )}
+
+      {/* Admin-curated Top Food Items below Reorder */}
+      {isDeliveryView && (
+        <TopFoodItemsRow
+          restaurant={singleVendorRestaurant || filteredRestaurants[0]}
+          zoneId={zoneId}
+          zoneLoading={zoneLoading}
+          isOutOfService={isOutOfService}
+          vegMode={vegMode}
+        />
       )}
 
       {/* Restaurants - Enhanced with Animations */}

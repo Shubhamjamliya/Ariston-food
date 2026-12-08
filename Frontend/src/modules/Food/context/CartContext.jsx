@@ -388,9 +388,14 @@ export function CartProvider({ children }) {
 
   const loadDbCart = useCallback(async () => {
     const seq = ++loadSeqRef.current
+    const mutSeqAtStart = mutationSeqRef.current
     try {
       const response = await foodCartAPI.getCart()
       if (seq !== loadSeqRef.current) return []
+      // Never let a stale initial GET /cart overwrite newer in-flight or completed add/update mutations.
+      if (mutationSeqRef.current !== mutSeqAtStart || addInflightRef.current.size > 0) {
+        return []
+      }
       const payload = extractCartPayload(response)
       return applyServerCart(payload)
     } catch (err) {
@@ -446,13 +451,40 @@ export function CartProvider({ children }) {
     addInflightRef.current.clear()
   }
 
+  const syncGuestCartToServer = useCallback(async () => {
+    const guestItems = readGuestCart()
+    clearGuestCartStorage()
+    if (!guestItems.length) return
+    const mutSeq = ++mutationSeqRef.current
+    for (const item of guestItems) {
+      try {
+        await foodCartAPI.addItem({
+          itemId: item.itemId || item.productId || item.foodId || item.id,
+          variantId: item.variantId || "",
+          quantity: Math.max(1, Number(item.quantity) || 1),
+          ...(item.itemType === "addon" ? { itemType: "addon" } : {}),
+        })
+      } catch {
+        // skip unavailable guest item
+      }
+    }
+    if (mutSeq === mutationSeqRef.current) {
+      await loadDbCart()
+    }
+  }, [loadDbCart])
+
   // Initialize once: DB cart for auth users, guest LS otherwise (never persist auth cart to LS).
   useEffect(() => {
     const authed = isUserAuthenticated()
     authRef.current = authed
     if (authed) {
-      clearGuestCartStorage()
-      loadDbCart()
+      const hasGuest = readGuestCart().length > 0
+      if (hasGuest) {
+        syncGuestCartToServer()
+      } else {
+        clearGuestCartStorage()
+        loadDbCart()
+      }
     } else {
       setCart(readGuestCart())
       setCartReady(true)
@@ -460,7 +492,7 @@ export function CartProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Reload cart once when user logs in (not on every token sync).
+  // Reload cart once when user logs in (not on every token sync), syncing any guest cart items first.
   useEffect(() => {
     const onAuthChanged = () => {
       const nextAuthed = isUserAuthenticated()
@@ -468,8 +500,13 @@ export function CartProvider({ children }) {
       authRef.current = nextAuthed
       if (nextAuthed && !wasAuthed) {
         loadedOnceRef.current = false
-        clearGuestCartStorage()
-        loadDbCart()
+        const hasGuest = readGuestCart().length > 0
+        if (hasGuest) {
+          syncGuestCartToServer()
+        } else {
+          clearGuestCartStorage()
+          loadDbCart()
+        }
       } else if (!nextAuthed && wasAuthed) {
         resetPendingSync()
         setCart([])
@@ -486,7 +523,7 @@ export function CartProvider({ children }) {
       window.removeEventListener("userAuthChanged", onAuthChanged)
       window.removeEventListener("storage", onAuthChanged)
     }
-  }, [loadDbCart])
+  }, [loadDbCart, syncGuestCartToServer])
 
   // Guest-only localStorage persistence
   useEffect(() => {
@@ -504,6 +541,7 @@ export function CartProvider({ children }) {
   // is adopted by the tab the user is currently on.
   useEffect(() => {
     if (!cartReady) return
+    if (addInflightRef.current.size > 0) return
     if (normalizedCart.length === 0) {
       if (cartMode) setCartMode(null)
     } else if (!cartMode) {
@@ -721,11 +759,17 @@ export function CartProvider({ children }) {
           addInflightRef.current.delete(key)
           // Taps made while the add was in flight were kept locally; point them at the real line.
           const entry = pendingQtyRef.current.get(key)
-          const serverLine = normalizeCartData(payload.items).find((l) => cartLineKey(l) === key)
+          const serverItems = Array.isArray(payload?.items) ? payload.items : []
+          if (serverItems.length === 0) {
+            // Unexpected empty payload on a successful add: fetch full cart instead of wiping optimistic UI.
+            await loadDbCart()
+            return { ok: true }
+          }
+          const serverLine = normalizeCartData(serverItems).find((l) => cartLineKey(l) === key)
           if (entry && serverLine) entry.lineId = serverLine.lineItemId
           applyServerCart(payload)
           if (entry) flushLine(key)
-          return { ok: true, cart: payload.items }
+          return { ok: true, cart: serverItems }
         }
         if (seq !== mutationSeqRef.current) {
           return { ok: true }
@@ -866,17 +910,33 @@ export function CartProvider({ children }) {
       try {
         await foodCartAPI.clearCart()
         let lastPayload = { items: [], couponCode: "", restaurantId: null, restaurantName: "" }
+        let addedCount = 0
+        const unavailableNames = []
         for (const item of normalizedItems) {
-          const response = await foodCartAPI.addItem({
-            itemId: item.itemId || item.productId || item.id,
-            variantId: item.variantId || "",
-            quantity: item.quantity || 1,
-          })
-          lastPayload = extractCartPayload(response)
+          try {
+            const response = await foodCartAPI.addItem({
+              itemId: item.itemId || item.productId || item.id,
+              variantId: item.variantId || "",
+              quantity: item.quantity || 1,
+            })
+            lastPayload = extractCartPayload(response)
+            addedCount += 1
+          } catch {
+            unavailableNames.push(item.name || "Item")
+          }
         }
         if (seq !== mutationSeqRef.current) return { ok: true, count: 0 }
         applyServerCart(lastPayload)
-        return { ok: true, count: lastPayload.items?.length || 0 }
+        if (addedCount === 0) {
+          return {
+            ok: false,
+            error: unavailableNames.length
+              ? `${unavailableNames.join(", ")} has been removed or is unavailable from the restaurant.`
+              : "No reorderable items are available from the restaurant.",
+            unavailableNames,
+          }
+        }
+        return { ok: true, count: lastPayload.items?.length || 0, unavailableNames }
       } catch (err) {
         debugError("replaceCart failed", err)
         return { ok: false, error: apiErrorMessage(err) }

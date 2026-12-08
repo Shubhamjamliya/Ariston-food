@@ -38,6 +38,7 @@ import { StatusBarScrim } from "@/native/ui/StatusBarScrim"
 import { StatusBar } from "@/native/ui/SectionStatusBar"
 import { DIAMOND_BG, DIAMOND_FONT, DiamondGem, DiamondPattern } from "@food/components/user/diamond/DiamondBrand"
 import { fetchDiamond, getCachedDiamond, preloadDiamondPage } from "@food/components/user/diamond/diamondCache"
+import { useDiamondEnabled } from "@food/hooks/useCustomizationSettings"
 import { normalizeImageUrl } from "@food/utils/common"
 import AnimatedPage from "@food/components/user/AnimatedPage"
 import { useProfile } from "@food/context/ProfileContext"
@@ -50,8 +51,8 @@ import { showAccountDeletedToast } from "@/shared/utils/customToasts"
 import { resolveProfileBackPath } from "@food/utils/mainTabRoutes"
 import UserDeleteAccountDialog from "@/shared/components/UserDeleteAccountDialog"
 
-const debugWarn = (...args) => {}
-const debugError = (...args) => {}
+const debugWarn = (...args) => { }
+const debugError = (...args) => { }
 const USER_SESSION_PREFERENCE_KEYS = ["userVegMode", "userVegModeOption", "food-under-250-filters"]
 const DEFAULT_AVATAR = require("../../../../../assets/public/images/profile-avatar.webp")
 
@@ -162,8 +163,8 @@ export default function Profile({ isTabActive = true }) {
   const defaultAddress = getDefaultAddress?.()
   const savedAddressSummary = defaultAddress
     ? [defaultAddress.street, defaultAddress.additionalDetails, defaultAddress.city, defaultAddress.state, defaultAddress.zipCode]
-        .filter(Boolean)
-        .join(", ")
+      .filter(Boolean)
+      .join(", ")
     : "No address saved. Tap to save Home, Work, or Other."
 
   const [vegModeOpen, setVegModeOpen] = useState(false)
@@ -208,25 +209,26 @@ export default function Profile({ isTabActive = true }) {
   const hasValidEmail = userProfile?.email && userProfile.email.trim() !== "" && userProfile.email.includes("@")
 
   // Ariston Cafe Diamond: cached copy at once, fresh one while the Profile tab is open
+  const isDiamondEnabled = useDiamondEnabled()
   const [diamond, setDiamond] = useState(() => getCachedDiamond())
   const isProfileTab = /\/profile\/?$/.test(location.pathname)
   useEffect(() => {
-    if (!isProfileTab) return undefined
+    if (!isProfileTab || !isDiamondEnabled) return undefined
     let mounted = true
     const cached = getCachedDiamond()
     if (cached) setDiamond(cached)
     fetchDiamond()
       .then((data) => mounted && data && setDiamond(data))
-      .catch(() => {})
-    preloadDiamondPage().catch(() => {})
+      .catch(() => { })
+    preloadDiamondPage().catch(() => { })
     return () => {
       mounted = false
     }
-  }, [isProfileTab])
+  }, [isProfileTab, isDiamondEnabled])
 
-  const isDiamondMember = Boolean(diamond?.membership?.isMember)
-  const showDiamondJoin = !isDiamondMember && diamond?.plan?.enabled && diamond?.plan?.price > 0
-  const diamondCard = isDiamondMember || showDiamondJoin
+  const isDiamondMember = Boolean(isDiamondEnabled && diamond?.membership?.isMember && diamond?.featureEnabled !== false)
+  const showDiamondJoin = Boolean(isDiamondEnabled && !isDiamondMember && diamond?.plan?.enabled && diamond?.plan?.price > 0 && diamond?.featureEnabled !== false)
+  const diamondCard = Boolean(isDiamondEnabled && (isDiamondMember || showDiamondJoin))
 
   useEffect(() => {
     let mounted = true
@@ -237,7 +239,7 @@ export default function Profile({ isTabActive = true }) {
         const bal = Number(w?.balance)
         if (mounted) setWalletBalance(Number.isFinite(bal) ? bal : 0)
       })
-      .catch(() => {})
+      .catch(() => { })
     return () => {
       mounted = false
     }
@@ -301,10 +303,10 @@ export default function Profile({ isTabActive = true }) {
   const profileImageSrc =
     userProfile?.localImagePreview ||
     (userProfile?.profileImage &&
-    typeof userProfile.profileImage === "string" &&
-    userProfile.profileImage.trim() !== "" &&
-    userProfile.profileImage !== "null" &&
-    userProfile.profileImage !== "undefined"
+      typeof userProfile.profileImage === "string" &&
+      userProfile.profileImage.trim() !== "" &&
+      userProfile.profileImage !== "null" &&
+      userProfile.profileImage !== "undefined"
       ? normalizeImageUrl(userProfile.profileImage)
       : null)
 
@@ -348,7 +350,7 @@ export default function Profile({ isTabActive = true }) {
           </View>
           {/* Ariston Cafe Diamond strip, like Zomato's "Gold member · saved ₹53" */}
           {diamondCard && (
-            <Link to="/food/user/diamond" onPressIn={() => preloadDiamondPage().catch(() => {})} style={({ pressed }) => [s.diamondStrip, pressed && { opacity: 0.9 }]}>
+            <Link to="/food/user/diamond" onPressIn={() => preloadDiamondPage().catch(() => { })} style={({ pressed }) => [s.diamondStrip, pressed && { opacity: 0.9 }]}>
               <View style={s.diamondGem}>
                 <DiamondGem size={20} id="profile-gem" />
               </View>

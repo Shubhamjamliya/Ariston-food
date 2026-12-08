@@ -6,7 +6,7 @@ import { X, Loader2, BadgeCheck, Phone, Bike, CalendarDays, Hash, ShieldCheck } 
 import { toast } from "@/lib/toast";
 import { AppImage, Screen, Text } from "@/native/ui";
 import { StatusBar } from "@/native/ui/SectionStatusBar";
-import { alpha, colors, shadow } from "@/theme";
+import { alpha, colors, shadow, useTheme } from "@/theme";
 import { deliveryAPI } from "@food/api";
 import { useCompanyName } from "@food/hooks/useCompanyName";
 import useDeliveryBackNavigation from "../../hooks/useDeliveryBackNavigation";
@@ -31,6 +31,11 @@ function Spinner({ color, size }) {
 }
 
 export default function ShowIdCardV2() {
+  const { rider } = useTheme();
+  const riderPrimary = rider?.primary || PRIMARY;
+  const riderStrong = rider?.primaryStrong || "#0b2a52";
+  const riderSoft = rider?.primarySoft || "#e7effa";
+  const pageBg = rider?.bg || PAGE_BG;
   const companyName = useCompanyName();
   const goBack = useDeliveryBackNavigation();
   const insets = useSafeAreaInsets();
@@ -120,7 +125,7 @@ export default function ShowIdCardV2() {
         <View style={styles.center}>
           <View style={{ alignItems: "center" }}>
             <Text style={{ color: colors.gray[600], marginBottom: 16, fontSize: 16 }}>Failed to load ID card data</Text>
-            <Pressable onPress={goBack} style={styles.goBackBtn}>
+            <Pressable onPress={goBack} style={[styles.goBackBtn, { backgroundColor: riderPrimary }]}>
               <Text style={{ color: colors.white, fontSize: 16 }}>Go Back</Text>
             </Pressable>
           </View>
@@ -149,7 +154,7 @@ export default function ShowIdCardV2() {
 
   const tone = idCardData.statusTone;
   return (
-    <View style={{ flex: 1, backgroundColor: PAGE_BG }}>
+    <View style={{ flex: 1, backgroundColor: pageBg }}>
       <StatusBar style="dark" />
       <ScrollView
         style={{ flex: 1 }}
@@ -166,7 +171,7 @@ export default function ShowIdCardV2() {
 
           <View style={styles.card}>
             {/* Header band */}
-            <LinearGradient colors={["#15498b", "#0b2a52"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.band}>
+            <LinearGradient colors={[riderPrimary, riderStrong]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.band}>
               <View style={styles.bubbleA} />
               <View style={styles.bubbleB} />
               <View style={styles.bandRow}>
@@ -181,7 +186,7 @@ export default function ShowIdCardV2() {
             {/* Photo */}
             <View style={styles.photoRow}>
               <View style={styles.avatarRing}>
-                <AppImage src={idCardData.profileImage} fallback={DEFAULT_AVATAR} style={styles.avatar} contentFit="cover" accessibilityLabel={idCardData.name} />
+                <AppImage src={idCardData.profileImage} fallback={DEFAULT_AVATAR} style={[styles.avatar, { borderColor: riderSoft }]} contentFit="cover" accessibilityLabel={idCardData.name} />
               </View>
             </View>
 
@@ -202,8 +207,8 @@ export default function ShowIdCardV2() {
             <View style={styles.details}>
               {details.map(({ label, value, Icon }, i) => (
                 <View key={label} style={[styles.detailRow, i > 0 && { borderTopWidth: 1, borderTopColor: LINE }]}>
-                  <View style={styles.detailIcon}>
-                    <Icon size={16} color={PRIMARY} />
+                  <View style={[styles.detailIcon, { backgroundColor: riderSoft }]}>
+                    <Icon size={16} color={riderPrimary} />
                   </View>
                   <Text style={styles.detailLabel}>{label}</Text>
                   <Text style={styles.detailValue}>{String(value).toUpperCase()}</Text>

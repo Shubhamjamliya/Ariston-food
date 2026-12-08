@@ -11,6 +11,7 @@ import {
 import { toast } from "@/lib/toast"
 import { foodCartAPI } from "@food/api"
 import { useProfile } from "@food/context/ProfileContext"
+import { usePlatformMode } from "@food/hooks/usePlatformMode"
 import { buildCartLineId } from "@food/utils/foodVariants"
 
 const debugWarn = (...args) => {}
@@ -338,6 +339,7 @@ export function CartProvider({ children }) {
   const [lastRemoveEvent, setLastRemoveEvent] = useState(null)
   const [cartMode, setCartModeState] = useState(readCartMode)
   const { orderType } = useProfile()
+  const { isSingleVendor, defaultRestaurantId } = usePlatformMode()
   const currentMode = toCartMode(orderType)
 
   const setCartMode = useCallback((mode) => {
@@ -386,9 +388,14 @@ export function CartProvider({ children }) {
 
   const loadDbCart = useCallback(async () => {
     const seq = ++loadSeqRef.current
+    const mutSeqAtStart = mutationSeqRef.current
     try {
       const response = await foodCartAPI.getCart()
       if (seq !== loadSeqRef.current) return []
+      // Never let a stale initial GET /cart overwrite newer in-flight or completed add/update mutations.
+      if (mutationSeqRef.current !== mutSeqAtStart || addInflightRef.current.size > 0) {
+        return []
+      }
       const payload = extractCartPayload(response)
       return applyServerCart(payload)
     } catch (err) {
@@ -444,13 +451,40 @@ export function CartProvider({ children }) {
     addInflightRef.current.clear()
   }
 
+  const syncGuestCartToServer = useCallback(async () => {
+    const guestItems = readGuestCart()
+    clearGuestCartStorage()
+    if (!guestItems.length) return
+    const mutSeq = ++mutationSeqRef.current
+    for (const item of guestItems) {
+      try {
+        await foodCartAPI.addItem({
+          itemId: item.itemId || item.productId || item.foodId || item.id,
+          variantId: item.variantId || "",
+          quantity: Math.max(1, Number(item.quantity) || 1),
+          ...(item.itemType === "addon" ? { itemType: "addon" } : {}),
+        })
+      } catch {
+        // skip unavailable guest item
+      }
+    }
+    if (mutSeq === mutationSeqRef.current) {
+      await loadDbCart()
+    }
+  }, [loadDbCart])
+
   // Initialize once: DB cart for auth users, guest LS otherwise (never persist auth cart to LS).
   useEffect(() => {
     const authed = isUserAuthenticated()
     authRef.current = authed
     if (authed) {
-      clearGuestCartStorage()
-      loadDbCart()
+      const hasGuest = readGuestCart().length > 0
+      if (hasGuest) {
+        syncGuestCartToServer()
+      } else {
+        clearGuestCartStorage()
+        loadDbCart()
+      }
     } else {
       setCart(readGuestCart())
       setCartReady(true)
@@ -458,7 +492,7 @@ export function CartProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Reload cart once when user logs in (not on every token sync).
+  // Reload cart once when user logs in (not on every token sync), syncing any guest cart items first.
   useEffect(() => {
     const onAuthChanged = () => {
       const nextAuthed = isUserAuthenticated()
@@ -466,8 +500,13 @@ export function CartProvider({ children }) {
       authRef.current = nextAuthed
       if (nextAuthed && !wasAuthed) {
         loadedOnceRef.current = false
-        clearGuestCartStorage()
-        loadDbCart()
+        const hasGuest = readGuestCart().length > 0
+        if (hasGuest) {
+          syncGuestCartToServer()
+        } else {
+          clearGuestCartStorage()
+          loadDbCart()
+        }
       } else if (!nextAuthed && wasAuthed) {
         resetPendingSync()
         setCart([])
@@ -484,7 +523,7 @@ export function CartProvider({ children }) {
       window.removeEventListener("userAuthChanged", onAuthChanged)
       window.removeEventListener("storage", onAuthChanged)
     }
-  }, [loadDbCart])
+  }, [loadDbCart, syncGuestCartToServer])
 
   // Guest-only localStorage persistence
   useEffect(() => {
@@ -502,6 +541,7 @@ export function CartProvider({ children }) {
   // is adopted by the tab the user is currently on.
   useEffect(() => {
     if (!cartReady) return
+    if (addInflightRef.current.size > 0) return
     if (normalizedCart.length === 0) {
       if (cartMode) setCartMode(null)
     } else if (!cartMode) {
@@ -569,6 +609,15 @@ export function CartProvider({ children }) {
     async (item, sourcePosition = null) => {
       if (!item) return { ok: false, error: "Invalid item" }
 
+      let targetItem = item
+      if (isSingleVendor) {
+        targetItem = {
+          ...item,
+          restaurantId: item.restaurantId || defaultRestaurantId,
+          restaurant: item.restaurant || "Ariston Cafe",
+        }
+      }
+
       if (normalizedCart.length > 0 && isCartModeMismatch) {
         const error = `Your ${cartModeLabel(cartMode)} cart already has items. Clear it to start a ${cartModeLabel(currentMode)} order.`
         toast.error(error, {
@@ -597,18 +646,18 @@ export function CartProvider({ children }) {
       const authed = isUserAuthenticated()
       if (!authed) {
         // Guest path (local only)
-        if (normalizedCart.length > 0) {
+        if (!isSingleVendor && normalizedCart.length > 0) {
           const currentOrderType = getItemOrderType(normalizedCart[0])
-          const nextOrderType = getItemOrderType(item)
+          const nextOrderType = getItemOrderType(targetItem)
           if (currentOrderType === "food" && nextOrderType === "food") {
             const firstName = String(normalizedCart[0]?.restaurant || "")
               .trim()
               .toLowerCase()
-            const nextName = String(item?.restaurant || "")
+            const nextName = String(targetItem?.restaurant || "")
               .trim()
               .toLowerCase()
             const firstId = normalizedCart[0]?.restaurantId
-            const nextId = item?.restaurantId
+            const nextId = targetItem?.restaurantId
             if (
               (firstName && nextName && firstName !== nextName) ||
               (!firstName &&
@@ -625,7 +674,7 @@ export function CartProvider({ children }) {
             }
           }
         }
-        if (!item?.restaurantId && !item?.restaurant) {
+        if (!isSingleVendor && !targetItem?.restaurantId && !targetItem?.restaurant) {
           return {
             ok: false,
             error: "Item is missing restaurant information. Please refresh the page.",
@@ -709,11 +758,16 @@ export function CartProvider({ children }) {
           addInflightRef.current.delete(key)
           // Taps made while the add was in flight were kept locally; point them at the real line.
           const entry = pendingQtyRef.current.get(key)
-          const serverLine = normalizeCartData(payload.items).find((l) => cartLineKey(l) === key)
+          const serverItems = Array.isArray(payload?.items) ? payload.items : []
+          if (serverItems.length === 0) {
+            await loadDbCart()
+            return { ok: true }
+          }
+          const serverLine = normalizeCartData(serverItems).find((l) => cartLineKey(l) === key)
           if (entry && serverLine) entry.lineId = serverLine.lineItemId
           applyServerCart(payload)
           if (entry) flushLine(key)
-          return { ok: true, cart: payload.items }
+          return { ok: true, cart: serverItems }
         }
         if (seq !== mutationSeqRef.current) {
           return { ok: true }
@@ -730,12 +784,29 @@ export function CartProvider({ children }) {
         const code = err?.response?.data?.code || err?.code
         const message = apiErrorMessage(err)
         if (code === "RESTAURANT_MISMATCH" || /another restaurant|already contains/i.test(message)) {
+          if (isSingleVendor) {
+            try {
+              await foodCartAPI.clearCart()
+              const retryRes = await foodCartAPI.addItem({
+                itemId: targetItem.itemId || targetItem.productId || targetItem.foodId || targetItem.id,
+                variantId: targetItem.variantId || "",
+                quantity: qtyToAdd,
+                ...(targetItem.itemType === "addon" ? { itemType: "addon" } : {}),
+              })
+              const retryPayload = extractCartPayload(retryRes)
+              applyServerCart(retryPayload)
+              triggerAddAnimation(targetItem, sourcePosition)
+              return { ok: true, cart: retryPayload.items }
+            } catch (retryErr) {
+              return { ok: false, error: apiErrorMessage(retryErr) }
+            }
+          }
           return { ok: false, error: message, code: "RESTAURANT_MISMATCH" }
         }
         return { ok: false, error: message }
       }
     },
-    [applyServerCart, normalizedCart, isCartModeMismatch, cartMode, currentMode, setCartMode, clearCart, scheduleFlush, flushLine],
+    [applyServerCart, normalizedCart, isCartModeMismatch, cartMode, currentMode, setCartMode, clearCart, scheduleFlush, flushLine, isSingleVendor, defaultRestaurantId],
   )
 
   const removeFromCart = useCallback(
@@ -850,17 +921,33 @@ export function CartProvider({ children }) {
       try {
         await foodCartAPI.clearCart()
         let lastPayload = { items: [], couponCode: "", restaurantId: null, restaurantName: "" }
+        let addedCount = 0
+        const unavailableNames = []
         for (const item of normalizedItems) {
-          const response = await foodCartAPI.addItem({
-            itemId: item.itemId || item.productId || item.id,
-            variantId: item.variantId || "",
-            quantity: item.quantity || 1,
-          })
-          lastPayload = extractCartPayload(response)
+          try {
+            const response = await foodCartAPI.addItem({
+              itemId: item.itemId || item.productId || item.id,
+              variantId: item.variantId || "",
+              quantity: item.quantity || 1,
+            })
+            lastPayload = extractCartPayload(response)
+            addedCount += 1
+          } catch {
+            unavailableNames.push(item.name || "Item")
+          }
         }
         if (seq !== mutationSeqRef.current) return { ok: true, count: 0 }
         applyServerCart(lastPayload)
-        return { ok: true, count: lastPayload.items?.length || 0 }
+        if (addedCount === 0) {
+          return {
+            ok: false,
+            error: unavailableNames.length
+              ? `${unavailableNames.join(", ")} has been removed or is unavailable from the restaurant.`
+              : "No reorderable items are available from the restaurant.",
+            unavailableNames,
+          }
+        }
+        return { ok: true, count: lastPayload.items?.length || 0, unavailableNames }
       } catch (err) {
         debugError("replaceCart failed", err)
         return { ok: false, error: apiErrorMessage(err) }

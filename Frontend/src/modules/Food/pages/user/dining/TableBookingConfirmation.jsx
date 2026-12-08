@@ -1,13 +1,41 @@
-import { useMemo, useState } from "react"
-import { useLocation, useNavigate } from "react-router-dom"
+import { Component, useEffect, useMemo, useState } from "react"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowLeft, Calendar, Users, MapPin, Ticket, ChevronRight, Edit2, Info, X } from "lucide-react"
 import { Button } from "@food/components/ui/button"
 import AnimatedPage from "@food/components/user/AnimatedPage"
 import { diningAPI, authAPI } from "@food/api"
+import { initRazorpayPayment, preloadRazorpayScript } from "@food/utils/razorpay"
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
-import { useEffect } from "react"
 import { toast } from "sonner"
 import Loader from "@food/components/Loader"
+
+class ConfirmationErrorBoundary extends Component {
+    constructor(props) {
+        super(props)
+        this.state = { error: null }
+    }
+    static getDerivedStateFromError(error) {
+        return { error }
+    }
+    render() {
+        if (this.state.error) {
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-slate-50 text-center space-y-4">
+                    <p className="text-base font-bold text-rose-600">Unable to load booking confirmation</p>
+                    <p className="text-xs text-slate-600 max-w-sm break-words">{this.state.error?.message || "Unexpected error"}</p>
+                    <button
+                        type="button"
+                        onClick={() => window.history.back()}
+                        className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold"
+                    >
+                        Go Back
+                    </button>
+                </div>
+            )
+        }
+        return this.props.children
+    }
+}
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
 const debugError = (...args) => {}
@@ -15,8 +43,17 @@ const debugError = (...args) => {}
 const BOOKING_DRAFT_KEY = "food_dining_booking_draft_v1"
 
 export default function TableBookingConfirmation() {
+    return (
+        <ConfirmationErrorBoundary>
+            <TableBookingConfirmationInner />
+        </ConfirmationErrorBoundary>
+    )
+}
+
+function TableBookingConfirmationInner() {
   const location = useLocation()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const goBack = useAppBackNavigation()
     const fallbackDraft = useMemo(() => {
         try {
@@ -27,9 +64,45 @@ export default function TableBookingConfirmation() {
         }
     }, [])
     const resolvedState = location.state || fallbackDraft || {}
-    const { restaurant, guests, date, timeSlot, discount } = resolvedState
+    const restaurant = resolvedState.restaurant || (searchParams.get("restaurantId") ? { _id: searchParams.get("restaurantId"), id: searchParams.get("restaurantId"), name: "Restaurant" } : null)
+    const guests = resolvedState.guests || Number(searchParams.get("guests")) || 2
+    const date = resolvedState.date || searchParams.get("date") || ""
+    const timeSlot = resolvedState.timeSlot || searchParams.get("timeSlot") || ""
+    const startAt = resolvedState.startAt
+    const endAt = resolvedState.endAt
+    const tableId = resolvedState.tableId || searchParams.get("tableId") || undefined
+    const tableName = resolvedState.tableName || searchParams.get("tableName") || ""
+    const bookingFee = resolvedState.bookingFee ?? (Number(searchParams.get("bookingFee")) || 0)
+    const policy = resolvedState.policy || {}
+    const discount = resolvedState.discount
+    const [livePolicy, setLivePolicy] = useState({
+        gstRate: Number(policy?.gstRate ?? 5),
+        refundWindowMin: Number(policy?.refundWindowMin ?? 120),
+        noShowGraceMin: Number(policy?.noShowGraceMin ?? 15)
+    })
+
+    useEffect(() => {
+        if (Number(bookingFee) > 0) {
+            preloadRazorpayScript()
+        }
+        if (typeof diningAPI?.getPublicDiningSettings === "function") {
+            diningAPI.getPublicDiningSettings()
+                .then((res) => {
+                    const s = res?.data?.data
+                    if (s) {
+                        setLivePolicy({
+                            gstRate: Number(s.gstRate ?? 5),
+                            refundWindowMin: Number(s.refundWindowMin ?? 120),
+                            noShowGraceMin: Number(s.noShowGraceMin ?? 15)
+                        })
+                    }
+                })
+                .catch(() => {})
+        }
+    }, [bookingFee])
 
     const [specialRequest, setSpecialRequest] = useState("")
+    const [paymentMethod, setPaymentMethod] = useState("razorpay")
     const [showRequestModal, setShowRequestModal] = useState(false)
     const [showUserModal, setShowUserModal] = useState(false)
     const [showPolicyModal, setShowPolicyModal] = useState(false)
@@ -90,26 +163,95 @@ export default function TableBookingConfirmation() {
                 guests,
                 date,
                 timeSlot,
+                startAt,
+                endAt,
+                tableId,
+                paymentMethod: Number(bookingFee) > 0 ? paymentMethod : undefined,
                 specialRequest
             })
 
             if (response.data.success) {
+                const created = response.data.data
+                if (created?.status === "pending_payment" && created?.razorpay?.orderId) {
+                    const rz = created.razorpay
+                    try {
+                        const rzResp = await new Promise((resolve, reject) => {
+                            let settled = false
+                            const finish = (fn, val) => {
+                                if (settled) return
+                                settled = true
+                                fn(val)
+                            }
+                            initRazorpayPayment({
+                                key: rz.key,
+                                amount: rz.amount,
+                                currency: rz.currency || "INR",
+                                order_id: rz.orderId,
+                                name: restaurant?.restaurantName || restaurant?.name || "Table Booking",
+                                description: `Table Booking Advance (${created.bookingId})`,
+                                prefill: {
+                                    name: user?.name || "",
+                                    email: user?.email || "",
+                                    contact: user?.phone || ""
+                                },
+                                handler: (resp) => finish(resolve, resp),
+                                onError: (err) => finish(reject, err || new Error("Payment failed")),
+                                onClose: () => finish(reject, new Error("Payment cancelled")),
+                            }).catch((err) => finish(reject, err))
+                        })
+                        const verifyRes = await diningAPI.verifyBookingPayment(created._id, {
+                            razorpayOrderId: rzResp.razorpay_order_id || rz.orderId,
+                            razorpayPaymentId: rzResp.razorpay_payment_id,
+                            razorpaySignature: rzResp.razorpay_signature
+                        })
+                        const vData = verifyRes?.data?.data || {}
+                        if (vData.refunded) {
+                            toast.error(vData.message || "Hold expired and payment was refunded.")
+                            goBack()
+                            return
+                        }
+                        toast.success("Payment confirmed! Your table is reserved.")
+                        try { sessionStorage.removeItem(BOOKING_DRAFT_KEY) } catch {}
+                        navigate("/food/user/dining/book-success", { state: { booking: vData.booking || created } })
+                        return
+                    } catch (payErr) {
+                        const reason = payErr?.description || payErr?.message || "Payment cancelled"
+                        try {
+                            if (typeof diningAPI?.failBookingPayment === "function") {
+                                await diningAPI.failBookingPayment(created._id, reason)
+                            } else {
+                                await diningAPI.cancelBooking(created._id)
+                            }
+                        } catch {
+                            await diningAPI.cancelBooking(created._id).catch(() => {})
+                        }
+                        toast.error("Payment cancelled — your reservation hold has been released.")
+                        return
+                    }
+                }
+
                 toast.success("Table booked successfully!")
                 try {
                     sessionStorage.removeItem(BOOKING_DRAFT_KEY)
                 } catch {}
                 // Navigate to success page with booking details
-                navigate("/food/user/dining/book-success", { state: { booking: response.data.data } })
+                navigate("/food/user/dining/book-success", { state: { booking: created } })
             }
         } catch (error) {
             debugError("Booking error:", error)
-            toast.error(error.response?.data?.message || "Failed to confirm booking")
+            const msg = error.response?.data?.message || "Failed to confirm booking"
+            if (error.response?.status === 409) {
+                toast.error(msg || "This slot was just taken. Please pick another slot.")
+                goBack()
+            } else {
+                toast.error(msg)
+            }
         } finally {
             setBookingInProgress(false)
         }
     }
 
-    if (loading) return <Loader />
+    if (loading || !restaurant) return <Loader />
 
     const bookingDate = new Date(date)
     const formattedDate = Number.isNaN(bookingDate.getTime())
@@ -119,7 +261,10 @@ export default function TableBookingConfirmation() {
     return (
         <AnimatedPage className="bg-slate-50 dark:bg-slate-950 min-h-screen pb-24 transition-colors">
             {/* Header */}
-            <div className="bg-[#DC2626] text-white px-4 py-4 sticky top-0 z-50 shadow-md">
+            <div
+                style={{ backgroundColor: "var(--user-accent, #DC2626)" }}
+                className="text-white px-4 py-4 sticky top-0 z-50 shadow-md"
+            >
                 <div className="flex items-center gap-3">
                     <button onClick={goBack} className="p-1 hover:bg-white/10 rounded-full transition-colors">
                         <ArrowLeft className="w-6 h-6" />
@@ -134,13 +279,16 @@ export default function TableBookingConfirmation() {
                     <div className="p-4 space-y-4">
                         <div className="flex items-start gap-3">
                             <div className="bg-[#F9F9FB] dark:bg-slate-800 p-2 rounded-xl">
-                                <Calendar className="w-5 h-5 text-[#DC2626]" />
+                                <Calendar className="w-5 h-5 text-[var(--user-accent,#DC2626)]" />
                             </div>
                              <div>
                                 <p className="font-bold text-gray-900 dark:text-slate-100">{formattedDate} at {timeSlot}</p>
-                                <div className="flex items-center gap-2 text-gray-500 dark:text-slate-400 text-sm mt-0.5">
+                                <div className="flex flex-wrap items-center gap-2 text-gray-500 dark:text-slate-400 text-sm mt-0.5">
                                     <Users className="w-4 h-4" />
                                     <span>{guests} guests</span>
+                                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                        Table: {tableName || "Auto-assign"}
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -289,6 +437,75 @@ export default function TableBookingConfirmation() {
                         </ul>
                     </div>
                 </div>
+
+                {Number(bookingFee) > 0 && (() => {
+                    const total = Math.round((Number(bookingFee) + Number.EPSILON) * 100) / 100
+                    const rate = Number(livePolicy.gstRate ?? 5)
+                    const base = Math.round(((total / (1 + rate / 100)) + Number.EPSILON) * 100) / 100
+                    const gst = Math.round(((total - base) + Number.EPSILON) * 100) / 100
+                    const cgst = Math.round(((gst / 2) + Number.EPSILON) * 100) / 100
+                    const sgst = Math.round(((gst - cgst) + Number.EPSILON) * 100) / 100
+                    const hrsLabel = livePolicy.refundWindowMin >= 60
+                        ? `${(livePolicy.refundWindowMin / 60).toFixed(livePolicy.refundWindowMin % 60 === 0 ? 0 : 1)} hour(s)`
+                        : `${livePolicy.refundWindowMin} minutes`
+                    return (
+                        <div className="pt-2 space-y-3">
+                            <div className="bg-white dark:bg-[#1a1a1a] rounded-3xl p-5 shadow-sm border border-slate-100 dark:border-white/5 space-y-2 text-xs">
+                                <div className="flex justify-between items-center font-bold text-sm text-gray-900 dark:text-white">
+                                    <span>Table Booking Advance {tableName ? `(${tableName})` : ""}</span>
+                                    <span>₹{total.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                                    <span>Taxable Value</span>
+                                    <span>₹{base.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                                    <span>CGST ({(rate / 2).toFixed(2)}%) + SGST ({(rate / 2).toFixed(2)}%)</span>
+                                    <span>₹{cgst.toFixed(2)} + ₹{sgst.toFixed(2)}</span>
+                                </div>
+                                <div className="pt-2 space-y-2">
+                                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        Payment Option
+                                    </p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setPaymentMethod("razorpay")}
+                                            className={`p-2.5 rounded-xl border text-left transition-colors ${
+                                                paymentMethod === "razorpay"
+                                                    ? "border-[var(--user-accent,#DC2626)] bg-[var(--user-soft-bg,#fff5f5)] dark:bg-red-950/30 text-[var(--user-accent,#DC2626)]"
+                                                    : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300"
+                                            }`}
+                                        >
+                                            <div className="font-bold text-xs">Pay Online</div>
+                                            <div className="text-[10px] opacity-80">Razorpay (UPI / Card)</div>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setPaymentMethod("cash")}
+                                            className={`p-2.5 rounded-xl border text-left transition-colors ${
+                                                paymentMethod === "cash"
+                                                    ? "border-[var(--user-accent,#DC2626)] bg-[var(--user-soft-bg,#fff5f5)] dark:bg-red-950/30 text-[var(--user-accent,#DC2626)]"
+                                                    : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300"
+                                            }`}
+                                        >
+                                            <div className="font-bold text-xs">Pay at Restaurant</div>
+                                            <div className="text-[10px] opacity-80">Cash with final bill</div>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="border-t border-dashed border-slate-200 dark:border-white/10 pt-2 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
+                                    <p>• Advance is deducted from your final food bill (if food bill is lower, difference is not refunded).</p>
+                                    <p>• 100% refund if cancelled ≥ {hrsLabel} before slot or if restaurant/admin cancels.</p>
+                                    <p>• No refund for late cancellations or no-shows.</p>
+                                    {paymentMethod === "razorpay" && (
+                                        <p>• Table held for 10 minutes during online checkout; exiting cancels the hold.</p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )
+                })()}
             </div>
 
              {/* Sticky Action Button */}
@@ -296,9 +513,19 @@ export default function TableBookingConfirmation() {
                 <Button
                     onClick={handleBooking}
                     disabled={bookingInProgress}
-                    className="w-full h-14 bg-[#DC2626] hover:bg-[#b91c1c] text-white font-bold text-lg rounded-2xl transition-all active:scale-[0.98] disabled:opacity-60"
+                    style={{
+                        backgroundImage:
+                            "linear-gradient(to right, var(--user-accent, #DC2626), var(--user-primary-dark, #991b1b))"
+                    }}
+                    className="w-full h-14 text-white font-bold text-lg rounded-2xl transition-all active:scale-[0.98] disabled:opacity-60"
                 >
-                    {bookingInProgress ? "Confirming..." : "Confirm your seat"}
+                    {bookingInProgress
+                        ? (Number(bookingFee) > 0 && paymentMethod === "razorpay" ? "Processing payment..." : "Confirming...")
+                        : (Number(bookingFee) > 0
+                            ? (paymentMethod === "cash"
+                                ? `Confirm & Pay ₹${Number(bookingFee).toFixed(0)} at Restaurant`
+                                : `Pay ₹${Number(bookingFee).toFixed(0)} & Confirm`)
+                            : "Confirm your seat")}
                 </Button>
             </div>
             {/* Special Request Modal Overlay */}

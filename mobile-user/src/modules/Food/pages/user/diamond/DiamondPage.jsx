@@ -28,6 +28,7 @@ import {
   formatMemberDate,
 } from "@food/components/user/diamond/DiamondBrand"
 import { fetchDiamond, getCachedDiamond, setCachedDiamond } from "@food/components/user/diamond/diamondCache"
+import { useDiamondEnabled } from "@food/hooks/useCustomizationSettings"
 
 const BENEFIT_ICONS = {
   free_delivery: Bike,
@@ -124,6 +125,7 @@ function DiamondSkeleton({ top }) {
 
 export default function DiamondPage() {
   const navigate = useNavigate()
+  const isDiamondEnabled = useDiamondEnabled()
   const insets = useSafeAreaInsets()
   const [data, setData] = useState(() => getCachedDiamond())
   const [loading, setLoading] = useState(() => !getCachedDiamond())
@@ -133,16 +135,28 @@ export default function DiamondPage() {
   const enter = useRef(new Animated.Value(0)).current
   const join = useRef(new Animated.Value(0)).current
 
+  useEffect(() => {
+    if (isDiamondEnabled === false || (data && data.featureEnabled === false)) {
+      toast.error("Diamond membership is currently unavailable")
+      navigate("/food/user", { replace: true })
+    }
+  }, [isDiamondEnabled, data, navigate])
+
   const load = useCallback(async () => {
     try {
       const fresh = await fetchDiamond()
+      if (fresh?.featureEnabled === false) {
+        toast.error("Diamond membership is currently unavailable")
+        navigate("/food/user", { replace: true })
+        return
+      }
       if (fresh) setData(fresh)
     } catch {
       if (!getCachedDiamond()) toast.error("Could not load Ariston Cafe Diamond")
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [navigate])
 
   useEffect(() => {
     load()
@@ -227,10 +241,10 @@ export default function DiamondPage() {
 
   const savingRows = savings
     ? [
-        { key: "delivery", icon: Bike, title: "On delivery", amount: savings.delivery, count: savings.deliveryCount },
-        { key: "discount", icon: BadgePercent, title: "Extra discount", amount: savings.discount, count: savings.discountCount },
-        { key: "platform", icon: ReceiptText, title: "Platform fee", amount: savings.platformFee, count: savings.platformFeeCount },
-      ].filter((row) => row.amount > 0)
+      { key: "delivery", icon: Bike, title: "On delivery", amount: savings.delivery, count: savings.deliveryCount },
+      { key: "discount", icon: BadgePercent, title: "Extra discount", amount: savings.discount, count: savings.discountCount },
+      { key: "platform", icon: ReceiptText, title: "Platform fee", amount: savings.platformFee, count: savings.platformFeeCount },
+    ].filter((row) => row.amount > 0)
     : []
 
   return (
