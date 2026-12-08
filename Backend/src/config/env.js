@@ -8,7 +8,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Backend/ — the base a relative UPLOAD_PATH is resolved against.
 const backendRoot = path.resolve(__dirname, '..', '..');
 
-const uploadPath = process.env.UPLOAD_PATH || 'uploads/';
+// The upload folder is fixed; UPLOAD_PATH only overrides it for unusual setups
+const uploadPath = process.env.UPLOAD_PATH || '/var/www/uploads';
 
 /**
  * SMS gateway chosen in Admin > Env Managements (SMS_PROVIDER). Without it, the on/off flags decide as before.

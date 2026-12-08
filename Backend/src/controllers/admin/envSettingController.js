@@ -62,6 +62,14 @@ export const updateEnvSettings = async (req, res) => {
             return res.status(400).json({ success: false, message: 'SMS_PROVIDER must be ninza, smsindiahub or msg91' });
         }
 
+        // Web addresses are written into stored image links: refuse anything that is not a URL
+        for (const key of ["ASSET_BASE_URL", "UPLOAD_REMOTE_ORIGIN"]) {
+            const url = String(updates[key] || "").trim();
+            if (url && !/^https?:\/\/[^\s/]+/i.test(url)) {
+                return res.status(400).json({ success: false, message: key + " must start with http:// or https://" });
+            }
+        }
+
         const toSet = {};
         const toUnset = [];
         for (const [key, value] of Object.entries(updates)) {

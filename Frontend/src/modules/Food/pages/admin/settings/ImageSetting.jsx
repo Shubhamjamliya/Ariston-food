@@ -136,12 +136,12 @@ export default function ImageSetting() {
 
                 <div className="rounded-lg border border-amber-100 bg-white p-3">
                   <p className="font-semibold text-slate-900 mb-1">If Local is selected</p>
-                  <p className="mb-2">Files are saved on the server's disk. The folder depends on the server mode (<code className="rounded bg-slate-100 px-1">NODE_ENV</code>):</p>
+                  <p className="mb-2">Files are saved on the server's disk, in the same folder in every server mode:</p>
                   <ul className="space-y-1.5">
                     <li className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">Development</span>
                       <span className="text-slate-400">→</span>
-                      <code className="rounded bg-slate-100 px-1.5 py-0.5">Backend/uploads</code>
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5">/var/www/uploads</code>
                     </li>
                     <li className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-800">Production</span>

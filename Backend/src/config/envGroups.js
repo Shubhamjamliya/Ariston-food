@@ -3,6 +3,7 @@
  *   app_env_settings → { name: "app_env", settings: { razorpay: { RAZORPAY_TEST_KEY_ID: "<encrypted>", ... }, sms: {...}, ... } }
  */
 export const ENV_GROUPS = {
+    uploads: ['ASSET_BASE_URL', 'UPLOAD_REMOTE_ORIGIN', 'UPLOAD_INTERNAL_SECRET'],
     razorpay: [
         'RAZORPAY_MODE', 'RAZORPAY_TEST_KEY_ID', 'RAZORPAY_TEST_KEY_SECRET', 'RAZORPAY_LIVE_KEY_ID', 'RAZORPAY_LIVE_KEY_SECRET',
         'RAZORPAY_WEBHOOK_SECRET', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET',

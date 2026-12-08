@@ -74,6 +74,11 @@ const SECTIONS = [
     keys: ["EMAIL_HOST", "EMAIL_PORT", "EMAIL_USER", "EMAIL_PASS", "EMAIL_FROM", "EMAIL_LOGO_URL"],
   },
   {
+    id: "uploads", title: "Uploads", icon: Cloud, source: "db",
+    subtitle: "Web address of uploaded images, and sending uploads from a local computer to the live server.",
+    keys: ["ASSET_BASE_URL", "UPLOAD_REMOTE_ORIGIN", "UPLOAD_INTERNAL_SECRET"],
+  },
+  {
     id: "cloudinary", title: "Media storage", icon: Cloud, source: "db",
     subtitle: "Cloudinary account for uploads. Used only when Cloudinary is selected in Image Setting.",
     keys: ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"],
@@ -179,6 +184,10 @@ const FIELDS = {
   EMAIL_PASS: { label: "Password / app password", type: "secret" },
   EMAIL_FROM: { label: "From address", ph: "Your App <no-reply@example.com>", wide: true },
   EMAIL_LOGO_URL: { label: "Logo image URL", ph: "https://yourdomain.com/logo.png", wide: true, hint: "Shown at the top of emails." },
+  // Uploads
+  ASSET_BASE_URL: { label: "Image web address", ph: "https://yourdomain.com", wide: true, hint: "Saved inside every image link. Change only if your domain changes." },
+  UPLOAD_REMOTE_ORIGIN: { label: "Live server for local uploads", ph: "https://yourdomain.com", wide: true, hint: "A local backend sends uploads here. Empty keeps them on the local computer. Ignored on the live server." },
+  UPLOAD_INTERNAL_SECRET: { label: "Upload secret", type: "secret", hint: "Must be the same on the local and live server." },
   // Cloudinary
   CLOUDINARY_CLOUD_NAME: { label: "Cloud name", ph: "your-cloud-name" },
   CLOUDINARY_API_KEY: { label: "API key", ph: "123456789012345" },
