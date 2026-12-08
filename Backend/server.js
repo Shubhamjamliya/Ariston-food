@@ -1,8 +1,8 @@
 import http from 'http';
-import app from './src/app.js';
 import { config } from './src/config/env.js';
 import { validateConfig } from './src/config/validateEnv.js';
 import { connectDB, disconnectDB } from './src/config/db.js';
+import { loadEnvFromDb } from './src/config/envLoader.js';
 import { repairNotificationIndexes } from './src/core/notifications/models/notification.model.js';
 import { connectRedis, closeRedis } from './src/config/redis.js';
 import { initSocket } from './src/config/socket.js';
@@ -56,10 +56,14 @@ const gracefulShutdown = async (signal) => {
 const startServer = async () => {
     try {
         validateConfig();
-        initializeFirebaseRealtime();
 
         // 1. Connect to Database (MongoDB)
         await connectDB();
+        // Credentials saved in Admin > Env Managements override .env
+        await loadEnvFromDb();
+        initializeFirebaseRealtime();
+        // Imported after the settings are loaded, so values read at import time (rate limits ...) use them
+        const { default: app } = await import('./src/app.js');
         // Load dynamic platform mode saved in database (if any)
         await syncPlatformModeFromDB();
         // Old sparse unique index on food_notifications dropped inbox messages; replace it once.

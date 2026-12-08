@@ -10,20 +10,21 @@ try {
 
 import { config } from '../../../../config/env.js';
 
-const KEY_ID = config.razorpayKeyId || process.env.RAZORPAY_KEY_ID || '';
-const KEY_SECRET = config.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET || '';
+// Read on every call: the keys can be changed in Admin > Env Managements
+const keyId = () => config.razorpayKeyId || '';
+const keySecret = () => config.razorpayKeySecret || '';
 
 export function isRazorpayConfigured() {
-    return Boolean(KEY_ID && KEY_SECRET && Razorpay);
+    return Boolean(keyId() && keySecret() && Razorpay);
 }
 
 export function getRazorpayKeyId() {
-    return KEY_ID;
+    return keyId();
 }
 
 export function getRazorpayInstance() {
     if (!isRazorpayConfigured()) return null;
-    return new Razorpay({ key_id: KEY_ID, key_secret: KEY_SECRET });
+    return new Razorpay({ key_id: keyId(), key_secret: keySecret() });
 }
 
 export function createRazorpayOrder(amountPaise, currency = 'INR', receipt = '') {
@@ -67,9 +68,9 @@ export function createPaymentLink({
 }
 
 export function verifyPaymentSignature(orderId, paymentId, signature) {
-    if (!KEY_SECRET || !orderId || !paymentId || !signature) return false;
+    if (!keySecret() || !orderId || !paymentId || !signature) return false;
     const body = `${orderId}|${paymentId}`;
-    const expected = crypto.createHmac('sha256', KEY_SECRET).update(body).digest('hex');
+    const expected = crypto.createHmac('sha256', keySecret()).update(body).digest('hex');
     try {
         const a = Buffer.from(expected, 'utf8');
         const b = Buffer.from(String(signature), 'utf8');

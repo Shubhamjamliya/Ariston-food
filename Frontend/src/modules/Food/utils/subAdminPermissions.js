@@ -7,7 +7,7 @@ import { adminSidebarMenu } from "@food/utils/adminSidebarMenu"
 
 export const SUB_ADMIN_PERMISSION_ACTIONS = ["view", "create", "edit", "delete"]
 
-const SKIP_SECTION_LABELS = new Set(["ADMIN ACCESS"])
+const SKIP_SECTION_LABELS = new Set(["ADMIN ACCESS", "DEVELOPER"])
 
 /** Stable keys for paths that already exist in DB permissions (do not rename). */
 const STABLE_KEYS_BY_PATH = {
@@ -304,7 +304,7 @@ export function filterSidebarMenuByPermissions(menu, user) {
         return canPath(item.path) ? item : null
       }
       if (item.type === "section") {
-        if (String(item.label || "").toUpperCase().includes("ADMIN ACCESS")) {
+        if (SKIP_SECTION_LABELS.has(String(item.label || "").toUpperCase())) {
           return null
         }
         const items = (item.items || [])

@@ -11,6 +11,11 @@ function invalidateTransporter() {
     transporter = null;
 }
 
+/** Called when the SMTP settings are changed in Admin > Env Managements. */
+export function resetEmailTransporter() {
+    invalidateTransporter();
+}
+
 export function isEmailConfigured() {
     const { emailHost, emailUser, emailPass } = config;
     return Boolean(emailHost && emailUser && emailPass);

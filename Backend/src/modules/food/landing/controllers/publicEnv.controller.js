@@ -52,12 +52,14 @@ export const getPublicEnvController = async (_req, res, next) => {
             sanitize(config.firebaseWebVapidKey) ||
             '';
 
-        // Do NOT expose Google Maps server/geocode key here.
+        // Browser Maps key from Admin > Env Managements. It is public in the web bundle already; restrict it by
+        // referrer / API in Google Cloud.
+        const mapsKey = sanitize(process.env.GOOGLE_MAPS_API_KEY);
         return res.status(200).json({
             success: true,
             message: 'Public environment variables fetched',
             data: {
-                VITE_GOOGLE_MAPS_API_KEY: '',
+                VITE_GOOGLE_MAPS_API_KEY: mapsKey,
                 VITE_FIREBASE_API_KEY: apiKey,
                 VITE_FIREBASE_AUTH_DOMAIN: authDomain,
                 VITE_FIREBASE_PROJECT_ID: projectId,
@@ -66,6 +68,7 @@ export const getPublicEnvController = async (_req, res, next) => {
                 VITE_FIREBASE_APP_ID: appId,
                 VITE_FIREBASE_MEASUREMENT_ID: measurementId,
                 VITE_FIREBASE_VAPID_KEY: vapidKey,
+                VITE_FIREBASE_DATABASE_URL: sanitize(process.env.VITE_FIREBASE_DATABASE_URL),
                 FIREBASE_API_KEY: apiKey,
                 FIREBASE_AUTH_DOMAIN: authDomain,
                 FIREBASE_PROJECT_ID: projectId,

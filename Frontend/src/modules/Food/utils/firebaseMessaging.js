@@ -1,4 +1,5 @@
 ﻿import { toast } from "sonner";
+import { publicEnv } from "../../../services/publicEnv.js"
 import { showNotificationToast } from "@/shared/utils/customToasts";
 import { userAPI, restaurantAPI, deliveryAPI, adminAPI } from "@food/api";
 import { initializeApp, getApp, getApps } from "firebase/app";
@@ -941,22 +942,22 @@ async function getFirebasePublicEnv() {
   publicEnvPromise = (async () => {
     try {
       return {
-        apiKey: sanitize(import.meta.env.VITE_FIREBASE_API_KEY) || DEFAULT_FIREBASE_CONFIG.apiKey,
-        authDomain: sanitize(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN) || DEFAULT_FIREBASE_CONFIG.authDomain,
-        projectId: sanitize(import.meta.env.VITE_FIREBASE_PROJECT_ID) || DEFAULT_FIREBASE_CONFIG.projectId,
-        appId: sanitize(import.meta.env.VITE_FIREBASE_APP_ID) || DEFAULT_FIREBASE_CONFIG.appId,
+        apiKey: sanitize(publicEnv("VITE_FIREBASE_API_KEY", import.meta.env.VITE_FIREBASE_API_KEY)) || DEFAULT_FIREBASE_CONFIG.apiKey,
+        authDomain: sanitize(publicEnv("VITE_FIREBASE_AUTH_DOMAIN", import.meta.env.VITE_FIREBASE_AUTH_DOMAIN)) || DEFAULT_FIREBASE_CONFIG.authDomain,
+        projectId: sanitize(publicEnv("VITE_FIREBASE_PROJECT_ID", import.meta.env.VITE_FIREBASE_PROJECT_ID)) || DEFAULT_FIREBASE_CONFIG.projectId,
+        appId: sanitize(publicEnv("VITE_FIREBASE_APP_ID", import.meta.env.VITE_FIREBASE_APP_ID)) || DEFAULT_FIREBASE_CONFIG.appId,
         messagingSenderId:
-          sanitize(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID) || DEFAULT_FIREBASE_CONFIG.messagingSenderId,
-        storageBucket: sanitize(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
-        measurementId: sanitize(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID),
-        vapidKey: sanitize(import.meta.env.VITE_FIREBASE_VAPID_KEY),
+          sanitize(publicEnv("VITE_FIREBASE_MESSAGING_SENDER_ID", import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID)) || DEFAULT_FIREBASE_CONFIG.messagingSenderId,
+        storageBucket: sanitize(publicEnv("VITE_FIREBASE_STORAGE_BUCKET", import.meta.env.VITE_FIREBASE_STORAGE_BUCKET)),
+        measurementId: sanitize(publicEnv("VITE_FIREBASE_MEASUREMENT_ID", import.meta.env.VITE_FIREBASE_MEASUREMENT_ID)),
+        vapidKey: sanitize(publicEnv("VITE_FIREBASE_VAPID_KEY", import.meta.env.VITE_FIREBASE_VAPID_KEY)),
       };
     } catch {
       return {
         ...DEFAULT_FIREBASE_CONFIG,
-        storageBucket: sanitize(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
-        measurementId: sanitize(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID),
-        vapidKey: sanitize(import.meta.env.VITE_FIREBASE_VAPID_KEY),
+        storageBucket: sanitize(publicEnv("VITE_FIREBASE_STORAGE_BUCKET", import.meta.env.VITE_FIREBASE_STORAGE_BUCKET)),
+        measurementId: sanitize(publicEnv("VITE_FIREBASE_MEASUREMENT_ID", import.meta.env.VITE_FIREBASE_MEASUREMENT_ID)),
+        vapidKey: sanitize(publicEnv("VITE_FIREBASE_VAPID_KEY", import.meta.env.VITE_FIREBASE_VAPID_KEY)),
       };
     } finally {
       publicEnvPromise = null;

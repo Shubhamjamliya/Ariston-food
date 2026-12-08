@@ -212,14 +212,17 @@ if (typeof window !== 'undefined') {
 
 import { AppProviders } from './app/providers.jsx'
 import { installNativeApiErrorBridge } from './shared/utils/apiError.js'
+import { loadPublicEnv } from './services/publicEnv.js'
 
 installNativeApiErrorBridge()
 
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Root element not found')
 
-createRoot(rootElement).render(
-  <AppProviders>
-    <App />
-  </AppProviders>
-)
+loadPublicEnv().finally(() => {
+  createRoot(rootElement).render(
+    <AppProviders>
+      <App />
+    </AppProviders>
+  )
+})

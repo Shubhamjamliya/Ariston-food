@@ -1,7 +1,9 @@
 /**
  * Google Maps API Key Utility
- * Uses build-time env only (no backend calls).
+ * Key from Admin > Env Managements, else the build-time env.
  */
+
+import { publicEnv } from "../../../services/publicEnv.js";
 
 let cachedApiKey = null;
 
@@ -21,7 +23,7 @@ export async function getGoogleMapsApiKey() {
     return cachedApiKey;
   }
 
-  cachedApiKey = sanitizeApiKey(import.meta.env.VITE_GOOGLE_MAPS_API_KEY);
+  cachedApiKey = sanitizeApiKey(publicEnv("VITE_GOOGLE_MAPS_API_KEY", import.meta.env.VITE_GOOGLE_MAPS_API_KEY));
   return cachedApiKey;
 }
 

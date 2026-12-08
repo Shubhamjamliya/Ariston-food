@@ -1,4 +1,5 @@
 ﻿import { useState } from "react"
+import { publicEnv } from "../../../../../services/publicEnv.js"
 import { Cloud, Settings, Info } from "lucide-react"
 const debugLog = (...args) => {}
 const debugWarn = (...args) => {}
@@ -129,13 +130,13 @@ export default function FirebaseNotification() {
   const [messages, setMessages] = useState(notificationMessages)
   const [firebaseConfig, setFirebaseConfig] = useState({
     serviceFileContent: "",
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
-    fcmProjectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
-    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
-    appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
-    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
-    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || ""
+    apiKey: publicEnv("VITE_FIREBASE_API_KEY", import.meta.env.VITE_FIREBASE_API_KEY),
+    fcmProjectId: publicEnv("VITE_FIREBASE_PROJECT_ID", import.meta.env.VITE_FIREBASE_PROJECT_ID),
+    messagingSenderId: publicEnv("VITE_FIREBASE_MESSAGING_SENDER_ID", import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+    authDomain: publicEnv("VITE_FIREBASE_AUTH_DOMAIN", import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+    appId: publicEnv("VITE_FIREBASE_APP_ID", import.meta.env.VITE_FIREBASE_APP_ID),
+    storageBucket: publicEnv("VITE_FIREBASE_STORAGE_BUCKET", import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+    measurementId: publicEnv("VITE_FIREBASE_MEASUREMENT_ID", import.meta.env.VITE_FIREBASE_MEASUREMENT_ID)
   })
 
   const handleMessageToggle = (id) => {
@@ -164,13 +165,13 @@ export default function FirebaseNotification() {
     setMessages(notificationMessages)
     setFirebaseConfig({
       serviceFileContent: "",
-      apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
-    fcmProjectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
-    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
-    appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
-    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
-    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || ""
+      apiKey: publicEnv("VITE_FIREBASE_API_KEY", import.meta.env.VITE_FIREBASE_API_KEY),
+    fcmProjectId: publicEnv("VITE_FIREBASE_PROJECT_ID", import.meta.env.VITE_FIREBASE_PROJECT_ID),
+    messagingSenderId: publicEnv("VITE_FIREBASE_MESSAGING_SENDER_ID", import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+    authDomain: publicEnv("VITE_FIREBASE_AUTH_DOMAIN", import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+    appId: publicEnv("VITE_FIREBASE_APP_ID", import.meta.env.VITE_FIREBASE_APP_ID),
+    storageBucket: publicEnv("VITE_FIREBASE_STORAGE_BUCKET", import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+    measurementId: publicEnv("VITE_FIREBASE_MEASUREMENT_ID", import.meta.env.VITE_FIREBASE_MEASUREMENT_ID)
     })
   }
 

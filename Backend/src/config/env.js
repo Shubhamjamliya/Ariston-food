@@ -10,7 +10,32 @@ const backendRoot = path.resolve(__dirname, '..', '..');
 
 const uploadPath = process.env.UPLOAD_PATH || 'uploads/';
 
-export const config = {
+/**
+ * SMS gateway chosen in Admin > Env Managements (SMS_PROVIDER). Without it, the on/off flags decide as before.
+ */
+const smsFlag = (provider, flagName) => {
+    const chosen = String(process.env.SMS_PROVIDER || '').trim().toLowerCase();
+    return chosen ? chosen === provider : process.env[flagName] === 'true';
+};
+
+/**
+ * Razorpay keys. RAZORPAY_MODE=test|live picks that mode's keys (or RAZORPAY_KEY_ID when it belongs to that mode).
+ * Without a mode, RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET are used as before.
+ */
+const resolveRazorpayKeys = () => {
+    const mode = String(process.env.RAZORPAY_MODE || '').trim().toLowerCase();
+    const keyId = String(process.env.RAZORPAY_KEY_ID || '').trim();
+    const keySecret = String(process.env.RAZORPAY_KEY_SECRET || '').trim();
+    if (mode !== 'test' && mode !== 'live') return { keyId, keySecret };
+    if (keyId.startsWith(`rzp_${mode}_`) && keySecret) return { keyId, keySecret };
+    const prefix = `RAZORPAY_${mode.toUpperCase()}_`;
+    return {
+        keyId: String(process.env[`${prefix}KEY_ID`] || '').trim(),
+        keySecret: String(process.env[`${prefix}KEY_SECRET`] || '').trim(),
+    };
+};
+
+const buildConfig = () => ({
     // Basic server config
     port: process.env.PORT || 5000,
     host: process.env.HOST || '0.0.0.0',
@@ -49,14 +74,14 @@ export const config = {
     smsDltTemplateId: process.env.SMS_INDIA_HUB_DLT_TEMPLATE_ID,
 
     // NinzaSMS
-    ninzaSmsEnabled: process.env.NINZA_SMS_ENABLED === 'true',
+    ninzaSmsEnabled: smsFlag('ninza', 'NINZA_SMS_ENABLED'),
     ninzaSmsApiKey: process.env.NINZA_SMS_API_KEY,
     ninzaSmsSenderId: process.env.NINZA_SMS_SENDER_ID,
     ninzaSmsRout: process.env.NINZA_SMS_ROUT || 'sms',
 
     // Service Toggles
-    smsHubEnabled: process.env.SMS_HUB_ENABLED === 'true',
-    msg91Enabled: process.env.MSG91_ENABLED === 'true',
+    smsHubEnabled: smsFlag('smsindiahub', 'SMS_HUB_ENABLED'),
+    msg91Enabled: smsFlag('msg91', 'MSG91_ENABLED'),
 
     // Rate limiting (see Backend/.env RATE_LIMIT_* / AUTH_RATE_LIMIT_*)
     rateLimitEnabled: process.env.RATE_LIMIT_ENABLED !== 'false',
@@ -138,8 +163,8 @@ export const config = {
     socketCorsOrigin: process.env.SOCKET_CORS_ORIGIN || '*',
 
     // Razorpay (payments)
-    razorpayKeyId: process.env.RAZORPAY_KEY_ID,
-    razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET,
+    razorpayKeyId: resolveRazorpayKeys().keyId,
+    razorpayKeySecret: resolveRazorpayKeys().keySecret,
     razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET, // ✅ NEW
 
     // Email (SMTP) – for admin forgot password OTP etc.
@@ -157,4 +182,11 @@ export const config = {
     // The pinned restaurant ObjectId used in single_vendor mode.
     // Must be a valid 24-character MongoDB ObjectId.
     defaultRestaurantId: String(process.env.DEFAULT_RESTAURANT_ID || '').trim(),
+});
+
+export const config = buildConfig();
+
+/** Re-read process.env after settings from the database (Admin > Env Managements) are applied. */
+export const updateConfig = () => {
+    Object.assign(config, buildConfig());
 };

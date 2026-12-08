@@ -1,17 +1,19 @@
+import { publicEnv } from "../../services/publicEnv.js"
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
 
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "",
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || ""
-};
+// Built when first needed, after the saved settings are loaded
+const getFirebaseConfig = () => ({
+  apiKey: publicEnv("VITE_FIREBASE_API_KEY", import.meta.env.VITE_FIREBASE_API_KEY),
+  authDomain: publicEnv("VITE_FIREBASE_AUTH_DOMAIN", import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+  projectId: publicEnv("VITE_FIREBASE_PROJECT_ID", import.meta.env.VITE_FIREBASE_PROJECT_ID),
+  appId: publicEnv("VITE_FIREBASE_APP_ID", import.meta.env.VITE_FIREBASE_APP_ID),
+  messagingSenderId: publicEnv("VITE_FIREBASE_MESSAGING_SENDER_ID", import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  storageBucket: publicEnv("VITE_FIREBASE_STORAGE_BUCKET", import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+  measurementId: publicEnv("VITE_FIREBASE_MEASUREMENT_ID", import.meta.env.VITE_FIREBASE_MEASUREMENT_ID),
+  databaseURL: publicEnv("VITE_FIREBASE_DATABASE_URL", import.meta.env.VITE_FIREBASE_DATABASE_URL)
+});
 
 // Internal state
 let app;
@@ -27,7 +29,7 @@ function initializeBaseApp() {
   // Use the [DEFAULT] app only: the push-messaging app is created under its own name without a
   // databaseURL, and picking it made live tracking use the wrong (default-region) database.
   const existingDefault = getApps().find((a) => a.name === '[DEFAULT]');
-  app = existingDefault || initializeApp(firebaseConfig);
+  app = existingDefault || initializeApp(getFirebaseConfig());
   return app;
 }
 

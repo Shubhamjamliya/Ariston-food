@@ -4,6 +4,8 @@
  */
 import { config } from '../../config/env.js';
 import { logger } from '../../utils/logger.js';
+import { connectDB } from '../../config/db.js';
+import { loadEnvFromDb } from '../../config/envLoader.js';
 import { getBullMQConnection, pingBullMQRedis } from '../connection.js';
 
 const WAIT_MS = 3000;
@@ -29,7 +31,12 @@ export async function waitForBullMQRedis() {
             return null;
         }
         const ok = await pingBullMQRedis();
-        if (ok) return connection;
+        if (ok) {
+            // Credentials saved in Admin > Env Managements override .env
+            await connectDB();
+            await loadEnvFromDb();
+            return connection;
+        }
 
         logger.warn(
             `Worker: waiting for Redis… (${attempt}/${MAX_WAIT_ATTEMPTS})`,

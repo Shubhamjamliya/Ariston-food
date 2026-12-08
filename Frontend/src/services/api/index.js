@@ -170,6 +170,13 @@ export const notificationAPI = {
 
 /** Admin API - new backend only (GET /auth/me, PATCH /auth/admin/profile, POST /auth/admin/change-password) */
 export const adminAPI = {
+  // Env Managements (main admin only)
+  getEnvSettings: () => apiClient.get("/food/admin/env", { contextModule: "admin" }),
+  updateEnvSettings: (data) => apiClient.put("/food/admin/env", data, { contextModule: "admin" }),
+  getServerEnv: (reveal = false) =>
+    apiClient.get("/food/admin/env/server", { contextModule: "admin", params: reveal ? { reveal: 1 } : {} }),
+  updateServerEnv: (data) => apiClient.put("/food/admin/env/server", data, { contextModule: "admin" }),
+  reloadServers: () => apiClient.post("/food/admin/env/reload", {}, { contextModule: "admin" }),
   getSidebarBadges: () =>
     adminCachedGet("/food/admin/sidebar-badges", { contextModule: "admin" }, { ttlMs: 12000, staleOn429Ms: 90000 }),
   login: (email, password) => authService.adminLogin(email, password),

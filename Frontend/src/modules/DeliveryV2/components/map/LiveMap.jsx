@@ -1,3 +1,4 @@
+import { publicEnv } from "../../../../services/publicEnv.js"
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { 
   GoogleMap, 
@@ -122,7 +123,7 @@ export const LiveMap = ({ onMapClick, onMapLoad, onPathReceived, onPolylineRecei
   const tripStatus = useDeliveryStore((state) => state.getFocusedTripStatus());
   
   const { isLoaded, loadError } = useJsApiLoader({
-    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
+    googleMapsApiKey: publicEnv("VITE_GOOGLE_MAPS_API_KEY", import.meta.env.VITE_GOOGLE_MAPS_API_KEY),
     libraries: LIBRARIES
   });
 

@@ -300,6 +300,13 @@ export const adminSidebarMenu = [
   },
   {
     type: "section",
+    label: "DEVELOPER",
+    items: [
+      { type: "link", label: "Env Managements", path: "/admin/food/env-managements", icon: "Database" },
+    ],
+  },
+  {
+    type: "section",
     label: "PAGES & SOCIAL MEDIA",
     items: [
       { type: "link", label: "About Us", path: "/admin/food/pages-social-media/about", icon: "Globe" },
