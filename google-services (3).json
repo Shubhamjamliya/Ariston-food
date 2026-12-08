@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "804240817998",
+    "firebase_url": "https://aristontheoasis-7ff6b-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "aristontheoasis-7ff6b",
+    "storage_bucket": "aristontheoasis-7ff6b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:804240817998:android:14983959ac6517d766281f",
+        "android_client_info": {
+          "package_name": "com.ariston.delivery"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKs5cHb5v53kyBR-MnUOZKpeeVy8OL2eo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:804240817998:android:396941c69cdce82366281f",
+        "android_client_info": {
+          "package_name": "com.ariston.restaurant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKs5cHb5v53kyBR-MnUOZKpeeVy8OL2eo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:804240817998:android:da99c2f5e825ca4866281f",
+        "android_client_info": {
+          "package_name": "com.ariston.user"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKs5cHb5v53kyBR-MnUOZKpeeVy8OL2eo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
