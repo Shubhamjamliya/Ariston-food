@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#15498B",
     "android": {
-      "package": "com.delivery.aristonrider",
+      "package": "com.ariston.delivery",
       "versionCode": 1,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {

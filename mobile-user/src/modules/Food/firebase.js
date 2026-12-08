@@ -2,7 +2,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
 
-const firebaseConfig = {
+const getFirebaseConfig = () => ({
   apiKey: globalThis.__ENV__.VITE_FIREBASE_API_KEY || "",
   authDomain: globalThis.__ENV__.VITE_FIREBASE_AUTH_DOMAIN || "",
   projectId: globalThis.__ENV__.VITE_FIREBASE_PROJECT_ID || "",
@@ -11,7 +11,7 @@ const firebaseConfig = {
   storageBucket: globalThis.__ENV__.VITE_FIREBASE_STORAGE_BUCKET || "",
   measurementId: globalThis.__ENV__.VITE_FIREBASE_MEASUREMENT_ID || "",
   databaseURL: globalThis.__ENV__.VITE_FIREBASE_DATABASE_URL || ""
-};
+});
 
 // Internal state
 let app;
@@ -27,7 +27,7 @@ function initializeBaseApp() {
   // Use the [DEFAULT] app only: the push-messaging app is created under its own name without a
   // databaseURL, and picking it made live tracking use the wrong (default-region) database.
   const existingDefault = getApps().find((a) => a.name === '[DEFAULT]');
-  app = existingDefault || initializeApp(firebaseConfig);
+  app = existingDefault || initializeApp(getFirebaseConfig());
   return app;
 }
 

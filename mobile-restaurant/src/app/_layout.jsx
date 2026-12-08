@@ -9,6 +9,7 @@ import * as Notifications from 'expo-notifications';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { hydrateStorage } from '@/lib/storage';
+import { loadPublicEnv } from '@/config/publicEnv';
 import { RouteSync, navigateTo } from '@/lib/router';
 import { routeFromNotification } from '@/lib/push';
 import { ThemeProvider, restaurantTheme } from '@/theme';
@@ -42,6 +43,7 @@ export default function RootLayout() {
   useEffect(() => {
     hydrateStorage()
       .catch(() => {})
+      .then(loadPublicEnv)
       .finally(() => {
         // signed out: the login banners start downloading now, while the splash plays
         if (!localStorage.getItem('restaurant_accessToken')) preloadLoginImages('restaurant');

@@ -1,6 +1,7 @@
 // The web code reads its config as import.meta.env.VITE_*; the ported files read the same names from globalThis.__ENV__.
 // EXPO_PUBLIC_* values are inlined at build time, so every one has to be written out here literally.
-export const ENV = Object.freeze({
+// not frozen: publicEnv.js fills in the Firebase values from the server
+export const ENV = {
   DEV: __DEV__,
   PROD: !__DEV__,
   MODE: __DEV__ ? 'development' : 'production',
@@ -19,9 +20,9 @@ export const ENV = Object.freeze({
   VITE_FIREBASE_APP_ID: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '',
   VITE_FIREBASE_MEASUREMENT_ID: process.env.EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID || '',
   VITE_FIREBASE_DATABASE_URL: process.env.EXPO_PUBLIC_FIREBASE_DATABASE_URL || '',
-});
+};
 
 export const API_BASE_URL = ENV.VITE_API_BASE_URL.replace(/\/$/, '');
 export const BACKEND_ORIGIN = ENV.VITE_BACKEND_ORIGIN.replace(/\/$/, '');
 export const GOOGLE_MAPS_API_KEY = ENV.VITE_GOOGLE_MAPS_API_KEY;
-export const ANDROID_PACKAGE = 'com.delivery.aristonrider';
+export const ANDROID_PACKAGE = 'com.ariston.delivery';

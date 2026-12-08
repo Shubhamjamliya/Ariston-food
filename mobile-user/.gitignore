@@ -45,3 +45,6 @@ yarn-error.*
 google-services.json
 # release signing (never commit)
 keystore/
+
+# local backup of the old app settings
+.env.before-cleanup

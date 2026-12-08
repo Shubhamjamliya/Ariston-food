@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#66001D",
     "android": {
-      "package": "com.restaurant.aristoncafe",
+      "package": "com.ariston.restaurant",
       "versionCode": 1,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {

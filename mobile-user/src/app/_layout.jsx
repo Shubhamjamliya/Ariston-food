@@ -9,6 +9,7 @@ import { Provider as ReduxProvider } from 'react-redux';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { hydrateStorage } from '@/lib/storage';
+import { loadPublicEnv } from '@/config/publicEnv';
 import { RouteSync, navigateTo } from '@/lib/router';
 import { routeFromNotification } from '@/lib/push';
 import { ThemeProvider, brand, resolveThemeScheme } from '@/theme';
@@ -49,7 +50,7 @@ export default function RootLayout() {
   const [storageReady, setStorageReady] = useState(false);
 
   useEffect(() => {
-    hydrateStorage().finally(() => {
+    hydrateStorage().then(loadPublicEnv).finally(() => {
       // signed out: the login banners start downloading now, while the splash plays
       if (!localStorage.getItem('user_accessToken')) preloadLoginImages('user');
       setStorageReady(true);
