@@ -1918,9 +1918,23 @@ export const getRestaurantComplaints = async (restaurantId, query = {}) => {
  */
 export const listRestaurantsUnderPriceLimit = async (query = {}, priceLimit = 250) => {
     const zoneIdRaw = String(query.zoneId || '').trim();
-    if (!zoneIdRaw || !mongoose.Types.ObjectId.isValid(zoneIdRaw)) {
+    const restaurantIdRaw = String(query.restaurantId || '').trim();
+    const hasRestaurantFilter = Boolean(restaurantIdRaw);
+    if (!hasRestaurantFilter && (!zoneIdRaw || !mongoose.Types.ObjectId.isValid(zoneIdRaw))) {
         throw new ValidationError('Valid zoneId is required for Under 250 fetching');
     }
+
+    const restaurantQuery = hasRestaurantFilter
+        ? {
+              ...(mongoose.Types.ObjectId.isValid(restaurantIdRaw)
+                  ? { _id: new mongoose.Types.ObjectId(restaurantIdRaw) }
+                  : { $or: [{ restaurantId: restaurantIdRaw }, { slug: restaurantIdRaw }] }),
+              status: 'approved',
+          }
+        : {
+              zoneId: new mongoose.Types.ObjectId(zoneIdRaw),
+              status: 'approved',
+          };
 
     const effectivePrice =
         Number(query.priceLimit) > 0 ? Number(query.priceLimit) : Number(priceLimit) || 250;
@@ -1960,7 +1974,7 @@ export const listRestaurantsUnderPriceLimit = async (query = {}, priceLimit = 25
                 { price: { $lte: effectivePrice } },
                 { 'variants.price': { $lte: effectivePrice } },
             ],
-            isAvailable: true,
+            isAvailable: { $ne: false },
             approvalStatus: 'approved',
         })
             .select(
@@ -2053,10 +2067,7 @@ export const listRestaurantsUnderPriceLimit = async (query = {}, priceLimit = 25
         let exhausted = false;
 
         while (collected.length < need) {
-            const batch = await FoodRestaurant.find({
-                zoneId: new mongoose.Types.ObjectId(zoneIdRaw),
-                status: 'approved',
-            })
+            const batch = await FoodRestaurant.find(restaurantQuery)
                 .select(restaurantSelect)
                 .sort({ rating: -1, totalRatings: -1, _id: 1 })
                 .skip(scanned)
@@ -2100,10 +2111,7 @@ export const listRestaurantsUnderPriceLimit = async (query = {}, priceLimit = 25
     }
 
     // Full list (legacy / rare): one pass for entire zone
-    const restaurantsInZone = await FoodRestaurant.find({
-        zoneId: new mongoose.Types.ObjectId(zoneIdRaw),
-        status: 'approved',
-    })
+    const restaurantsInZone = await FoodRestaurant.find(restaurantQuery)
         .select(restaurantSelect)
         .sort({ rating: -1, totalRatings: -1 })
         .lean();
