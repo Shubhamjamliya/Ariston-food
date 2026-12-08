@@ -3053,6 +3053,27 @@ export const diningAPI = {
     apiClient.post("/food/dining/bookings", payload, {
       contextModule: 'user'
     }),
+  getAvailability: (restaurantRef, { date, guests } = {}) => {
+    const idOrSlug = restaurantRef?._id || restaurantRef?.id || restaurantRef?.restaurantId || (typeof restaurantRef === 'string' ? restaurantRef : '');
+    return apiClient.get(`/food/dining/bookings/availability/${idOrSlug}`, {
+      params: { date, guests },
+      contextModule: 'user'
+    });
+  },
+  cancelBooking: (bookingId) =>
+    apiClient.patch(`/food/dining/bookings/${String(bookingId)}/cancel`, {}, {
+      contextModule: 'user'
+    }),
+  verifyBookingPayment: (bookingId, payload) =>
+    apiClient.post(`/food/dining/bookings/${String(bookingId)}/verify-payment`, payload ?? {}, {
+      contextModule: 'user'
+    }),
+  failBookingPayment: (bookingId, reason = '') =>
+    apiClient.post(`/food/dining/bookings/${String(bookingId)}/fail-payment`, { reason }, {
+      contextModule: 'user'
+    }),
+  getPublicDiningSettings: () =>
+    apiClient.get('/food/dining/bookings/settings/public', { contextModule: 'user' }),
 };
 export const heroBannerAPI = createStubAPI();
 export const publicAPI = createStubAPI();

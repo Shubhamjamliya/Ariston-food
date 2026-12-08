@@ -292,6 +292,28 @@ function formatReceiptDateTime(dateInput) {
   return `${dd}/${mm}/${yy} ${hh}:${min}`;
 }
 
+function formatInvoiceDate(dateInput) {
+  const d = dateInput ? new Date(dateInput) : new Date();
+  if (Number.isNaN(d.getTime())) return formatInvoiceDate(new Date());
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = String(d.getFullYear());
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function formatBillNo(src = {}, orderId = 'ORD') {
+  const explicit = String(src.billNo || src.billNumber || src.invoiceNumber || '').trim();
+  if (explicit) return explicit;
+  const digits = String(orderId || '').replace(/\D/g, '');
+  if (digits) return `ATO-${digits.slice(-6).padStart(6, '0')}`;
+  return `ATO-${String(orderId || '000001').slice(-6).toUpperCase().padStart(6, '0')}`;
+}
+
+function formatMoneyAmount(val) {
+  const n = Number(val) || 0;
+  return Number.isInteger(n) ? String(n) : n.toFixed(2);
+}
+
 function formatAddress(addr) {
   if (!addr) return '';
   if (typeof addr === 'string') return addr.trim();
@@ -402,7 +424,9 @@ export function normalizeBillPayload(orderInput = {}) {
   const subtotal =
     Number(billing.itemSubtotal ?? pricing.baseSubtotal ?? pricing.subtotal) ||
     items.reduce((s, it) => s + it.lineTotal, 0);
-  const taxes = Number(billing.taxes ?? pricing.tax ?? pricing.gst ?? 0) || 0;
+  const rawTaxes = Number(billing.taxes ?? pricing.tax ?? pricing.gst ?? src.tax ?? 0) || 0;
+  const gstRate = 0.05;
+  const taxes = rawTaxes > 0 ? rawTaxes : Math.round(subtotal * gstRate * 100) / 100;
   const packagingFee = Number(billing.packagingFee ?? pricing.packagingFee ?? 0) || 0;
   const deliveryFee =
     normalizedType === 'delivery'
@@ -412,33 +436,72 @@ export function normalizeBillPayload(orderInput = {}) {
     Number(billing.discount ?? pricing.discount ?? 0) +
     Number(billing.couponDiscount ?? pricing.couponDiscount ?? 0) +
     Number(billing.referralDiscount ?? pricing.referralDiscount ?? 0);
+  const rawTotal = Number(billing.total ?? pricing.total ?? src.total) || 0;
   const total =
-    Number(billing.total ?? pricing.total ?? src.total) ||
-    Math.max(0, subtotal + taxes + packagingFee + deliveryFee - discount);
+    rawTaxes > 0 && rawTotal > 0
+      ? rawTotal
+      : Math.max(0, Math.round((subtotal + taxes + packagingFee + deliveryFee - discount) * 100) / 100);
 
   const paymentMethod = String(
-    src.paymentMethod || src.payment?.method || src.payment || 'N/A',
+    src.paymentMethod || src.payment?.method || src.payment || 'UPI',
   )
     .replace(/_/g, ' ')
     .toUpperCase();
+
+  const paymentStatusRaw = String(src.paymentStatus || src.payment?.status || '')
+    .trim()
+    .toUpperCase();
+  const isPaid =
+    paymentStatusRaw === 'PAID' ||
+    paymentStatusRaw === 'COMPLETED' ||
+    paymentStatusRaw === 'SUCCESS' ||
+    (paymentStatusRaw === '' && paymentMethod !== 'COD' && paymentMethod !== 'CASH');
+  const paymentBadgeLabel = `${isPaid ? 'PAID' : paymentStatusRaw || 'PENDING'} · ${paymentMethod}`;
 
   const customerNote = String(
     src.note || src.restaurantNote || src.specialRequest || '',
   ).trim();
 
   const restaurantName = String(
-    src.restaurantName || src.restaurant || 'Ariston Cafe',
+    src.restaurantName || src.restaurant || 'Ariston The Oasis',
   ).trim();
 
+  const branchLine = String(
+    src.branchName || src.restaurantBranch || 'GOLD HUB BRANCH · KALABURAGI',
+  )
+    .trim()
+    .toUpperCase();
+
+  const cleanOrderId = orderId.startsWith('#') ? orderId.slice(1) : orderId;
+  const foodId = String(
+    src.foodId ||
+      src.food_id ||
+      raw.foodId ||
+      raw.food_id ||
+      src.order_id ||
+      raw.order_id ||
+      cleanOrderId ||
+      src.orderMongoId ||
+      raw._id ||
+      src._id ||
+      `ORD-${Date.now()}`,
+  )
+    .replace(/^#/, '')
+    .trim();
+
   return {
-    orderId,
+    orderId: cleanOrderId,
+    foodId,
+    billNo: formatBillNo(src, cleanOrderId),
     kotNumber,
     kotLabel: `KOT - ${kotNumber}`,
     dateTimeLabel: formatReceiptDateTime(src.createdAt || src.updatedAt),
+    dateOnlyLabel: formatInvoiceDate(src.createdAt || src.updatedAt),
     orderType: normalizedType,
     orderTypeLabel,
     tableNumber,
     restaurantName,
+    branchLine,
     customerName,
     customerPhone,
     customerAddress,
@@ -446,11 +509,14 @@ export function normalizeBillPayload(orderInput = {}) {
     items,
     subtotal,
     taxes,
+    gstRateLabel: 'GST (5%)',
     packagingFee,
     deliveryFee,
     discount,
     total,
     paymentMethod,
+    paymentBadgeLabel,
+    isPaid,
   };
 }
 
@@ -497,24 +563,39 @@ function buildEscPosBytes(ticket, style = 'kot', paperWidthMm = 80) {
   pushBytes(0x1b, 0x45, 0x00); // Bold off
 
   if (style === 'bill') {
-    pushBytes(0x1b, 0x45, 0x01);
-    centerLine(ticket.restaurantName);
+    pushBytes(0x1b, 0x45, 0x01, 0x1d, 0x21, 0x11); // Bold + 2x size
+    centerLine('ARISTON');
+    pushBytes(0x1d, 0x21, 0x00); // Normal size
+    centerLine('THE OASIS');
     pushBytes(0x1b, 0x45, 0x00);
-  }
-
-  centerLine(ticket.dateTimeLabel);
-  pushBytes(0x1b, 0x45, 0x01, 0x1d, 0x21, 0x11); // Bold + 2x size
-  centerLine(ticket.kotLabel);
-  pushBytes(0x1d, 0x21, 0x00); // Normal size
-  centerLine(ticket.orderTypeLabel);
-  pushBytes(0x1b, 0x45, 0x00);
-
-  if (ticket.tableNumber) {
+    centerLine(ticket.branchLine || 'GOLD HUB BRANCH - KALABURAGI');
     pushBytes(0x1b, 0x45, 0x01);
-    centerLine(`Table No: ${ticket.tableNumber}`);
+    centerLine('TAX INVOICE');
     pushBytes(0x1b, 0x45, 0x00);
+    leftLine(sep);
+    leftLine(`Bill No: ${ticket.billNo}`);
+    leftLine(`Date: ${ticket.dateOnlyLabel}`);
+    if (ticket.customerName || ticket.customerPhone) {
+      const contact = [ticket.customerName, ticket.customerPhone].filter(Boolean).join(' - ');
+      for (const line of wrapFixedWidth(`Customer: ${contact}`, cols)) leftLine(line);
+    }
+    leftLine(`Order ID: #${ticket.orderId}`);
+    leftLine(`Order Type: ${ticket.orderTypeLabel}${ticket.tableNumber ? ` (Table ${ticket.tableNumber})` : ''}`);
   } else {
-    centerLine(`Order: #${ticket.orderId}`);
+    centerLine(ticket.dateTimeLabel);
+    pushBytes(0x1b, 0x45, 0x01, 0x1d, 0x21, 0x11); // Bold + 2x size
+    centerLine(ticket.kotLabel);
+    pushBytes(0x1d, 0x21, 0x00); // Normal size
+    centerLine(ticket.orderTypeLabel);
+    pushBytes(0x1b, 0x45, 0x00);
+
+    if (ticket.tableNumber) {
+      pushBytes(0x1b, 0x45, 0x01);
+      centerLine(`Table No: ${ticket.tableNumber}`);
+      pushBytes(0x1b, 0x45, 0x00);
+    } else {
+      centerLine(`Order: #${ticket.orderId}`);
+    }
   }
 
   leftLine(sep);
@@ -556,37 +637,46 @@ function buildEscPosBytes(ticket, style = 'kot', paperWidthMm = 80) {
     }
   }
 
-  leftLine(sep);
-  if (ticket.customerName || ticket.customerPhone) {
-    const contact = [ticket.customerName, ticket.customerPhone].filter(Boolean).join(' - ');
-    for (const line of wrapFixedWidth(`Customer: ${contact}`, cols)) leftLine(line);
-  }
-  if (ticket.orderType === 'delivery' && ticket.customerAddress) {
-    for (const line of wrapFixedWidth(`Address: ${ticket.customerAddress}`, cols)) leftLine(line);
-  }
-  for (const line of wrapFixedWidth(`Customer Notes: ${ticket.customerNote || '-'}`, cols)) {
-    leftLine(line);
+  if (style !== 'bill') {
+    leftLine(sep);
+    if (ticket.customerName || ticket.customerPhone) {
+      const contact = [ticket.customerName, ticket.customerPhone].filter(Boolean).join(' - ');
+      for (const line of wrapFixedWidth(`Customer: ${contact}`, cols)) leftLine(line);
+    }
+    if (ticket.orderType === 'delivery' && ticket.customerAddress) {
+      for (const line of wrapFixedWidth(`Address: ${ticket.customerAddress}`, cols)) leftLine(line);
+    }
+    for (const line of wrapFixedWidth(`Customer Notes: ${ticket.customerNote || '-'}`, cols)) {
+      leftLine(line);
+    }
   }
 
   if (style === 'bill' || style === 'kot_bill') {
     leftLine(sep);
     leftLine(`${'Subtotal'.padEnd(cols - 12)}${`Rs.${ticket.subtotal.toFixed(2)}`.padStart(12)}`);
+    leftLine(`${'GST (5%)'.padEnd(cols - 12)}${`Rs.${ticket.taxes.toFixed(2)}`.padStart(12)}`);
     if (ticket.packagingFee > 0) {
       leftLine(`${'Packaging'.padEnd(cols - 12)}${`Rs.${ticket.packagingFee.toFixed(2)}`.padStart(12)}`);
     }
-    if (ticket.taxes > 0) {
-      leftLine(`${'Taxes'.padEnd(cols - 12)}${`Rs.${ticket.taxes.toFixed(2)}`.padStart(12)}`);
-    }
     if (ticket.deliveryFee > 0) {
-      leftLine(`${'Delivery Fee'.padEnd(cols - 12)}${`Rs.${ticket.deliveryFee.toFixed(2)}`.padStart(12)}`);
+      leftLine(`${'Delivery Charge'.padEnd(cols - 15)}${`Rs.${ticket.deliveryFee.toFixed(2)}`.padStart(15)}`);
     }
     if (ticket.discount > 0) {
       leftLine(`${'Discount'.padEnd(cols - 12)}${`-Rs.${ticket.discount.toFixed(2)}`.padStart(12)}`);
     }
+    leftLine(sep);
     pushBytes(0x1b, 0x45, 0x01);
-    leftLine(`${'TOTAL'.padEnd(cols - 12)}${`Rs.${ticket.total.toFixed(2)}`.padStart(12)}`);
+    leftLine(`${'Grand Total'.padEnd(cols - 12)}${`Rs.${ticket.total.toFixed(2)}`.padStart(12)}`);
     pushBytes(0x1b, 0x45, 0x00);
-    leftLine(`Payment: ${ticket.paymentMethod}`);
+    leftLine(ticket.paymentBadgeLabel);
+    if (style === 'bill') {
+      leftLine(sep);
+      pushBytes(0x1b, 0x45, 0x01);
+      centerLine('Thank You for Ordering!');
+      pushBytes(0x1b, 0x45, 0x00);
+      centerLine('We hope to serve you again.');
+      centerLine('ARISTON THE OASIS');
+    }
   }
 
   leftLine('');
@@ -595,8 +685,210 @@ function buildEscPosBytes(ticket, style = 'kot', paperWidthMm = 80) {
   return new Uint8Array(bytes);
 }
 
+/** Build the modern ARISTON THE OASIS Tax Invoice PDF (style === 'bill') sized for 80mm/58mm roll. */
+async function buildTaxInvoicePdfDoc(ticket, paperWidthMm = 80) {
+  const { jsPDF } = await import('jspdf');
+  const margin = 5;
+  const usableW = paperWidthMm - margin * 2;
+  const itemColW = usableW * 0.56;
+  const cx = paperWidthMm / 2;
+
+  const measureDoc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [paperWidthMm, 280] });
+  measureDoc.setFont('helvetica', 'normal');
+  measureDoc.setFontSize(8.5);
+
+  let estY = 34; // header + TAX INVOICE pill
+  estY += 28; // Bill No, Date, Customer Details, Customer, Order ID, Order Type
+  for (const it of ticket.items) {
+    const itemLines = measureDoc.splitTextToSize(toAsciiSafe(it.name), itemColW);
+    const subLines = it.specialNote
+      ? measureDoc.splitTextToSize(toAsciiSafe(`(${it.specialNote})`), itemColW)
+      : [];
+    estY += itemLines.length * 4 + subLines.length * 3.2 + 2.5;
+  }
+  estY += 48; // totals, Grand Total, PAID pill, footer
+  const pageHeight = Math.max(paperWidthMm + 40, Math.ceil(estY + 8));
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: [paperWidthMm, pageHeight],
+  });
+
+  let y = 8;
+  // ARISTON (gold) + THE OASIS (black) + branch subtitle + TAX INVOICE pill
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(184, 147, 71);
+  doc.text('ARISTON', cx, y, { align: 'center' });
+  y += 5;
+
+  doc.setFontSize(11);
+  doc.setTextColor(17, 24, 39);
+  doc.text('THE OASIS', cx, y, { align: 'center' });
+  y += 4;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(107, 114, 128);
+  doc.text(toAsciiSafe(ticket.branchLine || 'GOLD HUB BRANCH - KALABURAGI'), cx, y, { align: 'center' });
+  y += 3.5;
+
+  // Soft green TAX INVOICE pill
+  const pillW = 26;
+  const pillH = 5;
+  doc.setFillColor(220, 252, 231);
+  doc.roundedRect(cx - pillW / 2, y, pillW, pillH, 2.5, 2.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(21, 128, 61);
+  doc.text('TAX INVOICE', cx, y + 3.5, { align: 'center' });
+  y += 8.5;
+
+  const drawRule = () => {
+    doc.setDrawColor(229, 231, 235);
+    doc.setLineWidth(0.25);
+    doc.line(margin, y, paperWidthMm - margin, y);
+    y += 4.5;
+  };
+
+  drawRule();
+
+  const drawKeyVal = (label, value) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(17, 24, 39);
+    const labelStr = `${label} `;
+    doc.text(labelStr, margin, y);
+    const lw = doc.getTextWidth(labelStr);
+    doc.setFont('helvetica', 'normal');
+    doc.text(toAsciiSafe(value), margin + lw, y);
+    y += 4.5;
+  };
+
+  drawKeyVal('Bill No:', ticket.billNo);
+  drawKeyVal('Date:', ticket.dateOnlyLabel);
+  y += 1;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(107, 114, 128);
+  doc.text('Customer Details', margin, y);
+  y += 4.5;
+
+  drawKeyVal(
+    'Customer:',
+    [ticket.customerName || 'Guest', ticket.customerPhone].filter(Boolean).join(' · '),
+  );
+  drawKeyVal('Order ID:', `#${ticket.orderId}`);
+  drawKeyVal(
+    'Order Type:',
+    `${ticket.orderTypeLabel}${ticket.tableNumber ? ` (Table ${ticket.tableNumber})` : ''}`,
+  );
+  y += 1;
+
+  drawRule();
+
+  // Items table header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(17, 24, 39);
+  doc.text('Item', margin, y);
+  doc.text('Qty', margin + itemColW + 7, y, { align: 'right' });
+  doc.text('Amount', paperWidthMm - margin, y, { align: 'right' });
+  y += 2.5;
+  drawRule();
+
+  for (const it of ticket.items) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(17, 24, 39);
+    const itemLines = doc.splitTextToSize(toAsciiSafe(it.name), itemColW);
+    doc.text(itemLines, margin, y);
+    doc.text(String(it.quantity), margin + itemColW + 7, y, { align: 'right' });
+    doc.text(it.isFree ? 'FREE' : `Rs.${formatMoneyAmount(it.lineTotal)}`, paperWidthMm - margin, y, {
+      align: 'right',
+    });
+    y += itemLines.length * 4;
+    if (it.specialNote) {
+      const subLines = doc.splitTextToSize(toAsciiSafe(`(${it.specialNote})`), itemColW);
+      doc.setFontSize(7.2);
+      doc.setTextColor(107, 114, 128);
+      doc.text(subLines, margin, y);
+      y += subLines.length * 3.2;
+    }
+    y += 1.5;
+    doc.setDrawColor(243, 244, 246);
+    doc.line(margin, y - 0.5, paperWidthMm - margin, y - 0.5);
+    y += 2;
+  }
+
+  y += 1;
+  drawRule();
+
+  const drawTotalRow = (label, value) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(17, 24, 39);
+    doc.text(label, margin, y);
+    doc.text(value, paperWidthMm - margin, y, { align: 'right' });
+    y += 4.8;
+  };
+
+  drawTotalRow('Subtotal', `Rs.${ticket.subtotal.toFixed(2)}`);
+  drawTotalRow('GST (5%)', `Rs.${ticket.taxes.toFixed(2)}`);
+  if (ticket.packagingFee > 0) drawTotalRow('Packaging', `Rs.${ticket.packagingFee.toFixed(2)}`);
+  if (ticket.deliveryFee > 0) drawTotalRow('Delivery Charge', `Rs.${ticket.deliveryFee.toFixed(2)}`);
+  if (ticket.discount > 0) drawTotalRow('Discount', `-Rs.${ticket.discount.toFixed(2)}`);
+
+  y += 0.5;
+  drawRule();
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.setTextColor(17, 24, 39);
+  doc.text('Grand Total', margin, y);
+  doc.setTextColor(184, 147, 71);
+  doc.text(`Rs.${ticket.total.toFixed(2)}`, paperWidthMm - margin, y, { align: 'right' });
+  y += 4.5;
+
+  // PAID · UPI pill
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  const badgeText = toAsciiSafe(ticket.paymentBadgeLabel);
+  const badgeW = Math.max(24, doc.getTextWidth(badgeText) + 6);
+  doc.setFillColor(ticket.isPaid ? 220 : 254, ticket.isPaid ? 252 : 243, ticket.isPaid ? 231 : 199);
+  doc.roundedRect(margin, y, badgeW, 5, 2.5, 2.5, 'F');
+  doc.setTextColor(ticket.isPaid ? 21 : 180, ticket.isPaid ? 128 : 83, ticket.isPaid ? 61 : 9);
+  doc.text(badgeText, margin + badgeW / 2, y + 3.5, { align: 'center' });
+  y += 9;
+
+  drawRule();
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(17, 24, 39);
+  doc.text('Thank You for Ordering!', cx, y, { align: 'center' });
+  y += 4.2;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  doc.setTextColor(107, 114, 128);
+  doc.text('We hope to serve you again.', cx, y, { align: 'center' });
+  y += 4;
+  doc.setFontSize(7.5);
+  doc.text('ARISTON THE OASIS', cx, y, { align: 'center' });
+
+  const cleanFoodId = String(ticket.foodId || ticket.orderId || `ORD-${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+  const fileName = `Bill-${cleanFoodId}.pdf`;
+  return { doc, fileName };
+}
+
 /** Measure and create the exact continuous-roll jsPDF instance for the ticket. */
 async function buildThermalPdfDoc(ticket, style = 'kot', paperWidthMm = 80) {
+  if (style === 'bill') {
+    return buildTaxInvoicePdfDoc(ticket, paperWidthMm);
+  }
   const { jsPDF } = await import('jspdf');
   const margin = 4;
   const usableW = paperWidthMm - margin * 2;
@@ -783,9 +1075,9 @@ async function buildThermalPdfDoc(ticket, style = 'kot', paperWidthMm = 80) {
     y += 4;
   }
 
-  const cleanOrder = String(ticket.orderId || 'order').replace(/[^a-zA-Z0-9_-]/g, '');
+  const cleanFoodId = String(ticket.foodId || ticket.orderId || `ORD-${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
   const prefix = style === 'bill' ? 'Bill' : BILL_PRINT_CONFIG.pdfFilePrefix || 'KOT-Bill';
-  const fileName = `${prefix}-KOT${ticket.kotNumber}-${cleanOrder}.pdf`;
+  const fileName = `${prefix}-${cleanFoodId}-KOT${ticket.kotNumber}.pdf`;
   return { doc, fileName };
 }
 
@@ -866,6 +1158,125 @@ function escapeHtml(str) {
 }
 
 function buildThermalPrintHtml(ticket, style = 'kot', paperWidthMm = 80) {
+  if (style === 'bill') {
+    const itemsHtml = ticket.items
+      .map(
+        (it) => `
+          <tr>
+            <td class="c-item">
+              <div>${escapeHtml(it.name)}</div>
+              ${it.specialNote ? `<div class="sub">(${escapeHtml(it.specialNote)})</div>` : ''}
+            </td>
+            <td class="c-qty">${it.quantity}</td>
+            <td class="c-amt">${it.isFree ? 'FREE' : `₹${formatMoneyAmount(it.lineTotal)}`}</td>
+          </tr>`,
+      )
+      .join('');
+
+    return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @page { size: ${paperWidthMm}mm auto; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: ${paperWidthMm}mm;
+    background: #fff;
+    color: #111827;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 11.5px;
+    line-height: 1.38;
+  }
+  .slip { padding: 5mm 4mm 6mm; width: ${paperWidthMm}mm; }
+  .center { text-align: center; }
+  .brand-top { font-weight: 900; font-size: 20px; letter-spacing: 0.6px; color: #B89347; line-height: 1.05; }
+  .brand-sub { font-weight: 800; font-size: 14px; letter-spacing: 0.5px; color: #111827; margin-top: 2px; }
+  .branch { font-size: 8.8px; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase; margin-top: 2px; }
+  .pill-wrap { margin-top: 5px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #DCFCE7; color: #15803D; font-weight: 700; font-size: 9px; letter-spacing: 0.4px; }
+  .pill-warn { background: #FEF3C7; color: #B45309; }
+  .rule { border-top: 1px solid #E5E7EB; margin: 8px 0; }
+  .meta-line { font-size: 11px; margin: 3px 0; }
+  .meta-line strong { font-weight: 700; }
+  .sec-label { font-size: 9.5px; color: #6B7280; margin: 6px 0 3px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 10.5px; font-weight: 700; text-align: left; padding: 0 0 5px; border-bottom: 1px solid #E5E7EB; color: #111827; }
+  td { vertical-align: top; padding: 6px 0; font-size: 11px; border-bottom: 1px solid #F3F4F6; }
+  tr:last-child td { border-bottom: none; }
+  .c-item { width: 56%; padding-right: 4px; }
+  .c-qty { width: 14%; text-align: center; white-space: nowrap; }
+  .c-amt { width: 30%; text-align: right; white-space: nowrap; }
+  .sub { font-size: 9.5px; color: #6B7280; margin-top: 1px; }
+  .tot-row { display: flex; justify-content: space-between; font-size: 11.2px; margin: 3.5px 0; color: #111827; }
+  .tot-grand { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; font-size: 13.5px; margin: 4px 0 5px; }
+  .tot-grand-val { color: #B89347; font-size: 14.5px; }
+  .thanks { font-weight: 800; font-size: 12px; color: #111827; margin-top: 2px; }
+  .hope { font-size: 10px; color: #6B7280; margin-top: 2px; }
+  .foot-brand { font-size: 9.5px; color: #6B7280; letter-spacing: 0.5px; margin-top: 2px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+  <div class="slip">
+    <div class="center">
+      <div class="brand-top">ARISTON</div>
+      <div class="brand-sub">THE OASIS</div>
+      <div class="branch">${escapeHtml(ticket.branchLine || 'GOLD HUB BRANCH · KALABURAGI')}</div>
+      <div class="pill-wrap"><span class="pill">TAX INVOICE</span></div>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="meta-line"><strong>Bill No:</strong> ${escapeHtml(ticket.billNo)}</div>
+    <div class="meta-line"><strong>Date:</strong> ${escapeHtml(ticket.dateOnlyLabel)}</div>
+    <div class="sec-label">Customer Details</div>
+    <div class="meta-line"><strong>Customer:</strong> ${escapeHtml([ticket.customerName || 'Guest', ticket.customerPhone].filter(Boolean).join(' · '))}</div>
+    <div class="meta-line"><strong>Order ID:</strong> #${escapeHtml(ticket.orderId)}</div>
+    <div class="meta-line"><strong>Order Type:</strong> ${escapeHtml(ticket.orderTypeLabel)}${ticket.tableNumber ? ` (Table ${escapeHtml(ticket.tableNumber)})` : ''}</div>
+
+    <div class="rule"></div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th style="text-align:center">Qty</th>
+          <th style="text-align:right">Amount</th>
+        </tr>
+      </thead>
+      <tbody>${itemsHtml}</tbody>
+    </table>
+
+    <div class="rule"></div>
+
+    <div class="tot-row"><span>Subtotal</span><span>₹${ticket.subtotal.toFixed(2)}</span></div>
+    <div class="tot-row"><span>GST (5%)</span><span>₹${ticket.taxes.toFixed(2)}</span></div>
+    ${ticket.packagingFee > 0 ? `<div class="tot-row"><span>Packaging</span><span>₹${ticket.packagingFee.toFixed(2)}</span></div>` : ''}
+    ${ticket.deliveryFee > 0 ? `<div class="tot-row"><span>Delivery Charge</span><span>₹${ticket.deliveryFee.toFixed(2)}</span></div>` : ''}
+    ${ticket.discount > 0 ? `<div class="tot-row"><span>Discount</span><span>-₹${ticket.discount.toFixed(2)}</span></div>` : ''}
+
+    <div class="rule"></div>
+
+    <div class="tot-grand">
+      <span>Grand Total</span>
+      <span class="tot-grand-val">₹${ticket.total.toFixed(2)}</span>
+    </div>
+    <div><span class="pill${ticket.isPaid ? '' : ' pill-warn'}">${escapeHtml(ticket.paymentBadgeLabel)}</span></div>
+
+    <div class="rule"></div>
+
+    <div class="center">
+      <div class="thanks">Thank You for Ordering!</div>
+      <div class="hope">We hope to serve you again.</div>
+      <div class="foot-brand">ARISTON THE OASIS</div>
+    </div>
+  </div>
+</body>
+</html>`;
+  }
+
   const showBill = style === 'bill' || style === 'kot_bill';
   const rowsHtml = ticket.items
     .map((it) => {
@@ -1186,23 +1597,11 @@ export async function getThermalPrinterSummary() {
   };
 }
 
-/**
- * Print or save the thermal bill/KOT for an order according to printer config.
- * When in 'print' mode with a selected Save Directory (and alsoSavePdfWhenPrinting enabled),
- * saves a PDF copy into that folder alongside printing.
- */
-export async function printThermalOrder(order, options = {}) {
-  const mode = resolveBillOutputMode(options.mode);
-  const runtime = getRuntimePrinterSettings();
-  const style = options.style || BILL_PRINT_CONFIG.autoTicketStyle || 'kot';
-  const paperWidthMm = Number(options.paperWidthMm || BILL_PRINT_CONFIG.paperWidthMm) || 80;
-  const ticket = normalizeBillPayload(order);
-
+async function printOrSaveSingleTicket(ticket, style, mode, runtime, paperWidthMm, options = {}) {
   if (mode === 'save_pdf') {
     return saveThermalPdf(ticket, style, paperWidthMm, { allowDownloadFallback: true });
   }
 
-  // Save PDF copy into the chosen directory when printing if configured
   let pdfResult = null;
   if (runtime.alsoSavePdfWhenPrinting || options.alsoSavePdf) {
     pdfResult = await saveThermalPdf(ticket, style, paperWidthMm, {
@@ -1221,6 +1620,39 @@ export async function printThermalOrder(order, options = {}) {
   const html = buildThermalPrintHtml(ticket, style, paperWidthMm);
   await printViaHiddenIframe(html);
   return { channel: 'browser_80mm', pdfSaved: pdfResult?.channel === 'save_directory', fileName: pdfResult?.fileName };
+}
+
+/**
+ * Print or save the thermal bill/KOT for an order according to printer config.
+ * Generates both the primary ticket and the 2nd bill (KOT + Tax Invoice) at the same time.
+ */
+export async function printThermalOrder(order, options = {}) {
+  const mode = resolveBillOutputMode(options.mode);
+  const runtime = getRuntimePrinterSettings();
+  const style = options.style || BILL_PRINT_CONFIG.autoTicketStyle || 'kot';
+  const secondaryStyle = style === 'bill' ? 'kot' : 'bill';
+  const paperWidthMm = Number(options.paperWidthMm || BILL_PRINT_CONFIG.paperWidthMm) || 80;
+  const ticket = normalizeBillPayload(order);
+
+  const primaryResult = await printOrSaveSingleTicket(ticket, style, mode, runtime, paperWidthMm, options);
+
+  let secondaryResult = null;
+  if (!options.skipSecondary) {
+    secondaryResult = await printOrSaveSingleTicket(
+      ticket,
+      secondaryStyle,
+      mode,
+      runtime,
+      paperWidthMm,
+      options
+    ).catch(() => null);
+  }
+
+  return {
+    ...primaryResult,
+    secondaryFileName: secondaryResult?.fileName || null,
+    secondaryChannel: secondaryResult?.channel || null,
+  };
 }
 
 /**
@@ -1258,5 +1690,160 @@ export async function autoPrintOrderOnArrival(order) {
     return { ...result, kotLabel: ticket.kotLabel, orderId: ticket.orderId };
   } finally {
     keys.forEach((k) => inFlightPrintSet.delete(k));
+  }
+}
+
+function buildDiningAdvanceReceiptHtml(booking, paperWidthMm = 80) {
+  const widthCss = `${paperWidthMm}mm`;
+  const pricing = booking?.pricing || {};
+  const restName = escapeHtml(booking?.restaurant?.restaurantName || booking?.restaurant?.name || 'Restaurant');
+  const gstin = escapeHtml(pricing.gstin || booking?.restaurant?.gstNumber || '');
+  const guestName = escapeHtml(booking?.user?.name || booking?.guestName || 'Guest');
+  const guestPhone = escapeHtml(booking?.user?.phone || booking?.guestPhone || '');
+  const bookingId = escapeHtml(booking?.bookingId || booking?._id || '');
+  const billNumber = escapeHtml(booking?.bill?.billNumber || `TBA-${bookingId}`);
+  const gstRate = Number(pricing.gstRate ?? 5);
+  const halfRate = Number((gstRate / 2).toFixed(2));
+  const baseAmt = Number(pricing.baseAmount || 0).toFixed(2);
+  const cgstAmt = Number(pricing.cgst || 0).toFixed(2);
+  const sgstAmt = Number(pricing.sgst || 0).toFixed(2);
+  const totalAmt = Number(pricing.totalAmount || 0).toFixed(2);
+  const dateStr = booking?.date ? new Date(booking.date).toLocaleDateString('en-IN') : '';
+  const timeStr = escapeHtml(booking?.timeSlot || '');
+  const tableStr = escapeHtml(booking?.tableName || booking?.table?.name || '');
+
+  const paymentLabel = booking?.payment?.method === 'cash' ? 'Payable at Restaurant (Cash)' : 'Total Paid (Razorpay)';
+  return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Table Booking Advance Receipt - ${bookingId}</title>
+<style>
+  @page { size: ${widthCss} auto; margin: 2mm; }
+  body { font-family: monospace; width: ${widthCss}; margin: 0 auto; padding: 6px; font-size: 12px; color: #000; }
+  .center { text-align: center; }
+  .bold { font-weight: bold; }
+  .line { border-top: 1px dashed #000; margin: 6px 0; }
+  .row { display: flex; justify-content: space-between; margin: 3px 0; }
+  .small { font-size: 10px; }
+</style>
+</head>
+<body>
+  <div class="center bold" style="font-size:14px;">${restName}</div>
+  ${gstin ? `<div class="center small">GSTIN: ${gstin}</div>` : ''}
+  <div class="center bold" style="margin-top:4px;">Table Booking Advance Receipt</div>
+  <div class="line"></div>
+  <div class="row"><span>Bill No:</span><span>${billNumber}</span></div>
+  <div class="row"><span>Booking ID:</span><span>${bookingId}</span></div>
+  <div class="row"><span>Guest:</span><span>${guestName}</span></div>
+  ${guestPhone ? `<div class="row"><span>Phone:</span><span>${guestPhone}</span></div>` : ''}
+  <div class="row"><span>Table / Guests:</span><span>${tableStr} (${booking?.guests || 1}p)</span></div>
+  <div class="row"><span>Slot:</span><span>${dateStr} ${timeStr}</span></div>
+  <div class="line"></div>
+  <div class="row bold"><span>Table Booking Advance</span><span>₹${totalAmt}</span></div>
+  <div class="row small"><span>Taxable Value</span><span>₹${baseAmt}</span></div>
+  <div class="row small"><span>CGST (${halfRate}%)</span><span>₹${cgstAmt}</span></div>
+  <div class="row small"><span>SGST (${halfRate}%)</span><span>₹${sgstAmt}</span></div>
+  <div class="line"></div>
+  <div class="row bold" style="font-size:13px;"><span>${paymentLabel}</span><span>₹${totalAmt}</span></div>
+  <div class="small" style="margin-top:6px;">Advance will be deducted from your final food bill.</div>
+</body>
+</html>`;
+}
+
+export async function printDiningAdvanceBill(booking, options = {}) {
+  const mode = resolveBillOutputMode(options.mode);
+  const paperWidthMm = Number(options.paperWidthMm || BILL_PRINT_CONFIG.paperWidthMm) || 80;
+  const html = buildDiningAdvanceReceiptHtml(booking, paperWidthMm);
+  const uniqueFileName = booking?.bill?.fileName || `dining-bill-${booking?.bookingId || booking?._id}.pdf`;
+
+  if (mode === 'save_pdf') {
+    if (typeof window !== 'undefined' && isDevLocalBridgeAvailable()) {
+      try {
+        const resp = await fetch('/__dev/save-bill-pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: uniqueFileName, html, paperWidthMm }),
+        });
+        if (resp.ok) {
+          return { channel: 'local_bridge', fileName: uniqueFileName };
+        }
+      } catch {
+        // fall through to jsPDF download
+      }
+    }
+    try {
+      const { jsPDF } = await import('jspdf');
+      const doc = new jsPDF({ unit: 'mm', format: [paperWidthMm, 150] });
+      const pricing = booking?.pricing || {};
+      const restName = booking?.restaurant?.restaurantName || booking?.restaurant?.name || 'Restaurant';
+      const gstin = pricing.gstin || booking?.restaurant?.gstNumber || '';
+      const gstRate = Number(pricing.gstRate ?? 5);
+      const halfRate = Number((gstRate / 2).toFixed(2));
+      const paymentLabel = booking?.payment?.method === 'cash' ? 'Payable at Restaurant (Cash)' : 'Total Paid (Razorpay)';
+      let y = 10;
+      doc.setFontSize(11);
+      doc.text(String(restName), paperWidthMm / 2, y, { align: 'center' });
+      y += 5;
+      doc.setFontSize(8);
+      if (gstin) {
+        doc.text(`GSTIN: ${gstin}`, paperWidthMm / 2, y, { align: 'center' });
+        y += 4;
+      }
+      doc.text('Table Booking Advance Receipt', paperWidthMm / 2, y, { align: 'center' });
+      y += 6;
+      const lines = [
+        `Bill No: ${booking?.bill?.billNumber || `TBA-${booking?.bookingId}`}`,
+        `Booking: ${booking?.bookingId || ''}`,
+        `Guest: ${booking?.user?.name || booking?.guestName || 'Guest'}`,
+        `Table: ${booking?.tableName || booking?.table?.name || ''} (${booking?.guests || 1}p)`,
+        `Slot: ${booking?.timeSlot || ''}`,
+        `--------------------------------`,
+        `Table Booking Advance: Rs.${Number(pricing.totalAmount || 0).toFixed(2)}`,
+        `Taxable Value: Rs.${Number(pricing.baseAmount || 0).toFixed(2)}`,
+        `CGST (${halfRate}%): Rs.${Number(pricing.cgst || 0).toFixed(2)}`,
+        `SGST (${halfRate}%): Rs.${Number(pricing.sgst || 0).toFixed(2)}`,
+        `${paymentLabel}: Rs.${Number(pricing.totalAmount || 0).toFixed(2)}`,
+      ];
+      lines.forEach((line) => {
+        doc.text(line, 4, y);
+        y += 4.5;
+      });
+      const folder = await writePdfToSelectedDirectory(doc, uniqueFileName);
+      if (!folder) {
+        doc.save(uniqueFileName);
+      }
+      return { channel: folder ? 'save_directory' : 'save_pdf', fileName: uniqueFileName };
+    } catch {
+      // fall through to browser print
+    }
+  }
+
+  await printViaHiddenIframe(html);
+  return { channel: 'browser_80mm', fileName: uniqueFileName };
+}
+
+export async function autoPrintDiningBookingOnArrival(booking) {
+  if (!booking || booking?.payment?.status !== 'paid' || !(Number(booking?.pricing?.totalAmount) > 0)) {
+    return { skipped: 'not_paid' };
+  }
+  if (booking?.bill?.status === 'printed') {
+    return { skipped: 'already_printed' };
+  }
+  const key = `dining_${booking.bookingId || booking._id}`;
+  if (printedMemorySet.has(key) || inFlightPrintSet.has(key) || hasAutoPrintedOrder({ orderId: key })) {
+    return { skipped: 'duplicate' };
+  }
+  if (!isPrinterConfigured()) {
+    return { skipped: 'printer_not_configured' };
+  }
+
+  inFlightPrintSet.add(key);
+  try {
+    const result = await printDiningAdvanceBill(booking);
+    markOrderAutoPrinted({ orderId: key });
+    return result;
+  } finally {
+    inFlightPrintSet.delete(key);
   }
 }

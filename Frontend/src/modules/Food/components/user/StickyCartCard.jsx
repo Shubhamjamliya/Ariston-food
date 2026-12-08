@@ -90,9 +90,6 @@ export default function StickyCartCard() {
   }, [shown, expand])
   useEffect(() => () => emitStickyCartVisibility(false), [])
 
-  // Don't render the card if cart is empty
-  if (cartCount === 0) return <span ref={anchorRef} aria-hidden="true" className="sr-only" />
-
   const restaurantName = cart[0]?.restaurant || "Restaurant"
   const restaurantSlug = restaurantName.toLowerCase().replace(/\s+/g, "-")
 
@@ -107,7 +104,7 @@ export default function StickyCartCard() {
     <>
       <span ref={anchorRef} aria-hidden="true" className="sr-only" />
       <AnimatePresence>
-        {isVisible && (
+        {shown && (
           <motion.div
             className="fixed md:!bottom-6 left-0 right-0 md:left-auto md:right-6 z-50 px-4 md:px-0 pointer-events-none flex justify-center"
             initial={{ opacity: 0, scale: 0.9, bottom: bottomPx }}
@@ -123,7 +120,11 @@ export default function StickyCartCard() {
               ref={cardRef}
               layout
               transition={{ duration: 0.25, ease: "easeInOut" }}
-              className={`pointer-events-auto relative overflow-hidden rounded-full bg-gradient-to-r from-[#991b1b] via-[#DC2626] to-[#991b1b] border border-white/15 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.35)] text-white ${
+              style={{
+                backgroundImage:
+                  "linear-gradient(to right, var(--user-primary-dark, #991b1b), var(--user-accent, #DC2626), var(--user-primary-dark, #991b1b))",
+              }}
+              className={`pointer-events-auto relative overflow-hidden rounded-full border border-white/15 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.35)] text-white ${
                 collapsed ? "w-auto max-w-[240px]" : "w-full max-w-[340px] md:w-[360px] md:max-w-none"
               }`}
             >

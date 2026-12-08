@@ -17,6 +17,7 @@ import { getCachedUnder250PriceLimit, getLandingSettingsPublic } from '@food/uti
 import { emitBottomNavVisibility, subscribeBottomNavShow } from '@food/utils/bottomNavEvents';
 import { getBrowseScrollY } from '@food/utils/browseScrollMemory';
 import { usePlatformMode } from '@food/hooks/usePlatformMode';
+import { isModuleAuthenticated } from '@food/utils/auth';
 
 const HIDE_LOCK_MS = 900;
 
@@ -25,6 +26,7 @@ const ICONS = {
   takeaway: (color) => <Ionicons name="bag" size={22} color={color} />,
   under250: (color) => <Ionicons name="pricetag" size={22} color={color} />,
   dining: (color) => <Ionicons name="restaurant" size={22} color={color} />,
+  profile: (color) => <Ionicons name="person" size={22} color={color} />,
 };
 
 export default function BottomNavigation() {
@@ -177,7 +179,7 @@ export default function BottomNavigation() {
   const isTakeaway = isTakeawayPath;
   const isDelivery = isDeliveryPath && !isDining && !isUnder250 && !isProfile;
 
-  const routeTabId = isDelivery ? 'delivery' : isTakeaway ? 'takeaway' : isUnder250 ? 'under250' : isDining ? 'dining' : null;
+  const routeTabId = isDelivery ? 'delivery' : isTakeaway ? 'takeaway' : isUnder250 ? 'under250' : isDining ? 'dining' : isProfile ? 'profile' : null;
   // a tapped tab lights up at once (before its route has loaded)
   const shownTabId = useAnnouncedTab('food', routeTabId);
   const navItems = [
@@ -185,6 +187,7 @@ export default function BottomNavigation() {
     ...(!isSingleVendor ? [{ id: 'takeaway', label: 'Takeaway', to: '/food/user/takeaway', orderType: 'takeaway' }] : []),
     { id: 'under250', label: `Under ₹${under250PriceLimit}`, to: '/food/user/under-250' },
     { id: 'dining', label: 'Dining', to: '/food/user/dining' },
+    { id: 'profile', label: 'Profile', to: '/food/user/profile' },
   ].map((item) => ({ ...item, active: item.id === shownTabId }));
   const activeIndex = navItems.findIndex((item) => item.active);
 
@@ -196,6 +199,12 @@ export default function BottomNavigation() {
 
   const handleTabClick = (item) => {
     showNavAtTop(HIDE_LOCK_MS);
+    if (item.id === 'profile' && !isModuleAuthenticated('user')) {
+      if (typeof window !== 'undefined' && window.dispatchEvent && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('show-login-required'));
+      }
+      return;
+    }
     const current = normalizedPath;
     const target = item.to.replace(/\/$/, '') || '/';
     // The tab shows at once; the order type (re-renders every cart / home consumer) and the route follow a frame later.

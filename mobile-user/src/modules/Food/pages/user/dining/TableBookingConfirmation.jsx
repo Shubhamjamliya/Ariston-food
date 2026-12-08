@@ -9,6 +9,7 @@ import { Dialog, Screen, Sheet, StatusBarSpacer, Text, TextInput } from "@/nativ
 import { alpha, colors, makeStyles, shadow, useTheme } from "@/theme"
 import AnimatedPage from "@food/components/user/AnimatedPage"
 import { diningAPI, authAPI } from "@food/api"
+import { initRazorpayPayment, preloadRazorpayScript } from "@food/utils/razorpay"
 import useAppBackNavigation from "@food/hooks/useAppBackNavigation"
 import { toast } from "@/lib/toast"
 import Loader from "@food/components/Loader"
@@ -38,6 +39,7 @@ export default function TableBookingConfirmation() {
   const navigate = useNavigate()
   const goBack = useAppBackNavigation()
   const t = useTheme()
+  const brandAccent = t.user?.accent || "#DC2626"
   const s = useStyles()
   const insets = useSafeAreaInsets()
   const fallbackDraft = useMemo(() => {
@@ -49,9 +51,36 @@ export default function TableBookingConfirmation() {
     }
   }, [])
   const resolvedState = location.state || fallbackDraft || {}
-  const { restaurant, guests, date, timeSlot, discount } = resolvedState
+  const { restaurant, guests, date, timeSlot, startAt, endAt, tableId, tableName, bookingFee = 0, policy = {}, discount } = resolvedState
+  const [livePolicy, setLivePolicy] = useState({
+    gstRate: Number(policy?.gstRate ?? 5),
+    refundWindowMin: Number(policy?.refundWindowMin ?? 120),
+    noShowGraceMin: Number(policy?.noShowGraceMin ?? 15),
+  })
+
+  useEffect(() => {
+    if (Number(bookingFee) > 0) {
+      preloadRazorpayScript()
+    }
+    if (typeof diningAPI?.getPublicDiningSettings === "function") {
+      diningAPI
+        .getPublicDiningSettings()
+        .then((res) => {
+          const ps = res?.data?.data
+          if (ps) {
+            setLivePolicy({
+              gstRate: Number(ps.gstRate ?? 5),
+              refundWindowMin: Number(ps.refundWindowMin ?? 120),
+              noShowGraceMin: Number(ps.noShowGraceMin ?? 15),
+            })
+          }
+        })
+        .catch(() => {})
+    }
+  }, [bookingFee])
 
   const [specialRequest, setSpecialRequest] = useState("")
+  const [paymentMethod, setPaymentMethod] = useState("razorpay")
   const [showRequestModal, setShowRequestModal] = useState(false)
   const [showUserModal, setShowUserModal] = useState(false)
   const [showPolicyModal, setShowPolicyModal] = useState(false)
@@ -103,21 +132,94 @@ export default function TableBookingConfirmation() {
         guests,
         date,
         timeSlot,
+        startAt,
+        endAt,
+        tableId,
+        paymentMethod: Number(bookingFee) > 0 ? paymentMethod : undefined,
         specialRequest,
       })
 
       if (response.data.success) {
+        const created = response.data.data
+        if (created?.status === "pending_payment" && created?.razorpay?.orderId) {
+          const rz = created.razorpay
+          try {
+            const rzResp = await new Promise((resolve, reject) => {
+              let settled = false
+              const finish = (fn, val) => {
+                if (settled) return
+                settled = true
+                fn(val)
+              }
+              initRazorpayPayment({
+                key: rz.key,
+                amount: rz.amount,
+                currency: rz.currency || "INR",
+                order_id: rz.orderId,
+                name: restaurant?.restaurantName || restaurant?.name || "Table Booking",
+                description: `Table Booking Advance (${created.bookingId})`,
+                prefill: {
+                  name: user?.name || "",
+                  email: user?.email || "",
+                  contact: user?.phone || "",
+                },
+                handler: (resp) => finish(resolve, resp),
+                onError: (err) => finish(reject, err || new Error("Payment failed")),
+                onClose: () => finish(reject, new Error("Payment cancelled")),
+              }).catch((err) => finish(reject, err))
+            })
+            const verifyRes = await diningAPI.verifyBookingPayment(created._id, {
+              razorpayOrderId: rzResp.razorpay_order_id || rz.orderId,
+              razorpayPaymentId: rzResp.razorpay_payment_id,
+              razorpaySignature: rzResp.razorpay_signature,
+            })
+            const vData = verifyRes?.data?.data || {}
+            if (vData.refunded) {
+              toast.error(vData.message || "Hold expired and payment was refunded.")
+              goBack()
+              return
+            }
+            toast.success("Payment confirmed! Your table is reserved.")
+            try {
+              sessionStorage.removeItem(BOOKING_DRAFT_KEY)
+            } catch {
+              /* ignore */
+            }
+            navigate("/food/user/dining/book-success", { state: { booking: vData.booking || created } })
+            return
+          } catch (payErr) {
+            const reason = payErr?.description || payErr?.message || "Payment cancelled"
+            try {
+              if (typeof diningAPI?.failBookingPayment === "function") {
+                await diningAPI.failBookingPayment(created._id, reason)
+              } else {
+                await diningAPI.cancelBooking(created._id)
+              }
+            } catch {
+              await diningAPI.cancelBooking(created._id).catch(() => {})
+            }
+            toast.error("Payment cancelled — your reservation hold has been released.")
+            return
+          }
+        }
+
         toast.success("Table booked successfully!")
         try {
           sessionStorage.removeItem(BOOKING_DRAFT_KEY)
         } catch {
           /* ignore */
         }
-        navigate("/food/user/dining/book-success", { state: { booking: response.data.data } })
+        navigate("/food/user/dining/book-success", { state: { booking: created } })
       }
     } catch (error) {
       debugError("Booking error:", error)
-      toast.error(error.response?.data?.message || "Failed to confirm booking")
+      const msg = error.response?.data?.message || "Failed to confirm booking"
+      if (error.response?.status === 409) {
+        toast.error(msg || "This slot was just taken. Please pick another slot.")
+        goBack()
+      } else {
+        toast.error(msg)
+      }
     } finally {
       setBookingInProgress(false)
     }
@@ -305,6 +407,89 @@ export default function TableBookingConfirmation() {
               ))}
             </View>
           </View>
+          {Number(bookingFee) > 0 && (() => {
+            const total = Math.round((Number(bookingFee) + Number.EPSILON) * 100) / 100
+            const rate = Number(livePolicy.gstRate ?? 5)
+            const base = Math.round(((total / (1 + rate / 100)) + Number.EPSILON) * 100) / 100
+            const gst = Math.round(((total - base) + Number.EPSILON) * 100) / 100
+            const cgst = Math.round(((gst / 2) + Number.EPSILON) * 100) / 100
+            const sgst = Math.round(((gst - cgst) + Number.EPSILON) * 100) / 100
+            const hrsLabel =
+              livePolicy.refundWindowMin >= 60
+                ? `${(livePolicy.refundWindowMin / 60).toFixed(livePolicy.refundWindowMin % 60 === 0 ? 0 : 1)} hour(s)`
+                : `${livePolicy.refundWindowMin} minutes`
+            return (
+              <View style={{ paddingTop: 12 }}>
+                <View style={[s.card, { padding: 16, gap: 6 }]}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                    <Text style={{ fontSize: 14, fontWeight: "700", color: t.dark ? colors.white : colors.gray[900] }}>
+                      {`Table Booking Advance${tableName ? ` (${tableName})` : ""}`}
+                    </Text>
+                    <Text style={{ fontSize: 14, fontWeight: "700", color: t.dark ? colors.white : colors.gray[900] }}>
+                      {`₹${total.toFixed(2)}`}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                    <Text style={{ fontSize: 12, color: t.dark ? colors.slate[400] : colors.slate[500] }}>Taxable Value</Text>
+                    <Text style={{ fontSize: 12, color: t.dark ? colors.slate[400] : colors.slate[500] }}>{`₹${base.toFixed(2)}`}</Text>
+                  </View>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                    <Text style={{ fontSize: 12, color: t.dark ? colors.slate[400] : colors.slate[500] }}>
+                      {`CGST (${(rate / 2).toFixed(2)}%) + SGST (${(rate / 2).toFixed(2)}%)`}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: t.dark ? colors.slate[400] : colors.slate[500] }}>
+                      {`₹${cgst.toFixed(2)} + ₹${sgst.toFixed(2)}`}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
+                    <Pressable
+                      onPress={() => setPaymentMethod("razorpay")}
+                      style={{
+                        flex: 1,
+                        padding: 10,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: paymentMethod === "razorpay" ? "#DC2626" : (t.dark ? alpha(colors.white, 0.1) : colors.slate[200]),
+                        backgroundColor: paymentMethod === "razorpay" ? (t.dark ? alpha(colors.red[900], 0.25) : colors.red[50]) : "transparent",
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: "700", color: paymentMethod === "razorpay" ? "#DC2626" : (t.dark ? colors.white : colors.gray[800]) }}>
+                        Pay Online
+                      </Text>
+                      <Text style={{ fontSize: 10, color: t.dark ? colors.slate[400] : colors.slate[500] }}>Razorpay</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => setPaymentMethod("cash")}
+                      style={{
+                        flex: 1,
+                        padding: 10,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: paymentMethod === "cash" ? "#DC2626" : (t.dark ? alpha(colors.white, 0.1) : colors.slate[200]),
+                        backgroundColor: paymentMethod === "cash" ? (t.dark ? alpha(colors.red[900], 0.25) : colors.red[50]) : "transparent",
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: "700", color: paymentMethod === "cash" ? "#DC2626" : (t.dark ? colors.white : colors.gray[800]) }}>
+                        Pay at Restaurant
+                      </Text>
+                      <Text style={{ fontSize: 10, color: t.dark ? colors.slate[400] : colors.slate[500] }}>Cash with bill</Text>
+                    </Pressable>
+                  </View>
+                  <View style={{ borderTopWidth: 1, borderTopColor: t.dark ? alpha(colors.white, 0.1) : colors.slate[200], paddingTop: 8, marginTop: 4, gap: 3 }}>
+                    <Text style={{ fontSize: 11, color: t.dark ? colors.slate[300] : colors.slate[600] }}>
+                      • Advance is deducted from your final food bill (difference is not refunded if food bill is lower).
+                    </Text>
+                    <Text style={{ fontSize: 11, color: t.dark ? colors.slate[300] : colors.slate[600] }}>
+                      {`• 100% refund if cancelled ≥ ${hrsLabel} before slot or if restaurant/admin cancels.`}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: t.dark ? colors.slate[300] : colors.slate[600] }}>
+                      • No refund for late cancellations or no-shows.
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            )
+          })()}
         </ScrollView>
 
         {/* Sticky Action Button */}
@@ -312,9 +497,24 @@ export default function TableBookingConfirmation() {
           <Pressable
             onPress={handleBooking}
             disabled={bookingInProgress}
-            style={({ pressed }) => [s.confirm, pressed && { backgroundColor: "#b91c1c", transform: [{ scale: 0.98 }] }, bookingInProgress && { opacity: 0.6 }]}
+            style={({ pressed }) => [
+              s.confirm,
+              { backgroundColor: brandAccent },
+              pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+              bookingInProgress && { opacity: 0.6 },
+            ]}
           >
-            <Text style={s.confirmText}>{bookingInProgress ? "Confirming..." : "Confirm your seat"}</Text>
+            <Text style={s.confirmText}>
+              {bookingInProgress
+                ? Number(bookingFee) > 0 && paymentMethod === "razorpay"
+                  ? "Processing payment..."
+                  : "Confirming..."
+                : Number(bookingFee) > 0
+                  ? paymentMethod === "cash"
+                    ? `Confirm & Pay ₹${Number(bookingFee).toFixed(0)} at Restaurant`
+                    : `Pay ₹${Number(bookingFee).toFixed(0)} & Confirm`
+                  : "Confirm your seat"}
+            </Text>
           </Pressable>
         </View>
       </AnimatedPage>

@@ -119,10 +119,13 @@ export default function AddToCartAnimation({
   const shown = itemCount > 0 && !shouldHidePill
   // initial opacity 0 / scale 0.8 -> 1 (spring 400 / 30 / 0.8); text slides in from the left, arrow from the right
   const enter = useRef(new Animated.Value(0)).current
+  const prevShownRef = useRef(false)
   useEffect(() => {
-    if (!shown) return
-    enter.setValue(0)
-    Animated.spring(enter, { toValue: 1, stiffness: 400, damping: 30, mass: 0.8, useNativeDriver: true }).start()
+    if (shown && !prevShownRef.current) {
+      enter.setValue(0)
+      Animated.spring(enter, { toValue: 1, stiffness: 400, damping: 30, mass: 0.8, useNativeDriver: true }).start()
+    }
+    prevShownRef.current = shown
   }, [shown, enter])
 
   if (!shown) return null

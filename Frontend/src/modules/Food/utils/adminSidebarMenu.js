@@ -269,6 +269,8 @@ export const adminSidebarMenu = [
     label: "DINING MANAGEMENT",
     items: [
       { type: "link", label: "Dining Banners", path: "/admin/food/dining-management", icon: "UtensilsCrossed" },
+      { type: "link", label: "Tables & Schedule", path: "/admin/food/dining-tables-schedule", icon: "Calendar" },
+      { type: "link", label: "Reservations Board", path: "/admin/food/dining-reservations", icon: "ClipboardList" },
       { type: "link", label: "Dining List", path: "/admin/food/dining-list", icon: "FileText" },
       { type: "link", label: "Dining Category Request", path: "/admin/food/dining-requests", icon: "CheckCircle", modes: ["marketplace"] },
     ],
