@@ -270,18 +270,18 @@ function scrubNativeApiErrorBanner(el) {
  */
 export function installNativeApiErrorBridge() {
   if (typeof window === "undefined") return;
-  if (window.__foodieNativeApiErrorBridgeInstalled) return;
-  window.__foodieNativeApiErrorBridgeInstalled = true;
+  if (window.__aristonNativeApiErrorBridgeInstalled) return;
+  window.__aristonNativeApiErrorBridgeInstalled = true;
 
   const handlePayload = (payload) => {
     if (payload == null) return;
     showNativeShellApiError(payload);
   };
 
-  window.foodieOnNativeApiError = handlePayload;
+  window.aristonOnNativeApiError = handlePayload;
   window.handleNativeApiError = handlePayload;
   window.showApiErrorToast = handlePayload;
-  window.__foodieHandleNativeApiError = handlePayload;
+  window.__aristonHandleNativeApiError = handlePayload;
 
   window.addEventListener("message", (event) => {
     const data = event?.data;

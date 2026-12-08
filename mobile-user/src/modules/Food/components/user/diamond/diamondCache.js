@@ -3,7 +3,7 @@ import { isDiamondMembershipEnabledSync } from "@food/hooks/useCustomizationSett
 
 // Last Diamond data per user, so the profile strip and Diamond page draw instantly
 // (also after an app restart) while a fresh copy loads in the background.
-const KEY = "foodie_diamond_v1"
+const KEY = "ariston_diamond_v1"
 let memory = null
 let inFlight = null
 

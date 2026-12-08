@@ -474,7 +474,7 @@ export const googleMapsCompat = Object.freeze({
       PlacesServiceStatus,
       AutocompleteSessionToken,
       Autocomplete: CompatAutocompleteWidget,
-      __foodieCompat: true,
+      __aristonCompat: true,
     }),
   }),
 });

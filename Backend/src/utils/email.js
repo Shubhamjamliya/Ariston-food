@@ -60,7 +60,7 @@ function getFrontendUrl() {
     return url || null;
 }
 
-function getFoodieLogoUrl() {
+function getAristonLogoUrl() {
     const explicitLogo = String(process.env.EMAIL_LOGO_URL || '').trim();
     if (explicitLogo) return explicitLogo;
 
@@ -175,7 +175,7 @@ async function sendEmail({ to, subject, html, text, fromDisplay, logLabel = 'Ema
 }
 
 function buildEmailHeaderHtml() {
-    const logoUrl = getFoodieLogoUrl();
+    const logoUrl = getAristonLogoUrl();
     const safeLogoUrl = escapeHtml(logoUrl);
     const inlineLogo = getInlineLogoAttachment();
     const logoSrc = inlineLogo ? 'cid:ariston-logo' : safeLogoUrl;
@@ -188,7 +188,7 @@ function buildEmailHeaderHtml() {
           </tr>`;
 }
 
-function buildFoodieEmailHtml({
+function buildAristonEmailHtml({
     greeting,
     bannerType = 'success',
     bannerTitle,
@@ -328,7 +328,7 @@ export async function sendRestaurantApprovalEmail({ to, restaurantName, restaura
         ? '🎉 Your Restaurant Changes have been Approved | Ariston Cafe'
         : '🎉 Your Restaurant has been Approved | Ariston Cafe';
 
-    const html = buildFoodieEmailHtml({
+    const html = buildAristonEmailHtml({
         greeting: 'Hello,',
         bannerType: 'success',
         bannerTitle: 'Congratulations!',
@@ -393,7 +393,7 @@ export async function sendRestaurantRejectionEmail({
         ? 'Your Restaurant Changes have been Rejected | Ariston Cafe'
         : 'Your Restaurant has been Rejected | Ariston Cafe';
 
-    const html = buildFoodieEmailHtml({
+    const html = buildAristonEmailHtml({
         greeting: 'Hello,',
         bannerType: 'rejection',
         bannerTitle: isChangesRejection ? 'Restaurant changes update' : 'Restaurant registration update',
@@ -449,7 +449,7 @@ export async function sendDeliveryApprovalEmail({ to, partnerName, partnerId, is
         ? '🎉 Your Delivery Partner Changes have been Approved | Ariston Cafe'
         : '🎉 Your Delivery Partner Account has been Approved | Ariston Cafe';
 
-    const html = buildFoodieEmailHtml({
+    const html = buildAristonEmailHtml({
         greeting: 'Hello,',
         bannerType: 'success',
         bannerTitle: `Welcome ${firstName}!`,
@@ -511,7 +511,7 @@ export async function sendDeliveryRejectionEmail({
         ? 'Your Delivery Partner Changes have been Rejected | Ariston Cafe'
         : 'Your Delivery Partner Account has been Rejected | Ariston Cafe';
 
-    const html = buildFoodieEmailHtml({
+    const html = buildAristonEmailHtml({
         greeting: 'Hello,',
         bannerType: 'rejection',
         bannerTitle: isChangesRejection ? 'Delivery partner changes update' : 'Delivery partner application update',

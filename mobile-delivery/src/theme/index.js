@@ -85,7 +85,7 @@ export const driverTheme = {
 export const APP_THEME_CONFIG_EVENT = 'ariston:rider-theme-config';
 
 const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-const SETTINGS_STORAGE_KEY = 'foodie_business_settings';
+const SETTINGS_STORAGE_KEY = 'ariston_business_settings';
 
 export const DEFAULT_RIDER_THEME = Object.freeze({
   presetId: 'ariston_navy',

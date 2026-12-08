@@ -275,7 +275,7 @@ void ensureFirebaseMessaging();
 self.addEventListener("message", (event) => {
   const data = event?.data;
   if (!data || typeof data !== "object") return;
-  if (data.type === "FOODIE_FCM_CONFIG" && data.config) {
+  if (data.type === "ARISTON_FCM_CONFIG" && data.config) {
     event.waitUntil(
       (async () => {
         await writeCachedFirebaseConfig(data.config);

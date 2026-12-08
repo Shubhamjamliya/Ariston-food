@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { syncDocumentTheme } from "./theme";
 
-const SETTINGS_KEY = "foodie_business_settings";
+const SETTINGS_KEY = "ariston_business_settings";
 const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 export const DEFAULT_USER_THEME = Object.freeze({

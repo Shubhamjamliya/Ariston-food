@@ -11,7 +11,7 @@ const OFF = { food: false, global: false };
 // maintenance screen instead of showing the app for a second until the first request returns.
 const readCachedFlags = () => {
   try {
-    const cached = JSON.parse(localStorage.getItem("foodie_customization_settings") || "null") || {};
+    const cached = JSON.parse(localStorage.getItem("ariston_customization_settings") || "null") || {};
     return { food: cached.maintenance_mode_enabled === true, global: cached.global_maintenance_enabled === true };
   } catch {
     return OFF;
@@ -43,11 +43,11 @@ export function useMaintenanceMode({ active = true } = {}) {
       setFlags((prev) => (prev.food === next.food && prev.global === next.global ? prev : next));
 
       try {
-        const raw = localStorage.getItem("foodie_customization_settings");
+        const raw = localStorage.getItem("ariston_customization_settings");
         const parsed = raw ? JSON.parse(raw) : {};
         // Keep the real DB flags in cache; UI lock only follows `next`.
         localStorage.setItem(
-          "foodie_customization_settings",
+          "ariston_customization_settings",
           JSON.stringify({
             ...parsed,
             maintenance_mode_enabled: real.food,

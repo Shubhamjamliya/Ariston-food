@@ -16,7 +16,7 @@ Where the prompt left a choice open, the safer option was taken and written down
    the splash fades. onDone is read from a ref.
 4. **Keystore:** new PKCS12 upload key `C:/Users/Prince/.ariston/ariston-restaurant-upload.jks`, alias
    `ariston-restaurant`, random password in `RESTAURANT_KEYSTORE_README.txt` next to it, Gradle properties
-   `FOODIE_RESTAURANT_*`. SHA-1 `5F:45:4C:9D:EA:25:D3:C1:0E:A3:9F:F8:12:AE:FA:F5:F6:7C:02:03`.
+   `ARISTON_RESTAURANT_*`. SHA-1 `5F:45:4C:9D:EA:25:D3:C1:0E:A3:9F:F8:12:AE:FA:F5:F6:7C:02:03`.
 5. **Packages:** the delivery app's package set unchanged (one `npm ci` from its lockfile, `legacy-peer-deps` like it);
    unused modules are harmless and removing them risked a second native build.
 6. **Permissions:** no background location / location foreground service / battery-optimisation prompt (the restaurant app

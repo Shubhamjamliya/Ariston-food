@@ -17,7 +17,7 @@ export function isUserThemeRoute(pathname = "") {
 function readAdminUserThemePolicy() {
   try {
     if (typeof localStorage === "undefined") return { defaultMode: "system", allowModeSwitch: true };
-    const raw = localStorage.getItem("foodie_business_settings");
+    const raw = localStorage.getItem("ariston_business_settings");
     if (!raw) return { defaultMode: "system", allowModeSwitch: true };
     const parsed = JSON.parse(raw);
     const u = parsed?.appThemes?.user || {};

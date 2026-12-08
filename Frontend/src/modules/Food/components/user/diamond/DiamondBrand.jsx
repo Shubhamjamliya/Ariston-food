@@ -3,7 +3,7 @@
  * wordmark and accents (the counterpart of Zomato Gold's bronze).
  */
 
-import foodieWordmark from "@food/assets/diamond/ariston-wordmark-white.webp"
+import aristonWordmark from "@food/assets/diamond/ariston-wordmark-white.webp"
 
 export const DIAMOND_BG = "#0B0E13"
 export const DIAMOND_CARD = "#161B22"
@@ -64,7 +64,7 @@ export function DiamondWordmark({ size = "lg" }) {
     <div className="flex flex-col items-center select-none" style={{ fontFamily: DIAMOND_FONT }}>
       {/* Ariston Cafe brand wordmark (from the logo, white, without the smile), like "zomato" above GOLD */}
       <img
-        src={foodieWordmark}
+        src={aristonWordmark}
         alt="Ariston Cafe"
         draggable={false}
         className={big ? "h-[52px] w-auto" : "h-[27px] w-auto"}

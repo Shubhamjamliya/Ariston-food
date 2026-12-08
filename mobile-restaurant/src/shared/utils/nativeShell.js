@@ -31,7 +31,7 @@ export function hardNavigate(route, { replace = true } = {}) {
 
 // sessionStorage is memory only in the app (src/lib/storage.js): it is empty again after the app has been closed and
 // opened anew - the same difference the web relied on between "the app was just launched" and "a screen was refreshed".
-const NATIVE_SESSION_KEY = 'foodie_native_session'
+const NATIVE_SESSION_KEY = 'ariston_native_session'
 
 export function isNativeSessionRunning() {
   try {

@@ -12,7 +12,7 @@ Where the prompt left a choice open, the safer option was taken and written down
    made white (`scripts/make-splash-wordmark.cjs`). A yellow scooter with a rider and an orange food box rides across once as the
    splash leaves; tagline "DELIVER · EARN · GROW".
 4. **Keystore:** new PKCS12 upload key `C:/Users/Prince/.ariston/ariston-delivery-upload.jks`, alias `ariston-delivery`,
-   random password in `DELIVERY_KEYSTORE_README.txt` next to it, Gradle properties `FOODIE_DELIVERY_*`.
+   random password in `DELIVERY_KEYSTORE_README.txt` next to it, Gradle properties `ARISTON_DELIVERY_*`.
    SHA-1 `B3:E8:F4:AC:DD:60:9A:7F:21:3C:9C:00:14:CF:16:67:CC:4D:5C:9B`.
 5. **Packages:** the Captain app's package set unchanged (one `npm ci` from its lockfile); unused modules are harmless and
    removing them risked a second native build.

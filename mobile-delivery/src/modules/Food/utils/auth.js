@@ -174,7 +174,7 @@ export function getPendingPartnerType() {
 export function readLastPartnerRole() {
   try {
     // My Store switched off by the Global admin (cached public settings): everything is Restaurant Partner again.
-    const cached = JSON.parse(localStorage.getItem("foodie_customization_settings") || "null");
+    const cached = JSON.parse(localStorage.getItem("ariston_customization_settings") || "null");
     if (cached && cached.my_store_enabled === false) return "restaurant";
     return localStorage.getItem("restaurantLoginRole") === "store" ? "store" : "restaurant";
   } catch {

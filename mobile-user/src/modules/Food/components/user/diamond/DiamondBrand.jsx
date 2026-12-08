@@ -8,7 +8,7 @@ import { StyleSheet, View } from "react-native"
 import Svg, { Defs, G, LinearGradient as SvgLinearGradient, Path, Stop, Text as SvgText } from "react-native-svg"
 import { AppImage, Text } from "@/native/ui"
 import { fonts } from "@/theme"
-import foodieWordmark from "@food/assets/diamond/ariston-wordmark-white.webp"
+import aristonWordmark from "@food/assets/diamond/ariston-wordmark-white.webp"
 
 // Prince (18 Nov): first near-black (#0B0E13, "all black"), then saturated sapphire ("too blue, looks like AI"). Now
 // a calm slate navy: clearly blue next to the app's black / white, but muted. One solid colour, no gradients; the
@@ -116,7 +116,7 @@ export function DiamondWordmark({ size = "lg" }) {
   const [ringId] = useState(() => `ring-${++gradSeq}`)
   return (
     <View style={{ alignItems: "center" }}>
-      <AppImage src={foodieWordmark} contentFit="contain" style={{ height: big ? 52 : 27, width: ((big ? 52 : 27) * 720) / 232 }} />
+      <AppImage src={aristonWordmark} contentFit="contain" style={{ height: big ? 52 : 27, width: ((big ? 52 : 27) * 720) / 232 }} />
       <View style={{ marginTop: big ? 6 : 4, flexDirection: "row", alignItems: "center" }}>
         <DiamondMetalText style={letter}>DIAM</DiamondMetalText>
         <View style={{ width: ring, height: ring, marginHorizontal: big ? 2 : 1, alignItems: "center", justifyContent: "center" }}>

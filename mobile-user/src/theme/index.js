@@ -179,7 +179,7 @@ export const THEME_CHANGE_EVENT = 'ariston:theme-change';
 export const APP_THEME_CONFIG_EVENT = 'ariston:app-theme-config';
 
 const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-const SETTINGS_STORAGE_KEY = 'foodie_business_settings';
+const SETTINGS_STORAGE_KEY = 'ariston_business_settings';
 
 export const DEFAULT_USER_THEME = Object.freeze({
   presetId: 'crimson_classic',

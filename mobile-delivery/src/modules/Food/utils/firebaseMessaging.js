@@ -961,7 +961,7 @@ async function syncFirebaseConfigToServiceWorker(registration, firebasePublicEnv
 
   const post = (sw) => {
     try {
-      sw?.postMessage({ type: "FOODIE_FCM_CONFIG", config });
+      sw?.postMessage({ type: "ARISTON_FCM_CONFIG", config });
     } catch {
       // ignore
     }

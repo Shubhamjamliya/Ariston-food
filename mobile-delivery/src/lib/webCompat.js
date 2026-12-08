@@ -267,7 +267,7 @@ try {
 } catch {
   // locked by React Native
 }
-setProp(nav, 'userAgent', nav.userAgent || 'FoodieNative/1.0 (Android)');
+setProp(nav, 'userAgent', nav.userAgent || 'AristonNative/1.0 (Android)');
 setProp(nav, 'vibrate', (pattern) => {
   try {
     Vibration.vibrate(pattern ?? 200);

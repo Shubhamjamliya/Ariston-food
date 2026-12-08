@@ -33,7 +33,7 @@ export const showNotificationToast = ({ title, message } = {}) => {
   });
 };
 
-export const showFoodieBrandedToast = ({ title, message, id = "ariston-branded-toast", duration = 4000 } = {}) => {
+export const showAristonBrandedToast = ({ title, message, id = "ariston-branded-toast", duration = 4000 } = {}) => {
   toast.custom(
     () => (
       <div className="w-[calc(100vw-32px)] sm:w-[380px] bg-white shadow-[0_8px_30px_rgb(0,0,0,0.12)] rounded-3xl pointer-events-auto flex items-center gap-4 p-3.5 border border-gray-50 animate-in fade-in slide-in-from-top-4 z-[11000]">
@@ -63,7 +63,7 @@ export const showFoodieBrandedToast = ({ title, message, id = "ariston-branded-t
 };
 
 export const showAddressRemovedToast = () => {
-  showFoodieBrandedToast({
+  showAristonBrandedToast({
     title: "Address Removed Successfully",
     id: "address-removed-toast",
   });

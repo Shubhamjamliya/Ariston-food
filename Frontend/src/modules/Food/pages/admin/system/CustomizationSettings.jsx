@@ -201,10 +201,10 @@ export default function CustomizationSettings() {
     try {
       await adminAPI.updateCustomizationSettings({ [key]: checked });
       try {
-        const raw = localStorage.getItem("foodie_customization_settings");
+        const raw = localStorage.getItem("ariston_customization_settings");
         const parsed = raw ? JSON.parse(raw) : {};
         localStorage.setItem(
-          "foodie_customization_settings",
+          "ariston_customization_settings",
           JSON.stringify({ ...parsed, [key]: checked })
         );
       } catch {

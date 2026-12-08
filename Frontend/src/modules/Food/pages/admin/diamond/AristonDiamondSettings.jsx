@@ -141,7 +141,7 @@ function BenefitBlock({ icon: Icon, title, description, enabled, onToggle, child
   )
 }
 
-export default function FoodieDiamondSettings() {
+export default function AristonDiamondSettings() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState(EMPTY)

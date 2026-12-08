@@ -5,13 +5,13 @@ import SplashScreen from '@/shared/components/SplashScreen.jsx'
 function App() {
   const [showSplash, setShowSplash] = useState(() => {
     // sessionStorage persists across refreshes but clears when the tab/app is closed
-    return !sessionStorage.getItem('foodie_session_splash_shown')
+    return !sessionStorage.getItem('ariston_session_splash_shown')
   })
 
   const [isLoading, setIsLoading] = useState(false)
 
   const handleSplashFinish = () => {
-    sessionStorage.setItem('foodie_session_splash_shown', 'true')
+    sessionStorage.setItem('ariston_session_splash_shown', 'true')
     setShowSplash(false)
   }
 

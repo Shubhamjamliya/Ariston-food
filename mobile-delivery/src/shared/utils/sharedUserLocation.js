@@ -2,14 +2,14 @@ export const FOOD_USER_LOCATION_KEY = "userLocation"
 export const TAXI_LOCATION_STORAGE_KEY = "ariston:lastLocation"
 export const TAXI_LOCATION_UPDATED_EVENT = "ariston:location-updated"
 export const FOOD_LOCATION_UPDATED_EVENT = "userLocationUpdated"
-export const LOCATION_ALLOWED_KEY = "foodie_location_allowed"
+export const LOCATION_ALLOWED_KEY = "ariston_location_allowed"
 /**
  * sessionStorage marker: "this app session has already taken its GPS fix". Whichever app (Taxi or Food) opens first
  * takes it and sets the marker; the other app then simply uses the saved location instead of asking for GPS again,
  * so switching Taxi <-> Food never changes the location - only the user can (Update button / picking an address).
  * Cleared when the tab / WebView is closed (new app session) and on logout.
  */
-export const LOCATION_SESSION_KEY = "foodie_location_session"
+export const LOCATION_SESSION_KEY = "ariston_location_session"
 
 export function markLocationSessionFetched() {
   try {

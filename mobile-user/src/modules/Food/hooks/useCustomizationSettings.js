@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import apiClient from "@food/api/axios";
 
-const CACHE_KEY = "foodie_customization_settings";
+const CACHE_KEY = "ariston_customization_settings";
 
 export const getCachedCustomizationSettings = () => {
   try {

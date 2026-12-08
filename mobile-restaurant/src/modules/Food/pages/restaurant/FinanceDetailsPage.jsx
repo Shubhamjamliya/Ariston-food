@@ -192,7 +192,7 @@ export default function FinanceDetailsPage() {
       taxDeductions: {
         gstOnServiceFees: 0,
         tds194O: 0,
-        gstPaidByFoodie: 0,
+        gstPaidByAriston: 0,
         total: summary.taxes || 0,
       },
       investmentsInGrowth: {
@@ -354,7 +354,7 @@ export default function FinanceDetailsPage() {
                     rows={[
                       { label: 'GST on service and payment mechanism fees @18%', value: settlementData.taxDeductions?.gstOnServiceFees },
                       { label: 'TDS 194O', value: settlementData.taxDeductions.tds194O },
-                      { label: 'GST paid by Ariston Cafe on behalf of the restaurant u/s 9(5) of GST', value: settlementData.taxDeductions?.gstPaidByFoodie },
+                      { label: 'GST paid by Ariston Cafe on behalf of the restaurant u/s 9(5) of GST', value: settlementData.taxDeductions?.gstPaidByAriston },
                     ]}
                   />
                   <Section

@@ -5,7 +5,7 @@
 - Package `com.ariston.user`, naam "Ariston Cafe", version 1.0.0 (versionCode 1). Firebase: `Downloads/Ariston Cafe App/google-services-user.json`.
 - Icon: web ka `Frontend/public/logo-icon.webp` (red "F"), splash: Ariston Cafe red + white "Ariston Cafe" lettering (`logo.webp` se), phir animated scene
   (`src/native/AnimatedSplash.jsx`: naam bada hota hai, smile draw hoti hai, food icons pop/float, "ORDER · EAT · REPEAT"). `scripts/make-app-icons.cjs`.
-- Keystore: `C:/Users/Prince/.ariston/ariston-user-upload.jks` (password `USER_KEYSTORE_README.txt` me), Gradle props `FOODIE_USER_*`.
+- Keystore: `C:/Users/Prince/.ariston/ariston-user-upload.jks` (password `USER_KEYSTORE_README.txt` me), Gradle props `ARISTON_USER_*`.
   SHA-1 `B3:37:2B:75:BE:67:FA:B8:B8:F4:2C:2E:A9:72:F6:61:92:5A:05:DD` — Google Maps / Firebase console me add karna.
 - Backend same: `https://aristontheoasis.com/api/v1` (`.env`).
 

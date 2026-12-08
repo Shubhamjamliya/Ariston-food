@@ -8,7 +8,7 @@ import { API_ENDPOINTS } from "@food/api/config";
 import { publicGetOnce } from "@food/api";
 import { syncRiderThemeFromSettings } from "@/theme";
 
-const SETTINGS_KEY = 'foodie_business_settings';
+const SETTINGS_KEY = 'ariston_business_settings';
 
 // Initialize from localStorage immediately so it's available for components on mount
 let cachedSettings = (() => {
