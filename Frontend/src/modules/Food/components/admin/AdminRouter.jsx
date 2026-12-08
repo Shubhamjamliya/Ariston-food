@@ -142,6 +142,8 @@ const DiningRequests = lazy(() => import("@food/pages/admin/system/DiningRequest
 const CustomizationSettings = lazy(() => import("@food/pages/admin/system/CustomizationSettings"));
 const EnvManagements = lazy(() => import("@food/pages/admin/system/EnvManagements"));
 const ImageSetting = lazy(() => import("@food/pages/admin/settings/ImageSetting"));
+const DeveloperSettings = lazy(() => import("@food/pages/admin/settings/DeveloperSettings"));
+const PaymentReconciliation = lazy(() => import("@food/pages/admin/settings/PaymentReconciliation"));
 const ArchivedAccounts = lazy(() => import("@food/pages/admin/system/ArchivedAccounts"));
 const RestaurantSettings = lazy(() => import("@food/pages/admin/restaurant/RestaurantSettings"));
 const EditRestaurant = lazy(() => import("@food/pages/admin/restaurant/EditRestaurant"));
@@ -351,6 +353,8 @@ export default function AdminRouter() {
             <Route path="customization-settings" element={<CustomizationSettings />} />
             <Route path="env-managements" element={<EnvManagements />} />
             <Route path="image-setting" element={<ImageSetting />} />
+            <Route path="developer-settings" element={<DeveloperSettings />} />
+            <Route path="payment-reconciliation" element={<PaymentReconciliation />} />
             <Route path="archived-accounts" element={<ArchivedAccounts />} />
           </Route>
 

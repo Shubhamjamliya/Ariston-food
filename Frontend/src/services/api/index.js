@@ -170,6 +170,22 @@ export const notificationAPI = {
 
 /** Admin API - new backend only (GET /auth/me, PATCH /auth/admin/profile, POST /auth/admin/change-password) */
 export const adminAPI = {
+  // Payment Reconciliation (main admin only)
+  getReconciliationLatest: (kind) =>
+    apiClient.get("/food/admin/payments/reconciliation/report/latest", { contextModule: "admin", params: kind ? { kind } : {} }),
+  getReconciliationReports: (limit = 20) =>
+    apiClient.get("/food/admin/payments/reconciliation/reports", { contextModule: "admin", params: { limit } }),
+  runReconciliationNow: () =>
+    apiClient.post("/food/admin/payments/reconciliation/run", {}, { contextModule: "admin", timeout: 300000 }),
+  getOrderReconciliation: (params = {}) =>
+    apiClient.get("/food/admin/payments/reconciliation/orders", { contextModule: "admin", params, timeout: 120000 }),
+  getWalletReconciliation: () =>
+    apiClient.get("/food/admin/payments/reconciliation", { contextModule: "admin", timeout: 120000 }),
+  repairOrderPayment: (orderId) =>
+    apiClient.post(`/food/admin/payments/reconciliation/orders/${orderId}/repair`, {}, { contextModule: "admin", timeout: 120000 }),
+  // Developer Settings (main admin only)
+  getOperationalDataCounts: () => apiClient.get("/food/admin/operational-data", { contextModule: "admin" }),
+  clearOperationalData: (data) => apiClient.post("/food/admin/operational-data/clear", data, { contextModule: "admin" }),
   // Image Setting (main admin only)
   getUploadSettings: () => apiClient.get("/food/admin/upload-settings", { contextModule: "admin" }),
   updateUploadSettings: (data) => apiClient.put("/food/admin/upload-settings", data, { contextModule: "admin" }),

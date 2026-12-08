@@ -22,6 +22,8 @@ import {
 import { enforceSubAdminPermissions } from '../middleware/subAdminPermission.middleware.js';
 import { requireRoles } from '../../../../core/roles/role.middleware.js';
 import { getUploadSettings, updateUploadSettings } from '../../../../controllers/admin/uploadSettingController.js';
+import { operationalCounts, clearOperationalData } from '../../../../controllers/admin/operationalDataController.js';
+import { getWalletReconciliation, getOrderReconciliation, repairOrderFinance, getLatestReconciliationReport, listReconciliationReports, runReconciliationNow } from '../../../../controllers/admin/paymentReconciliationController.js';
 import * as otherPriceController from '../controllers/otherPrice.controller.js';
 import * as comboOfferController from '../controllers/comboOffer.controller.js';
 import * as bogoOfferController from '../controllers/bogoOffer.controller.js';
@@ -50,6 +52,18 @@ const requireAdmin = (req, _res, next) => {
 
 router.use(requireAdmin);
 router.use(enforceSubAdminPermissions);
+
+// ----- Developer Settings: clear operational data -----
+router.get('/operational-data', mainAdminOnly, operationalCounts);
+router.post('/operational-data/clear', mainAdminOnly, clearOperationalData);
+
+// ----- Payment Reconciliation -----
+router.get('/payments/reconciliation', mainAdminOnly, getWalletReconciliation);
+router.get('/payments/reconciliation/orders', mainAdminOnly, getOrderReconciliation);
+router.post('/payments/reconciliation/orders/:orderId/repair', mainAdminOnly, repairOrderFinance);
+router.get('/payments/reconciliation/report/latest', mainAdminOnly, getLatestReconciliationReport);
+router.get('/payments/reconciliation/reports', mainAdminOnly, listReconciliationReports);
+router.post('/payments/reconciliation/run', mainAdminOnly, runReconciliationNow);
 
 // ----- Image Setting -----
 router.get('/upload-settings', mainAdminOnly, getUploadSettings);

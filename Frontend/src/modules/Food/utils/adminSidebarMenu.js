@@ -300,14 +300,6 @@ export const adminSidebarMenu = [
   },
   {
     type: "section",
-    label: "DEVELOPER",
-    items: [
-      { type: "link", label: "Env Managements", path: "/admin/food/env-managements", icon: "Database" },
-      { type: "link", label: "Image Setting", path: "/admin/food/image-setting", icon: "Image" },
-    ],
-  },
-  {
-    type: "section",
     label: "PAGES & SOCIAL MEDIA",
     items: [
       { type: "link", label: "About Us", path: "/admin/food/pages-social-media/about", icon: "Globe" },
@@ -317,6 +309,16 @@ export const adminSidebarMenu = [
       { type: "link", label: "Refund Policy", path: "/admin/food/pages-social-media/refund", icon: "Receipt" },
       { type: "link", label: "Shipping Policy", path: "/admin/food/pages-social-media/shipping", icon: "Truck" },
       { type: "link", label: "Cancellation Policy", path: "/admin/food/pages-social-media/cancellation", icon: "FileX" },
+    ],
+  },
+  {
+    type: "section",
+    label: "DEVELOPER",
+    items: [
+      { type: "link", label: "Env Managements", path: "/admin/food/env-managements", icon: "Database" },
+      { type: "link", label: "Image Setting", path: "/admin/food/image-setting", icon: "Image" },
+      { type: "link", label: "Developer Settings", path: "/admin/food/developer-settings", icon: "Settings" },
+      { type: "link", label: "Payment Reconciliation", path: "/admin/food/payment-reconciliation", icon: "Receipt" },
     ],
   },
 ];
