@@ -7,6 +7,7 @@ import { Card, CardContent } from "@food/components/ui/card"
 import { Button } from "@food/components/ui/button"
 import { useLocation } from "@food/hooks/useLocation"
 import { useZone } from "@food/hooks/useZone"
+import { usePlatformMode } from "@food/hooks/usePlatformMode"
 import { useCart } from "@food/context/CartContext"
 import { useProfile } from "@food/context/ProfileContext"
 import { Avatar, AvatarFallback, AvatarImage } from "@food/components/ui/avatar"
@@ -165,6 +166,7 @@ export default function Under250({ isTabActive = true }) {
   const initialFiltersRef = useRef(readUnder250Filters())
   const { location } = useLocation()
   const { zoneId, zoneStatus, isInService, isOutOfService } = useZone(location)
+  const { isSingleVendor, defaultRestaurantId } = usePlatformMode()
   const { userProfile, vegMode, vegModeOption } = useProfile()
 
   const navigate = useNavigate()
@@ -199,6 +201,7 @@ export default function Under250({ isTabActive = true }) {
   )
   const cacheKey = buildFoodCacheKey("under250", {
     zoneId: zoneId || "none",
+    restaurantId: isSingleVendor ? defaultRestaurantId || "none" : "all",
     limit: under250PriceLimit,
   })
   const cachedListRef = useRef(getFoodPageCache(cacheKey))
@@ -280,9 +283,9 @@ export default function Under250({ isTabActive = true }) {
       menuItems: [...(r.menuItems || [])],
     }))
 
-    // Veg mode: pure-veg restaurants only, or all restaurants with veg dishes only
+    // Veg mode: pure-veg restaurants only (in marketplace mode), or all restaurants with veg dishes only
     if (vegMode) {
-      if (vegModeOption === "pure-veg") {
+      if (vegModeOption === "pure-veg" && !isSingleVendor) {
         filtered = filtered.filter((restaurant) => {
           // Full-menu signal from API (any price) — don't trust under-250 items alone
           if (restaurant?.hasNonVegMenu === true) return false
@@ -405,6 +408,7 @@ export default function Under250({ isTabActive = true }) {
     categories,
     vegMode,
     vegModeOption,
+    isSingleVendor,
   ])
 
   const displayCategories = useMemo(() => {
@@ -656,14 +660,16 @@ export default function Under250({ isTabActive = true }) {
   // Fresh cache → show instantly, no full refresh on tab return.
   useEffect(() => {
     if (!isTabActive) return undefined
-    if (!zoneId) {
+    const scopedRestaurantId = isSingleVendor ? String(defaultRestaurantId || "").trim() : ""
+    if (!scopedRestaurantId && !zoneId) {
       setLoadingRestaurants(false)
       return undefined
     }
 
     let cancelled = false
     const key = buildFoodCacheKey("under250", {
-      zoneId,
+      zoneId: zoneId || "none",
+      restaurantId: scopedRestaurantId || "all",
       limit: under250PriceLimit,
     })
     const cached = getFoodPageCache(key)
@@ -709,7 +715,8 @@ export default function Under250({ isTabActive = true }) {
 
         while (hasMore && !cancelled && page < 25) {
           const response = await restaurantAPI.getRestaurantsUnder250({
-            zoneId,
+            ...(zoneId ? { zoneId } : {}),
+            ...(scopedRestaurantId ? { restaurantId: scopedRestaurantId } : {}),
             priceLimit: under250PriceLimit,
             limit: UNDER250_PAGE_SIZE,
             offset,
@@ -780,7 +787,7 @@ export default function Under250({ isTabActive = true }) {
       if (fetchInflightRef.current === key) fetchInflightRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- location only used for mapping; GPS remapped separately
-  }, [zoneId, under250PriceLimit, isTabActive])
+  }, [zoneId, under250PriceLimit, isTabActive, isSingleVendor, defaultRestaurantId])
 
   // Fetch categories from backend (no static fallback list)
   useEffect(() => {

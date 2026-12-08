@@ -11,6 +11,7 @@ import { AppImage, Dialog, Sheet, Skeleton, Text } from "@/native/ui"
 import { alpha, colors, fontSize, makeStyles, radius, shadow, sp, useTheme } from "@/theme"
 import { useLocation } from "@food/hooks/useLocation"
 import { useZone } from "@food/hooks/useZone"
+import { usePlatformMode } from "@food/hooks/usePlatformMode"
 import { useCart } from "@food/context/CartContext"
 import { useProfile } from "@food/context/ProfileContext"
 import { getRestaurantAvailabilityStatus } from "@food/utils/restaurantAvailability"
@@ -167,6 +168,7 @@ export default function Under250({ isTabActive = true }) {
   const initialFiltersRef = useRef(readUnder250Filters())
   const { location } = useLocation()
   const { zoneId, zoneStatus, isInService, isOutOfService } = useZone(location)
+  const { isSingleVendor, defaultRestaurantId } = usePlatformMode()
   const { userProfile, vegMode, vegModeOption } = useProfile()
 
   const navigate = useNavigate()
@@ -200,6 +202,7 @@ export default function Under250({ isTabActive = true }) {
   )
   const cacheKey = buildFoodCacheKey("under250", {
     zoneId: zoneId || "none",
+    restaurantId: isSingleVendor ? defaultRestaurantId || "none" : "all",
     limit: under250PriceLimit,
   })
   const cachedListRef = useRef(getFoodPageCache(cacheKey))
@@ -279,9 +282,9 @@ export default function Under250({ isTabActive = true }) {
       menuItems: [...(r.menuItems || [])],
     }))
 
-    // Veg mode: pure-veg restaurants only, or all restaurants with veg dishes only
+    // Veg mode: pure-veg restaurants only (in marketplace mode), or all restaurants with veg dishes only
     if (vegMode) {
-      if (vegModeOption === "pure-veg") {
+      if (vegModeOption === "pure-veg" && !isSingleVendor) {
         filtered = filtered.filter((restaurant) => {
           // Full-menu signal from API (any price) — don't trust under-250 items alone
           if (restaurant?.hasNonVegMenu === true) return false
@@ -404,6 +407,7 @@ export default function Under250({ isTabActive = true }) {
     categories,
     vegMode,
     vegModeOption,
+    isSingleVendor,
   ])
 
   const displayCategories = useMemo(() => {
@@ -655,13 +659,15 @@ export default function Under250({ isTabActive = true }) {
   // Progressive fetch: first 6 restaurants paint fast, rest append in background.
   // Fresh cache → show instantly, no full refresh on tab return. force = skip the cache (pull to refresh).
   const loadUnder250Restaurants = useCallback(async ({ force = false, isCancelled = () => false } = {}) => {
-    if (!zoneId) {
+    const scopedRestaurantId = isSingleVendor ? String(defaultRestaurantId || "").trim() : ""
+    if (!scopedRestaurantId && !zoneId) {
       setLoadingRestaurants(false)
       return
     }
 
     const key = buildFoodCacheKey("under250", {
-      zoneId,
+      zoneId: zoneId || "none",
+      restaurantId: scopedRestaurantId || "all",
       limit: under250PriceLimit,
     })
     const cached = force ? null : getFoodPageCache(key)
@@ -706,7 +712,8 @@ export default function Under250({ isTabActive = true }) {
 
       while (hasMore && !isCancelled() && page < 25) {
         const response = await restaurantAPI.getRestaurantsUnder250({
-          zoneId,
+          ...(zoneId ? { zoneId } : {}),
+          ...(scopedRestaurantId ? { restaurantId: scopedRestaurantId } : {}),
           priceLimit: under250PriceLimit,
           limit: UNDER250_PAGE_SIZE,
           offset,
@@ -767,7 +774,7 @@ export default function Under250({ isTabActive = true }) {
     } finally {
       if (fetchInflightRef.current === key) fetchInflightRef.current = null
     }
-  }, [zoneId, under250PriceLimit, location, under250Restaurants.length])
+  }, [zoneId, under250PriceLimit, location, under250Restaurants.length, isSingleVendor, defaultRestaurantId])
 
   useEffect(() => {
     if (!isTabActive) return undefined
@@ -779,7 +786,7 @@ export default function Under250({ isTabActive = true }) {
       fetchInflightRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- location only used for mapping; GPS remapped separately
-  }, [zoneId, under250PriceLimit, isTabActive])
+  }, [zoneId, under250PriceLimit, isTabActive, isSingleVendor, defaultRestaurantId])
 
   // Fetch categories from backend (no static fallback list)
   const fetchCategories = useCallback(async ({ showSkeleton = false, isCancelled = () => false } = {}) => {
