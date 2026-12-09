@@ -23,6 +23,8 @@ export const ENV_GROUPS = {
         'VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_AUTH_DOMAIN', 'VITE_FIREBASE_PROJECT_ID', 'VITE_FIREBASE_STORAGE_BUCKET',
         'VITE_FIREBASE_MESSAGING_SENDER_ID', 'VITE_FIREBASE_APP_ID', 'VITE_FIREBASE_MEASUREMENT_ID', 'VITE_FIREBASE_VAPID_KEY',
     ],
+    // true = new orders reach the restaurant / delivery apps as data pushes that open the over-other-apps card (needs the new apps)
+    orderAlerts: ['ORDER_OVERLAY_PUSH'],
     googleMaps: ['GOOGLE_MAPS_API_KEY'],
     huggingface: ['HUGGINGFACE_API_KEY'],
     email: ['EMAIL_HOST', 'EMAIL_PORT', 'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_FROM', 'EMAIL_LOGO_URL', 'ADMIN_NOTIFICATION_EMAILS'],

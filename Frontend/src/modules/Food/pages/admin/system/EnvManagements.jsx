@@ -64,6 +64,11 @@ const SECTIONS = [
     keys: ["VITE_FIREBASE_API_KEY", "VITE_FIREBASE_AUTH_DOMAIN", "VITE_FIREBASE_PROJECT_ID", "VITE_FIREBASE_STORAGE_BUCKET", "VITE_FIREBASE_MESSAGING_SENDER_ID", "VITE_FIREBASE_APP_ID", "VITE_FIREBASE_MEASUREMENT_ID", "VITE_FIREBASE_VAPID_KEY"],
   },
   {
+    id: "order-alerts", title: "New-order alerts (apps)", icon: PhoneIncoming, source: "db",
+    subtitle: "How new orders reach the restaurant and delivery apps.",
+    keys: ["ORDER_OVERLAY_PUSH"],
+  },
+  {
     id: "maps", title: "Maps & AI", icon: MapPin, source: "db",
     subtitle: "Google Maps for addresses and tracking. Hugging Face (AI) is not used by this project yet.",
     keys: ["GOOGLE_MAPS_API_KEY", "HUGGINGFACE_API_KEY"],
@@ -135,6 +140,7 @@ const FIELDS = {
   RAZORPAY_KEY_ID: { label: "Active key ID (override)", ph: "rzp_test_xxxxxxxxxxxx", hint: "Optional. Used when it matches the mode." },
   RAZORPAY_KEY_SECRET: { label: "Active key secret (override)", type: "secret" },
   // OTP
+  ORDER_OVERLAY_PUSH: { label: "Order pop-up over other apps", type: "bool", hint: "On: a new order opens the countdown card (Accept / Reject) over other apps, and rings on a locked phone. Turn on only after the new restaurant and delivery apps are installed; old apps would miss orders. Default off." },
   USE_DEFAULT_OTP: { label: "Default OTP 1234 for everyone", type: "bool", hint: "When on, every phone logs in with 1234, no SMS is sent and the OTP is returned by the API. Default off. Use only for testing." },
   USE_DEFAULT_TEST_PHONE: { label: "Test phones", type: "bool", hint: "When on, only the phones listed below log in with 1234 (no SMS), and the first one is prefilled on the login page." },
   DEFAULT_TEST_PHONE: { label: "Test phone", ph: "9999999999", hint: "10-digit number. Used only when Test phones is on." },
@@ -256,6 +262,7 @@ const FIELDS = {
 const FIELD_DEFAULTS = {
   // OTP & Login
   USE_DEFAULT_OTP: "false", USE_DEFAULT_TEST_PHONE: "false",
+  ORDER_OVERLAY_PUSH: "false",
   OTP_EXPIRY_MINUTES: "10", OTP_EXPIRY_SECONDS: "300", OTP_MAX_ATTEMPTS: "5", OTP_RATE_LIMIT: "3", OTP_RATE_WINDOW: "600",
   // Payments / calls / email / POS
   RAZORPAY_MODE: "test",

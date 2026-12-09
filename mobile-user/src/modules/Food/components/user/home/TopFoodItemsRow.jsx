@@ -363,7 +363,7 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.card,
     borderWidth: 1,
     borderColor: t.border,
-    ...shadow(2),
+    ...shadow.DEFAULT, // elevation 2 (shadow is an object of presets, not a function)
   },
   unavailableCard: { opacity: 0.65 },
   imageBox: { width: "100%", height: 140, backgroundColor: t.dark ? colors.zinc[900] : colors.gray[100], position: "relative" },
