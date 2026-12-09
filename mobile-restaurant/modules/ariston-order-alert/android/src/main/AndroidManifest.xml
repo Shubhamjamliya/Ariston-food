@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- "Display over other apps": lets the new-order card show on top of whatever app is open. The user grants it once in Settings. -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+  <application>
+    <!-- Default priority (0) beats Expo's own service (-1), so this one gets the push first and hands everything else to Expo. -->
+    <service
+      android:name="expo.modules.aristonorderalert.AristonMessagingService"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

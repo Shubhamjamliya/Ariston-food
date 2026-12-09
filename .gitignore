@@ -9,3 +9,7 @@ releases/
 !**/debug.keystore
 config.bat
 node_modules
+
+# signing keys and passwords: never commit
+keystores/
+*.jks

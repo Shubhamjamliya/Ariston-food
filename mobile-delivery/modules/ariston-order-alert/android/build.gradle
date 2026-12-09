@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.aristonorderalert'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.aristonorderalert"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // ExpoFirebaseMessagingService is extended so push tokens and the app's own notification handling keep working.
+  implementation project(':expo-notifications')
+  implementation 'com.google.firebase:firebase-messaging:25.0.1'
+  implementation 'androidx.core:core:1.17.0'
+  implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}

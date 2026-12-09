@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { hydrateStorage } from '@/lib/storage';
 import { loadPublicEnv } from '@/config/publicEnv';
+import { useOrderAlertSetup } from '@/native/orderAlert';
 import { RouteSync, navigateTo } from '@/lib/router';
 import { routeFromNotification } from '@/lib/push';
 import { ThemeProvider, deliveryTheme, syncRiderThemeFromSettings } from '@/theme';
@@ -65,6 +66,7 @@ export default function RootLayout() {
   const ready = storageReady;
   const [splashDone, setSplashDone] = useState(false);
   useNotificationRouting(ready);
+  useOrderAlertSetup(ready);
 
   // The native splash (header blue, Delivery Partner wordmark) hands over to the animated brand splash as soon as that is on screen.
   const splash = splashDone ? null : (

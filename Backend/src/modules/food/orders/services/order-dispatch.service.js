@@ -15,6 +15,7 @@ import {
   notifyOwnerSafely,
   notifyOwnersSafely,
 } from './order.helpers.js';
+import { overlayPushEnabled, riderAlertData } from '../../../../core/notifications/orderAlertPayload.js';
 import {
   getActiveZoneById,
   isPartnerInsideZone,
@@ -38,6 +39,17 @@ async function pushNewOrderToPartners(partners = [], order) {
     .filter((id) => !muted.has(String(id)))
     .map((id) => ({ ownerType: 'DELIVERY_PARTNER', ownerId: id }));
   if (!targets.length) return;
+  // If the overlay details cannot be built, fall back to a normal notification instead of losing the push.
+  let alert = {};
+  let overlay = overlayPushEnabled();
+  if (overlay) {
+    try {
+      alert = riderAlertData(buildDeliverySocketPayload(order, order.restaurantId));
+    } catch (err) {
+      overlay = false;
+      logger.warn(`Order overlay data skipped for order ${order._id}: ${err.message}`);
+    }
+  }
   try {
     await notifyOwnersSafely(targets, {
       title: 'New order assigned!',
@@ -46,10 +58,13 @@ async function pushNewOrderToPartners(partners = [], order) {
       // Without it the push fell back to a plain notification channel (normal tone, or silent on some phones).
       channelId: 'delivery_orders',
       sound: 'restaurant_alert',
+      // The app shows its own overlay and rings (see orderAlertPayload.js); a silent data push is what lets it do that when closed.
+      dataOnly: overlay,
       data: {
         type: 'new_order',
         orderId: order.order_id || order._id.toString(),
         orderMongoId: order._id.toString(),
+        ...alert,
       },
     });
   } catch (err) {

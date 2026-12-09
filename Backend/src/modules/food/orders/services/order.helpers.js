@@ -479,9 +479,29 @@ export async function notifyRestaurantNewOrder(orderDoc) {
       io.to(rooms.restaurant(orderDoc.restaurantId)).emit("new_order", payload);
     }
 
+    // Full-screen overlay in the restaurant app: a silent data push carrying the order summary (see orderAlertPayload.js)
+    let alertData = {};
+    let dataOnly = false;
+    try {
+      const { overlayPushEnabled, restaurantAlertData } = await import("../../../../core/notifications/orderAlertPayload.js");
+      if (overlayPushEnabled()) {
+        const { resolveRestaurantSettings } = await import("../../admin/controllers/systemConfig.controller.js");
+        const settings = await resolveRestaurantSettings();
+        const payload = toRestaurantFacingOrder(orderDoc);
+        const minutes = String(payload.orderType || "").toLowerCase() === "takeaway"
+          ? settings.takeawayAcceptOrderTimeMinutes
+          : settings.deliveryAcceptOrderTimeMinutes;
+        alertData = restaurantAlertData(payload, { timeoutSeconds: minutes ? minutes * 60 : 0 });
+        dataOnly = true;
+      }
+    } catch (error) {
+      logger.warn(`Order overlay data skipped, sending a normal notification: ${error.message}`);
+    }
+
     await notifyOwnersSafely(
       [{ ownerType: "RESTAURANT", ownerId: orderDoc.restaurantId }],
       {
+        dataOnly,
         title: "🔔 New order received",
         body: `Order #${orderDoc.order_id || orderDoc._id} is waiting for review.`,
         sound: "default",
@@ -492,6 +512,7 @@ export async function notifyRestaurantNewOrder(orderDoc) {
           orderId: orderDoc._id.toString(),
           orderMongoId: orderDoc._id?.toString?.() || "",
           link: `/restaurant/orders/${orderDoc._id?.toString?.() || ""}`,
+          ...alertData,
         },
       },
     );

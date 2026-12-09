@@ -5,6 +5,7 @@
 // hydrateStorage() must finish before the first screen renders (the root layout waits for it).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import { onStoredValueChanged } from '../native/orderAlert';
 
 const PREFIX = 'ls:';
 const SECURE_INDEX_KEY = 'ls-secure-index';
@@ -64,6 +65,7 @@ function makeStorage({ persist, mem }) {
       const k = String(key);
       const v = String(value);
       mem.set(k, v);
+      if (persist) onStoredValueChanged(k);
       if (!persist) return;
       if (isSecureKey(k)) {
         SecureStore.setItemAsync(secureKeyFor(k), v).catch(() => {});
@@ -78,6 +80,7 @@ function makeStorage({ persist, mem }) {
     removeItem(key) {
       const k = String(key);
       mem.delete(k);
+      if (persist) onStoredValueChanged(k);
       if (!persist) return;
       if (secureKeys.has(k)) {
         SecureStore.deleteItemAsync(secureKeyFor(k)).catch(() => {});
