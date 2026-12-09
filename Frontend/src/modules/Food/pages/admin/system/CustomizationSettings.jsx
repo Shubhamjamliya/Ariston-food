@@ -5,6 +5,8 @@ import { adminAPI } from "@food/api";
 import { Card, CardHeader, CardTitle, CardContent } from "@food/components/ui/card";
 import { Label } from "@food/components/ui/label";
 import { Switch } from "@food/components/ui/switch";
+import { usePlatformMode } from "@food/hooks/usePlatformMode";
+import { setCachedSettings, getCachedSettings } from "@food/utils/businessSettings";
 
 const CUSTOMIZATION_TOGGLES = [
   {
@@ -245,6 +247,31 @@ export default function CustomizationSettings() {
     }
   };
 
+  const { isSingleVendor } = usePlatformMode();
+  const [switchingMode, setSwitchingMode] = useState(false);
+
+  // ON = multi-vendor marketplace, OFF = single vendor (Ariston Cafe). Same call the header button used to make.
+  const handleToggleMultiVendor = async (checked) => {
+    if (switchingMode) return;
+    const targetMode = checked ? "marketplace" : "single_vendor";
+    try {
+      setSwitchingMode(true);
+      const res = await adminAPI.updatePlatformMode(targetMode);
+      const newMode = res?.data?.data?.platformMode || targetMode;
+      const currentCached = getCachedSettings() || {};
+      setCachedSettings({
+        ...currentCached,
+        platformMode: newMode,
+        defaultRestaurantId: res?.data?.data?.defaultRestaurantId || currentCached.defaultRestaurantId,
+      });
+      toast.success(newMode === "single_vendor" ? "Single-Vendor Mode (Ariston Cafe) ON" : "Multi-Vendor Marketplace ON");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to switch platform mode");
+    } finally {
+      setSwitchingMode(false);
+    }
+  };
+
   return (
     <div className="p-6 space-y-6">
       <div>
@@ -266,6 +293,22 @@ export default function CustomizationSettings() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+            <div className="flex items-start justify-between gap-3 p-3 border rounded-lg bg-neutral-50/50 dark:bg-neutral-900/50 dark:border-neutral-800">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-semibold dark:text-neutral-200">Multi-vendor marketplace</Label>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-snug">
+                  On: many restaurants (marketplace). Off: single vendor, only Ariston Cafe.
+                </p>
+              </div>
+              <div className="shrink-0 pt-0.5">
+                <Switch
+                  checked={!isSingleVendor}
+                  onCheckedChange={handleToggleMultiVendor}
+                  disabled={switchingMode}
+                  className="scale-90 data-[state=checked]:bg-[#16a34a] data-[state=unchecked]:bg-zinc-400 shadow-sm"
+                />
+              </div>
+            </div>
             {CUSTOMIZATION_TOGGLES.map((t) => (
               <div
                 key={t.key}
