@@ -28,7 +28,7 @@ class OrderAlertModule : Module() {
 
     Function("isBatteryOptimized") {
       val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-      !power.isIgnoringBatteryOptimizations(context.packageName)
+      power.isIgnoringBatteryOptimizations(context.packageName).not()
     }
 
     Function("openBatterySettings") {

@@ -4,7 +4,9 @@ export const BILL_PRINT_MODE = 'auto'; // 'auto' | 'print' | 'save_pdf'
 
 export const BILL_PRINT_CONFIG = {
   /** Master switch for automatic printing when a new order reaches the restaurant page */
-  autoPrintOnNewOrder: true,
+  // OFF on the phone app: with it on, every new order opened Android's print window over the screen. Staff can still
+  // print from the order page ("Print bill"). Set back to true only for a counter phone that has a printer.
+  autoPrintOnNewOrder: false,
 
   /** Override mode: 'auto' | 'print' | 'save_pdf' */
   mode: BILL_PRINT_MODE,

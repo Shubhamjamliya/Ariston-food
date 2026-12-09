@@ -16,7 +16,14 @@ android {
 
 dependencies {
   // ExpoFirebaseMessagingService is extended so push tokens and the app's own notification handling keep working.
-  implementation project(':expo-notifications')
+  // Expo 58 ships expo-notifications either as a project (built from source) or as a prebuilt package from its local-maven-repo.
+  def notificationsProject = rootProject.findProject(':expo-notifications')
+  if (notificationsProject != null) {
+    implementation notificationsProject
+  } else {
+    def notificationsPackage = new groovy.json.JsonSlurper().parse(new File(rootDir, '../node_modules/expo-notifications/package.json'))
+    implementation "host.exp.exponent:expo.modules.notifications:${notificationsPackage.version}"
+  }
   implementation 'com.google.firebase:firebase-messaging:25.0.1'
   implementation 'androidx.core:core:1.17.0'
   implementation 'com.squareup.okhttp3:okhttp:4.12.0'
