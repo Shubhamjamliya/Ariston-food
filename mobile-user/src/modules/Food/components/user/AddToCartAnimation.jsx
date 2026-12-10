@@ -53,6 +53,7 @@ export default function AddToCartAnimation({
   dynamicBottom = null,
   active = true,
 }) {
+  const t = useTheme()
   const { items, itemCount, lastAddEvent } = useCart()
   const { orderType } = useProfile()
   const isTakeaway = orderType === "takeaway"

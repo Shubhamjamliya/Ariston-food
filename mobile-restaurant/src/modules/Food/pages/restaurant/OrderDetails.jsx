@@ -17,7 +17,8 @@ import { colors, restaurantTheme, shadow, sp } from '@/theme';
 import useRestaurantBackNavigation from '@food/hooks/useRestaurantBackNavigation';
 import { restaurantAPI } from '@food/api';
 import { BILL_PRINT_CONFIG } from '@food/constants/billPrintConfig';
-import { printThermalOrder } from '@food/utils/thermalBillPrinter';
+import { printOrderBill, printThermalOrder } from '@food/utils/thermalBillPrinter';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ResendNotificationButton from '@food/components/restaurant/ResendNotificationButton';
 import { getRestaurantItemLineTotal, resolveRestaurantItemUnitPrice } from '@food/utils/restaurantOrderPricing';
 import dishFallbackImage from '@food/assets/dish_fallback.webp';
@@ -89,6 +90,7 @@ export default function OrderDetails() {
   const goBack = useRestaurantBackNavigation();
   const { id: orderId } = useParams();
   const location = useLocation();
+  const insets = useSafeAreaInsets();
 
   // State for order data
   const [orderData, setOrderData] = useState(null);
@@ -339,7 +341,8 @@ export default function OrderDetails() {
         throw new Error('Order data not found');
       }
 
-      const result = await printThermalOrder(
+      // printing reads the order fresh from the server, so the bill matches the one printed on accept
+      const result = !modeOverride ? await printOrderBill(location.state?.mongoId || orderId) : await printThermalOrder(
         {
           ...orderData,
           orderId: orderData.id,
@@ -355,7 +358,7 @@ export default function OrderDetails() {
         },
       );
 
-      setToastMessage(result?.channel === 'save_pdf' ? 'Bill PDF saved successfully!' : 'Sent to thermal printer!');
+      setToastMessage(result?.channel === 'save_pdf' ? 'Bill PDF saved successfully!' : 'Bill ready to print');
       setShowToast(true);
       hideToastAfter(2000);
     } catch (err) {
@@ -728,6 +731,17 @@ export default function OrderDetails() {
         </View>
       </ScrollView>
 
+      <View style={[styles.printBar, { paddingBottom: sp(3) + insets.bottom }]}>
+        <Pressable
+          onPress={() => handlePrintReceipt()}
+          disabled={isGeneratingPDF}
+          style={({ pressed }) => [styles.printBig, pressed && { opacity: 0.85 }, isGeneratingPDF && { opacity: 0.5 }]}
+        >
+          <Printer size={20} color={colors.white} />
+          <Text style={styles.printBigText}>{isGeneratingPDF ? 'Preparing bill...' : 'Print bill'}</Text>
+        </Pressable>
+      </View>
+
       {/* Toast Notification */}
       {toastMounted ? (
         <View pointerEvents="none" style={styles.toastWrap}>
@@ -809,6 +823,9 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 16, lineHeight: 24, fontWeight: '700', color: colors.gray[900] },
   headerSub: { fontSize: 12, lineHeight: 16, color: colors.gray[600] },
   printBtn: { padding: sp(2), borderRadius: 10 },
+  printBar: { paddingHorizontal: sp(4), paddingTop: sp(3), backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.gray[200] },
+  printBig: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: sp(3.5), borderRadius: 12, backgroundColor: restaurantTheme.brand },
+  printBigText: { color: colors.white, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   content: { paddingHorizontal: sp(4), paddingVertical: sp(4), gap: sp(4), paddingBottom: sp(10) },
   card: { backgroundColor: colors.white, borderRadius: 10, padding: sp(4) },
   statusPill: { paddingHorizontal: sp(2.5), paddingVertical: sp(1), borderRadius: 4 },

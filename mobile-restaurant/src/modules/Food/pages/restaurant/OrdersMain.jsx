@@ -45,6 +45,7 @@ import {
   MessageSquare,
   Minus,
   Plus,
+  Printer,
   Search,
   ShoppingBag,
   Users,
@@ -66,6 +67,7 @@ import { useRestaurantTabActive } from '@food/components/restaurant/restaurantTa
 import RestaurantNavbar from '@food/components/restaurant/RestaurantNavbar';
 import { LiveDishBanner, LiveDishPopup } from '@food/components/restaurant/LiveDishNotice';
 import { restaurantAPI, diningAPI } from '@food/api';
+import { printOrderBill } from '@food/utils/thermalBillPrinter';
 import { useRestaurantNotifications } from '@food/hooks/useRestaurantNotifications';
 import ResendNotificationButton from '@food/components/restaurant/ResendNotificationButton';
 import {
@@ -1816,6 +1818,7 @@ function OrdersMainInner() {
         await restaurantAPI.acceptOrder(orderId, prepTime);
         toast.success('Order accepted successfully');
         requestOrdersRefresh();
+        void printOrderBill(orderId, orderToAccept).catch((error) => toast.error(`Bill not printed: ${error.message}`));
       } catch (error) {
         debugError('Error accepting order:', error);
         const errorMessage = error.response?.data?.message || error.message || '';
@@ -3096,6 +3099,17 @@ function NewOrderPopupBody({
 }
 
 function OrderDetailsBody({ order: selectedOrder, onClose }) {
+  const [printing, setPrinting] = useState(false);
+  const handlePrint = async () => {
+    setPrinting(true);
+    try {
+      await printOrderBill(selectedOrder.mongoId || selectedOrder.orderId);
+    } catch (error) {
+      toast.error(`Bill not printed: ${error.message}`);
+    } finally {
+      setPrinting(false);
+    }
+  };
   const st = String(selectedOrder.status).toLowerCase();
   const isDone = selectedOrder.status === 'Ready' || st === 'delivered' || st === 'completed' || st === 'picked_up' || st === 'ready';
   const isBad = st === 'cancelled' || st === 'rejected';
@@ -3192,6 +3206,16 @@ function OrderDetailsBody({ order: selectedOrder, onClose }) {
         </View>
       ) : null}
 
+      <Pressable
+        onPress={handlePrint}
+        disabled={printing}
+        accessibilityLabel="Print bill"
+        style={({ pressed }) => [s.detPrint, pressed && { backgroundColor: colors.slate[50] }, printing && { opacity: 0.5 }]}
+      >
+        <Printer size={18} color={BRAND} />
+        <Text style={[s.detCloseText, { color: BRAND }]}>{printing ? 'Preparing bill...' : 'Print bill'}</Text>
+      </Pressable>
+
       <Pressable onPress={onClose} style={({ pressed }) => [s.detClose, pressed && { transform: [{ scale: 0.98 }] }]}>
         <BrandFill r={14} />
         <Text style={s.detCloseText}>Close</Text>
@@ -3266,7 +3290,7 @@ const OrderCard = memo(function OrderCard({
       <View style={[s.cardStripe, { backgroundColor: brandColor }]} />
 
       <Pressable
-        onPress={() => onSelect?.({ orderId, status, customerName, type, tableOrToken, timePlaced, eta, itemsSummary, paymentMethod, restaurantNote })}
+        onPress={() => onSelect?.({ orderId, mongoId, status, customerName, type, tableOrToken, timePlaced, eta, itemsSummary, paymentMethod, restaurantNote })}
         style={({ pressed }) => [s.cardRow, pressed && { backgroundColor: colors.slate[50] }]}
       >
         {/* Photo Container - Centered vertically and slightly larger */}
@@ -4083,6 +4107,7 @@ const s = StyleSheet.create({
   detNote: { marginBottom: sp(4), padding: sp(3), borderWidth: 1, borderRadius: 14 },
   detNoteLabel: { fontSize: 10, lineHeight: 14, fontWeight: '700', marginBottom: 4 },
   detNoteText: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  detPrint: { width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: sp(3), borderRadius: 14, borderWidth: 1, borderColor: BRAND, marginBottom: sp(2) },
   detClose: { width: '100%', paddingVertical: sp(3), borderRadius: 14, overflow: 'hidden', alignItems: 'center', ...shadow.md },
   detCloseText: { color: colors.white, fontSize: 14, lineHeight: 20, fontWeight: '700' },
 

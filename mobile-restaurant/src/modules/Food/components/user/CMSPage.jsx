@@ -210,7 +210,7 @@ export default function CMSPage({
     module === "DRIVER"
       ? "Ariston Cafe Captain"
       : module === "RESTAURANT"
-        ? "Ariston Cafe Restaurant Partner"
+        ? "Ariston Restaurant"
         : module === "DELIVERY"
           ? "Ariston Cafe Delivery Partner"
           : "Ariston Cafe"

@@ -435,6 +435,7 @@ export const ProfileV2 = () => {
 }
 
 function DeleteInput({ value, onValue }) {
+  const styles = useStyles()
   const [focused, setFocused] = useState(false)
   return (
     <TextInput

@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { hydrateStorage } from '@/lib/storage';
 import { loadPublicEnv } from '@/config/publicEnv';
 import { useOrderAlertSetup } from '@/native/orderAlert';
+import { useStartupPermissions } from '@/native/useStartupPermissions';
 import { RouteSync, navigateTo } from '@/lib/router';
 import { routeFromNotification } from '@/lib/push';
 import { ThemeProvider, restaurantTheme } from '@/theme';
@@ -57,6 +58,7 @@ export default function RootLayout() {
   const [splashDone, setSplashDone] = useState(false);
   useNotificationRouting(ready);
   useOrderAlertSetup(ready);
+  useStartupPermissions(ready && splashDone);
 
   // The native splash (header crimson, Restaurant Partner wordmark) hands over to the animated brand splash as soon as that is on screen.
   const splash = splashDone ? null : (

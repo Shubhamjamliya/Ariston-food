@@ -13,6 +13,7 @@ import {
   getRuntimePrinterSettings,
   resolveBillOutputMode,
 } from '@food/constants/billPrintConfig';
+import { restaurantAPI } from '@food/api';
 import { bogoDishName, isBogoFreeLine } from '@food/utils/bogo';
 
 const PRINTED_STORAGE_KEY = 'food_restaurant_auto_printed_orders_v1';
@@ -252,9 +253,8 @@ export function normalizeBillPayload(orderInput = {}) {
   const subtotal =
     Number(billing.itemSubtotal ?? pricing.baseSubtotal ?? pricing.subtotal) ||
     items.reduce((s, it) => s + it.lineTotal, 0);
-  const rawTaxes = Number(billing.taxes ?? pricing.tax ?? pricing.gst ?? src.tax ?? 0) || 0;
-  const gstRate = 0.05;
-  const taxes = rawTaxes > 0 ? rawTaxes : Math.round(subtotal * gstRate * 100) / 100;
+  const givenTax = billing.taxes ?? pricing.tax ?? pricing.gst ?? src.tax;
+  const taxes = givenTax == null ? Math.round(subtotal * 5) / 100 : Number(givenTax) || 0;
   const packagingFee = Number(billing.packagingFee ?? pricing.packagingFee ?? 0) || 0;
   const deliveryFee =
     normalizedType === 'delivery'
@@ -266,7 +266,7 @@ export function normalizeBillPayload(orderInput = {}) {
     Number(billing.referralDiscount ?? pricing.referralDiscount ?? 0);
   const rawTotal = Number(billing.total ?? pricing.total ?? src.total) || 0;
   const total =
-    rawTaxes > 0 && rawTotal > 0
+    givenTax != null && rawTotal > 0
       ? rawTotal
       : Math.max(0, Math.round((subtotal + taxes + packagingFee + deliveryFee - discount) * 100) / 100);
 
@@ -295,7 +295,7 @@ export function normalizeBillPayload(orderInput = {}) {
   ).trim();
 
   const branchLine = String(
-    src.branchName || src.restaurantBranch || 'GOLD HUB BRANCH · KALABURAGI',
+    src.branchName || src.restaurantBranch || '',
   )
     .trim()
     .toUpperCase();
@@ -421,7 +421,7 @@ function buildThermalPrintHtml(ticket, style = 'kot', paperWidthMm = 80) {
     <${'div'} class="center">
       <${'div'} class="brand-top">ARISTON</${'div'}>
       <${'div'} class="brand-sub">THE OASIS</${'div'}>
-      <${'div'} class="branch">${escapeHtml(ticket.branchLine || 'GOLD HUB BRANCH · KALABURAGI')}</${'div'}>
+      <${'div'} class="branch">${escapeHtml(ticket.branchLine)}</${'div'}>
       <${'div'} class="pill-wrap"><${'span'} class="pill">TAX INVOICE</${'span'}></${'div'}>
     </${'div'}>
 
@@ -662,6 +662,27 @@ export async function printThermalOrder(order, options = {}) {
   }
   await Print.printAsync({ html: joinTickets(documents), ...pageSize(rows, paperWidthMm) });
   return { channel: 'print', fileName: ticketFileName(ticket, style) };
+}
+
+/**
+ * Prints the customer bill of one order, read fresh from the server so items and totals are complete.
+ * `fallback` (what the screen already has) is used if the server cannot be reached.
+ */
+export async function printOrderBill(orderId, fallback) {
+  let order = null;
+  try {
+    const response = await restaurantAPI.getOrderById(orderId);
+    order = response?.data?.data?.order || response?.data?.data || null;
+  } catch {
+    // offline or unknown id: print from what the screen has
+  }
+  order = order || fallback;
+  if (!order?.items?.length) throw new Error('Order details could not be loaded');
+  const restaurantName = order.restaurantName || order.restaurantId?.restaurantName || order.restaurant?.restaurantName;
+  return printThermalOrder(
+    { ...order, restaurantName: restaurantName || 'Ariston' },
+    { style: BILL_PRINT_CONFIG.manualTicketStyle, skipSecondary: true },
+  );
 }
 
 /**

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Ariston Cafe Restaurant",
+    "name": "Ariston Restaurant",
     "slug": "ariston-cafe-restaurant",
     "scheme": "ariston-cafe-restaurant",
     "version": "1.0.0",
@@ -117,7 +117,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Ariston Cafe Restaurant uses your location to find and pin your outlet address on the map.",
+          "locationWhenInUsePermission": "Ariston Restaurant uses your location to find and pin your outlet address on the map.",
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false
         }
@@ -125,8 +125,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Ariston Cafe Restaurant needs your photos to upload menu item, outlet and document pictures.",
-          "cameraPermission": "Ariston Cafe Restaurant needs the camera to take photos of your menu items, outlet and documents.",
+          "photosPermission": "Ariston Restaurant needs your photos to upload menu item, outlet and document pictures.",
+          "cameraPermission": "Ariston Restaurant needs the camera to take photos of your menu items, outlet and documents.",
           "microphonePermission": false
         }
       ],
