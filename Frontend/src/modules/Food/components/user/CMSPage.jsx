@@ -21,6 +21,7 @@ import { isModuleAuthenticated } from "@food/utils/auth"
  */
 export default function CMSPage({
   endpoint,
+  fallbackEndpoint,
   title: defaultTitle,
   module = "USER",
   goBack: externalGoBack,
@@ -46,7 +47,8 @@ export default function CMSPage({
   const fetchPageData = async () => {
     try {
       setLoading(true)
-      const response = await api.get(endpoint)
+      let response = await api.get(endpoint)
+      if (fallbackEndpoint && !response.data?.data?.content?.trim()) response = await api.get(fallbackEndpoint)
       const data = response.data?.data || response.data
 
       if (data && typeof data === "object") {

@@ -7,6 +7,8 @@ export default function PrivacyPolicyPage() {
   return (
     <CMSPage
       endpoint={API_ENDPOINTS.ADMIN.PRIVACY_RESTAURANT_PUBLIC}
+      // shown while no restaurant policy is saved in admin
+      fallbackEndpoint={API_ENDPOINTS.ADMIN.PRIVACY_PUBLIC}
       title="Privacy Policy"
       module="RESTAURANT"
       goBack={goBack}
