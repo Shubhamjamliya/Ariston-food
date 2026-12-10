@@ -11,6 +11,7 @@ import { Input } from "@food/components/ui/input"
 import { useLocation as useGeoLocation } from "@food/hooks/useLocation"
 import { useZone } from "@food/hooks/useZone"
 import { searchAPI } from "@/services/api"
+import { resolveApiBaseUrl } from "@/services/api/baseUrl"
 import { motion, AnimatePresence } from "framer-motion"
 import OptimizedImage from "@food/components/OptimizedImage"
 import { useVoiceSearch } from "@food/hooks/useVoiceSearch"
@@ -34,7 +35,7 @@ const getMediaUrl = (url) => {
   if (url.startsWith('http')) return url;
   
   // Use VITE_API_BASE_URL to derive the backend origin
-  const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1";
+  const apiBase = resolveApiBaseUrl() || "http://localhost:5000/api/v1";
   const origin = apiBase.split('/api/v1')[0];
   
   return `${origin}${url.startsWith('/') ? url : '/' + url}`;

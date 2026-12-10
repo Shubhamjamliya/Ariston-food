@@ -61,6 +61,7 @@ function FadeUp({ children, style }) {
  */
 export default function CMSPage({
   endpoint,
+  fallbackEndpoint,
   title: defaultTitle,
   module = "USER",
   goBack: externalGoBack,
@@ -89,7 +90,13 @@ export default function CMSPage({
       setLoading(!cachedPage)
     }
 
-    fetchPolicyPage(endpoint).then((page) => {
+    const load = async () => {
+      const own = await fetchPolicyPage(endpoint)
+      if (own?.content?.trim() || !fallbackEndpoint) return own
+      return fetchPolicyPage(fallbackEndpoint)
+    }
+
+    load().then((page) => {
       if (!active) return
       if (page) setPageData(toPageData(page, defaultTitle))
       setLoading(false)
