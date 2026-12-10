@@ -19,6 +19,7 @@ import { AnimatedSplash, SPLASH_BG } from '@/native/AnimatedSplash';
 import { markSplashDone } from '@/native/splashState';
 import { preloadLoginImages } from '@/modules/auth/components/LoginImageSlider';
 import { NavBarScrim } from '@/native/NavBarScrim';
+import { useAppUpdates } from '@/native/useAppUpdates';
 import { store } from '@/appstore/store';
 import AppShell from '@/appstore/AppShell';
 
@@ -66,6 +67,7 @@ export default function RootLayout() {
   // burger is built on an idle thread, then the app mounts behind the finished burger and the splash leaves.
   const [appStart, setAppStart] = useState(false);
   const [appMounted, setAppMounted] = useState(false);
+  useAppUpdates(ready && appMounted && splashDone); // over-the-air updates (EAS Update): ask to restart once one is downloaded
   useNotificationRouting(ready && appMounted); // the Stack (navigator) exists from then on
 
   const splash = splashDone ? null : (
