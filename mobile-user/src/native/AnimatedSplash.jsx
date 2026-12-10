@@ -20,22 +20,23 @@ import { fonts } from '@/theme';
 
 // white "Ariston Cafe" letters + green leaf + smile, 900 x 421 (same mark as assets/splash-icon-light.png, where it is
 // 70 % of the 1024 canvas shown 240 dp wide)
-const WORDMARK = require('../../assets/splash-wordmark-light.png');
-const WORDMARK_RATIO = 421 / 900;
+const WORDMARK = require('../../assets/splash-logo.png'); // the Ariston logo (cloche + wordmark), 900 x 721
+const WORDMARK_RATIO = 721 / 900;
 const NATIVE_WORDMARK_W = 240 * 0.7;
 
-export const SPLASH_BG = '#B0BEB0'; // app.json splash background
+export const SPLASH_BG = '#E4040A'; // the logo's red; app.json splash background (light and dark) is the same
 const WARM = '#FFD58A';
 
-const START_DELAY_MS = 200; // after the native splash's 150 ms fade (app/_layout.jsx setOptions)
-const ENTRANCE_MS = 420; // wordmark grows + lifts, plate fades in
-const SHOW_DELAY_MS = 0; // lets the first screen behind the splash finish mounting
-const SHOW_MS = 700; // the burger being built
-const EXIT_MS = 250;
+// Slowed down (10 Dec): the whole splash was ~1.7 s and the burger flew by too fast to see. Now about 3.2 s in total.
+const START_DELAY_MS = 350; // after the native splash's 150 ms fade (app/_layout.jsx setOptions)
+const ENTRANCE_MS = 800; // wordmark grows + lifts, plate fades in
+const SHOW_DELAY_MS = 100; // lets the first screen behind the splash finish mounting
+const SHOW_MS = 1700; // the burger being built
+const EXIT_MS = 450;
 const SMOOTH_FRAMES = 4;
 const SMOOTH_FRAME_MS = 26;
 const SMOOTH_MAX_WAIT_MS = 450;
-const MAX_WAIT_MS = 1500;
+const MAX_WAIT_MS = 2500;
 // Android does not draw a view at opacity 0: parts start at PRE (invisible on screen) so their first draw happens
 // before anything moves
 const PRE = 0.004;

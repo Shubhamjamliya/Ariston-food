@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Ariston Cafe",
+    "name": "Ariston",
     "slug": "ariston-cafe-user",
     "scheme": "ariston-cafe",
     "version": "1.0.0",
@@ -98,7 +98,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Ariston Cafe uses the microphone for voice search.",
+          "microphonePermission": "Ariston uses the microphone for voice search.",
           "recordAudioAndroid": true,
           "enableBackgroundPlayback": false
         }
@@ -107,19 +107,19 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Ariston Cafe uses the microphone for voice search.",
-          "speechRecognitionPermission": "Ariston Cafe uses speech recognition for voice search."
+          "microphonePermission": "Ariston uses the microphone for voice search.",
+          "speechRecognitionPermission": "Ariston uses speech recognition for voice search."
         }
       ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#B0BEB0",
+          "backgroundColor": "#E4040A",
           "image": "./assets/splash-icon-light.png",
           "imageWidth": 240,
           "resizeMode": "contain",
           "dark": {
-            "backgroundColor": "#850D22",
+            "backgroundColor": "#E4040A",
             "image": "./assets/splash-icon-light.png"
           }
         }
@@ -127,15 +127,15 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Ariston Cafe uses your location to find nearby restaurants and your delivery address."
+          "locationWhenInUsePermission": "Ariston uses your location to find nearby restaurants and your delivery address."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Ariston Cafe needs your photos to upload a profile picture or attach images.",
-          "cameraPermission": "Ariston Cafe needs the camera to take a profile picture or attach images.",
-          "microphonePermission": "Ariston Cafe uses the microphone for voice search."
+          "photosPermission": "Ariston needs your photos to upload a profile picture or attach images.",
+          "cameraPermission": "Ariston needs the camera to take a profile picture or attach images.",
+          "microphonePermission": "Ariston uses the microphone for voice search."
         }
       ],
       [
