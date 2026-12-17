@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion"
 import api from "@food/api"
+import DEFAULT_LOGIN_SLIDES from "../../../assets/login-defaults"
 
 const AUTOPLAY_MS = 3500
 const SLIDE_TRANSITION = { duration: 0.55, ease: [0.32, 0.72, 0, 1] }
@@ -33,6 +34,9 @@ const storeImages = (appType, list) => {
   }
 }
 
+// An empty admin list falls back to the built-in banners (none for apps without them).
+const orDefaults = (appType, list) => (list.length ? list : DEFAULT_LOGIN_SLIDES[appType] || list)
+
 /**
  * Admin-managed images for one app's login page ("user" | "restaurant" | "delivery").
  *
@@ -42,7 +46,9 @@ const storeImages = (appType, list) => {
  * jumps to the real slide without anyone seeing it.
  */
 export function useLoginImageSlider(appType) {
-  const [images, setImages] = useState(() => imagesByApp.get(appType) || readStoredImages(appType))
+  const [images, setImages] = useState(() =>
+    orDefaults(appType, imagesByApp.get(appType) || readStoredImages(appType)),
+  )
   const [position, setPosition] = useState(1)
   const [paused, setPaused] = useState(false)
   const prefersReducedMotion = useReducedMotion()
@@ -58,11 +64,12 @@ export function useLoginImageSlider(appType) {
         imagesByApp.set(appType, list)
         storeImages(appType, list)
         if (cancelled) return
+        const next = orDefaults(appType, list)
         // Keep the current slides (and their position) when nothing changed.
         setImages((current) => {
           const same =
-            current.length === list.length && current.every((item, i) => item.imageUrl === list[i].imageUrl)
-          return same ? current : list
+            current.length === next.length && current.every((item, i) => item.imageUrl === next[i].imageUrl)
+          return same ? current : next
         })
       })
       .catch(() => {

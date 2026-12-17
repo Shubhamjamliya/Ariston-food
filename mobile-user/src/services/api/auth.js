@@ -4,7 +4,17 @@
  */
 
 import apiClient from "./axios.js";
+import { getNetworkErrorMessage } from "@/shared/utils/networkError";
 import { EMAIL_REGEX } from "@/shared/utils/emailValidation";
+
+// Sign-in must answer quickly and in plain words: a shorter wait than other requests, and no "Network Error" /
+// "timeout of ...ms exceeded" on screen when the server did not reply.
+const OTP_TIMEOUT_MS = 15000;
+const otpPost = (url, body) =>
+  apiClient.post(url, body, { timeout: OTP_TIMEOUT_MS }).catch((error) => {
+    if (!error?.response) error.message = getNetworkErrorMessage();
+    throw error;
+  });
 
 const AUTH = {
   USER_REQUEST_OTP: "/food/auth/user/request-otp",
@@ -57,7 +67,7 @@ export function requestUserOtp(phone) {
   if (normalized.length !== USER_PHONE_LENGTH) {
     return Promise.reject(new Error("Phone number must be exactly 10 digits"));
   }
-  return apiClient.post(AUTH.USER_REQUEST_OTP, { phone: normalized });
+  return otpPost(AUTH.USER_REQUEST_OTP, { phone: normalized });
 }
 
 /**
@@ -97,7 +107,7 @@ export function verifyUserOtp(
     return Promise.reject(new Error("OTP must be exactly 4 digits"));
   }
   const refValue = typeof ref === "string" ? ref.trim() : "";
-  return apiClient.post(AUTH.USER_VERIFY_OTP, {
+  return otpPost(AUTH.USER_VERIFY_OTP, {
     phone: normalized,
     otp: otpStr,
     ...(refValue ? { ref: refValue } : {}),
@@ -283,7 +293,7 @@ export function requestRestaurantOtp(phone) {
   if (normalized.length < 8) {
     return Promise.reject(new Error("Phone must be at least 8 digits"));
   }
-  return apiClient.post(AUTH.RESTAURANT_REQUEST_OTP, { phone: normalized });
+  return otpPost(AUTH.RESTAURANT_REQUEST_OTP, { phone: normalized });
 }
 
 export function verifyRestaurantOtp(phone, otp, fcmToken = null, platform = "web", confirmAction = null) {
@@ -292,7 +302,7 @@ export function verifyRestaurantOtp(phone, otp, fcmToken = null, platform = "web
   if (!normalized || otpStr.length < 4) {
     return Promise.reject(new Error("Phone and 4-digit OTP are required"));
   }
-  return apiClient.post(AUTH.RESTAURANT_VERIFY_OTP, {
+  return otpPost(AUTH.RESTAURANT_VERIFY_OTP, {
     phone: normalized,
     otp: otpStr,
     ...(fcmToken ? { fcmToken, platform } : {}),
@@ -316,7 +326,7 @@ export function requestDeliveryOtp(phone) {
   if (normalized.length < 8) {
     return Promise.reject(new Error("Phone must be at least 8 digits"));
   }
-  return apiClient.post(AUTH.DELIVERY_REQUEST_OTP, { phone: normalized });
+  return otpPost(AUTH.DELIVERY_REQUEST_OTP, { phone: normalized });
 }
 
 export function verifyDeliveryOtp(phone, otp, fcmToken = null, platform = "web", confirmAction = null) {
@@ -325,7 +335,7 @@ export function verifyDeliveryOtp(phone, otp, fcmToken = null, platform = "web",
   if (!normalized || otpStr.length < 4) {
     return Promise.reject(new Error("Phone and 4-digit OTP are required"));
   }
-  return apiClient.post(AUTH.DELIVERY_VERIFY_OTP, {
+  return otpPost(AUTH.DELIVERY_VERIFY_OTP, {
     phone: normalized,
     otp: otpStr,
     ...(fcmToken ? { fcmToken, platform } : {}),

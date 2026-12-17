@@ -468,32 +468,28 @@ export default function UnifiedOTPFastLogin() {
           ]}
         >
           <Text style={s.title}>Log in or sign up</Text>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={[s.field, { width: 66, alignItems: "center", justifyContent: "center" }]}>
-              <IndiaFlag />
-            </View>
-            <View style={[s.field, { flex: 1, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16 }]}>
-              <Text style={s.prefix}>+91</Text>
-              <TextInput
-                value={phoneNumber}
-                onChangeText={(v) => {
-                  setPhoneNumber(String(v || "").replace(/\D/g, "").slice(0, 10))
-                  setPhoneError("")
-                }}
-                keyboardType="phone-pad"
-                autoComplete="tel"
-                textContentType="telephoneNumber"
-                maxLength={10}
-                placeholder="Enter Phone Number"
-                placeholderTextColor="#AFB4C0"
-                cursorColor={brandAccent}
-                selectionColor={alpha(brandAccent, 0.3)}
-                accessibilityLabel="Mobile number"
-                returnKeyType="done"
-                onSubmitEditing={handleSendOTP}
-                style={s.phoneInput}
-              />
-            </View>
+          <View style={[s.field, { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16 }]}>
+            <IndiaFlag />
+            <Text style={s.prefix}>+91</Text>
+            <TextInput
+              value={phoneNumber}
+              onChangeText={(v) => {
+                setPhoneNumber(String(v || "").replace(/\D/g, "").slice(0, 10))
+                setPhoneError("")
+              }}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              maxLength={10}
+              placeholder="Enter Phone Number"
+              placeholderTextColor="#AFB4C0"
+              cursorColor={brandAccent}
+              selectionColor={alpha(brandAccent, 0.3)}
+              accessibilityLabel="Mobile number"
+              returnKeyType="done"
+              onSubmitEditing={handleSendOTP}
+              style={s.phoneInput}
+            />
           </View>
           {phoneError ? <Text style={s.phoneError}>{phoneError}</Text> : null}
           <Pressable onPress={handleSendOTP} disabled={loading} style={({ pressed }) => [s.primary, { marginTop: 20 }, pressed && { backgroundColor: "#CB202D" }]}>

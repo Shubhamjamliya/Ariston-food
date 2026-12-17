@@ -105,31 +105,27 @@ export function LoginNumberScreen({
           ]}
         >
           <Text style={styles.title}>{title}</Text>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={[styles.field, { width: 66, alignItems: "center", justifyContent: "center" }]}>
-              <IndiaFlag />
-            </View>
-            <View style={[styles.field, { flex: 1, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16 }]}>
-              <Text style={styles.prefix}>+91</Text>
-              <TextInput
-                ref={phoneInputRef}
-                value={phone}
-                onChangeText={(v) => onPhoneChange(String(v || "").replace(/\D/g, "").slice(0, 10))}
-                keyboardType="phone-pad"
-                inputMode="tel"
-                autoComplete="tel-national"
-                textContentType="telephoneNumber"
-                maxLength={10}
-                placeholder="Enter Phone Number"
-                placeholderTextColor="#AFB4C0"
-                cursorColor={accent}
-                selectionColor={alpha(accent, 0.3)}
-                accessibilityLabel="Mobile number"
-                returnKeyType="done"
-                onSubmitEditing={() => !loading && onContinue()}
-                style={styles.phoneInput}
-              />
-            </View>
+          <View style={[styles.field, { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16 }]}>
+            <IndiaFlag />
+            <Text style={styles.prefix}>+91</Text>
+            <TextInput
+              ref={phoneInputRef}
+              value={phone}
+              onChangeText={(v) => onPhoneChange(String(v || "").replace(/\D/g, "").slice(0, 10))}
+              keyboardType="phone-pad"
+              inputMode="tel"
+              autoComplete="tel-national"
+              textContentType="telephoneNumber"
+              maxLength={10}
+              placeholder="Enter Phone Number"
+              placeholderTextColor="#AFB4C0"
+              cursorColor={accent}
+              selectionColor={alpha(accent, 0.3)}
+              accessibilityLabel="Mobile number"
+              returnKeyType="done"
+              onSubmitEditing={() => !loading && onContinue()}
+              style={styles.phoneInput}
+            />
           </View>
           {phoneError ? <Text style={styles.phoneError}>{phoneError}</Text> : null}
           <Pressable

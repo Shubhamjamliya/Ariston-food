@@ -167,27 +167,23 @@ export function LoginNumberScreen({
                 >
                   <h1 className="mb-4 text-center text-[16px] font-medium leading-[23px] text-[#596378]">{title}</h1>
 
-                  <div className="flex gap-2.5">
-                    <div className={`${FIELD_CLASS} flex w-[66px] shrink-0 items-center justify-center`}>
-                      <IndiaFlag />
-                    </div>
-                    <label className={`${FIELD_CLASS} flex min-w-0 flex-1 items-center gap-1.5 px-4`}>
-                      <span className="text-[18px] font-normal text-[#1C1C1C]">+91</span>
-                      <input
-                        ref={phoneInputRef}
-                        type="tel"
-                        inputMode="numeric"
-                        autoComplete="tel-national"
-                        aria-label="Mobile number"
-                        value={phone}
-                        onChange={(e) => onPhoneChange(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                        maxLength={10}
-                        style={{ caretColor: accent }}
-                        className="w-full min-w-0 bg-transparent text-[18px] font-normal text-[#1C1C1C] outline-none placeholder:text-[16px] placeholder:text-[#AFB4C0] min-[360px]:placeholder:text-[18px]"
-                        placeholder="Enter Phone Number"
-                      />
-                    </label>
-                  </div>
+                  <label className={`${FIELD_CLASS} flex min-w-0 items-center gap-1.5 px-4`}>
+                    <IndiaFlag />
+                    <span className="text-[18px] font-normal text-[#1C1C1C]">+91</span>
+                    <input
+                      ref={phoneInputRef}
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      aria-label="Mobile number"
+                      value={phone}
+                      onChange={(e) => onPhoneChange(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      maxLength={10}
+                      style={{ caretColor: accent }}
+                      className="w-full min-w-0 bg-transparent text-[18px] font-normal text-[#1C1C1C] outline-none placeholder:text-[16px] placeholder:text-[#AFB4C0] min-[360px]:placeholder:text-[18px]"
+                      placeholder="Enter Phone Number"
+                    />
+                  </label>
 
                   {phoneError ? (
                     <p role="alert" className="mt-2 text-[13px] font-medium text-red-600">
